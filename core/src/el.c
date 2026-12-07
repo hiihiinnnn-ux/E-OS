@@ -1,0 +1,23 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+#include <stdio.h>
+#include <string.h>
+#include <sys/utsname.h>
+
+int main(int argc, char **argv) {
+    if (argc != 2) {
+        fprintf(stderr, "Usage: el --version | --system\n");
+        return 2;
+    }
+    if (strcmp(argv[1], "--version") == 0) {
+        puts("EL-OS 0.0.1-dev (Genesis)");
+        return 0;
+    }
+    if (strcmp(argv[1], "--system") == 0) {
+        struct utsname u;
+        if (uname(&u) != 0) { perror("uname"); return 1; }
+        printf("Kernel: %s %s\nArchitecture: %s\n", u.sysname, u.release, u.machine);
+        return 0;
+    }
+    fprintf(stderr, "Unknown option\n");
+    return 2;
+}

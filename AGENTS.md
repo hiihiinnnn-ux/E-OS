@@ -1,0 +1,3 @@
+# Agent instructions
+
+Read README, ROADMAP, docs/architecture/overview.md and docs/design/el-glass.md before changes. C and TypeScript are primary languages. Preserve original monochrome EL Glass identity; real glass blur requires compositor support. Build actual Linux OS components, not a browser simulator. Use unprivileged operations by default, no secrets, no production service modifications, no host disk/boot/BIOS changes. Treat AI-generated actions as untrusted; validate IPC and require authorization for sensitive actions. Maintain upstream license compliance. Use small reviewed changes, tests, truthful status and real screenshots. Do not publish images without verified boot and source/notice review. Never claim tests not run.

@@ -1,0 +1,12 @@
+build/
+dist/
+node_modules/
+*.iso
+*.img
+*.qcow2
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+*.log

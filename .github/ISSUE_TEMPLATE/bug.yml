@@ -1,0 +1,14 @@
+name: Bug report
+description: Report a reproducible issue
+body:
+  - type: textarea
+    attributes:
+      label: Steps to reproduce
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Expected and actual behavior
+  - type: textarea
+    attributes:
+      label: Environment and logs (remove secrets)
