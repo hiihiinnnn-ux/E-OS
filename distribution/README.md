@@ -13,7 +13,7 @@ EL_OS_SMOKE=1 bash distribution/live/build-iso.sh
 bash distribution/live/test-boot.sh
 ```
 
-The smoke flag is only for internal CI images; the normal build omits it. The BIOS test boots the actual read-only CD-ROM using QEMU TCG, no disk or network. It verifies an installed C executable and the compiled runtime/IPC in the guest, using a systemd dynamic non-root user; it does not prove graphical login, UEFI, physical devices or real blur. The native desktop has its separate host smoke tests. The guest serial marker is required, not inferred from an ISO file.
+The smoke flag is only for internal CI images; the normal build omits it. The BIOS test boots the actual read-only CD-ROM using QEMU TCG, no disk or network. The original verified BIOS run proved the installed C executable and compiled runtime/IPC in a systemd dynamic non-root guest user. This revision also requires a separate graphical guest marker from the live user, with mapped native GTK windows and real runtime metrics on a virtual GPU; QMP captures the actual framebuffer. This new gate requires fresh passing CI before claiming graphical boot. UEFI, physical devices and real blur remain unverified. The native desktop has its separate host smoke tests. The guest serial marker is required, not inferred from an ISO file.
 
 Output: build/live-output/EL-OS-Genesis-amd64.iso, package manifest and SHA-256. CI uploads logs/checksum/manifest only. **Do not publish the ISO** before license/source compliance review, corresponding-source availability and owner release approval. Debian repositories are rolling security updates; exact reproducibility requires snapshot pinning, not yet implemented. The image has no installer and the live desktop is experimental.
 
@@ -21,3 +21,9 @@ Normal isolated graphical test: boot the normal ISO in a VM with display and no 
 
 ## BIOS CI diagnostics
 The first unattended boot attempt timed out with empty serial logs. The build now sets an explicit ISOLINUX timeout and serial console, validates the actual generated ISO boot configuration, and collects VGA/QMP evidence on boot failure. This targets the likely boot menu stall; the guest marker remains mandatory. No successful boot is claimed until the corrected CI passes.
+
+## Graphical guest evidence
+Internal smoke images use the existing tty1 live login and unprivileged Sway session, with a software renderer on QEMU's virtio VGA device. The shell opens all four application windows, checks GTK mapped state, Sway tree and active output, and reads real IPC metrics. The root evidence collector only reads the live user's journal and relays the marker to serial. The host requires both runtime and graphical markers, plus a nonblank real QMP screenshot. The screenshot is test evidence, not an accessibility or appearance audit. No release image is uploaded.
+
+## Live user provisioning regression
+PR #6's first graphical guest runs booted Linux and passed runtime IPC but failed tty1 autologin: `getpwnam(el)` could not resolve a user. Because APT recommendations are disabled, Debian's `user-setup` (recommended by live-config) must be explicitly included. The image build now checks the installed package manifest, and the graphical collector checks that a non-root `el` account exists after live-config. See https://live-team.pages.debian.net/live-manual/html/live-manual/customizing-package-installation.en.html. Both guest success markers and the real framebuffer remain required. The longer bounded QEMU deadline accommodates software-emulated boot and account provisioning; no success condition was relaxed.

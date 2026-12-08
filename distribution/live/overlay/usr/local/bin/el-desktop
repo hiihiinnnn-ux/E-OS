@@ -2,4 +2,9 @@
 set -eu
 export EL_OS_ROOT=/opt/el-os
 export EL_OS_RUNTIME_CLI=/opt/el-os/runtime/src/cli.js
+case " $(cat /proc/cmdline) " in
+  *" el-os.smoke=1 "*)
+    exec systemd-cat -t el-desktop-smoke gjs -m /opt/el-os/build/desktop/shell.js --guest-smoke
+    ;;
+esac
 exec gjs -m /opt/el-os/build/desktop/shell.js "$@"
