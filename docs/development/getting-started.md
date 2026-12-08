@@ -1,7 +1,23 @@
 # Development
 
-Use a disposable Debian Linux VM or suitable isolated Linux build environment. Windows developers may use WSL2 for source editing and native unit tests, but ISO construction and boot verification belong in a suitable Linux VM or CI environment. Never modify host bootloader, disks or BIOS.
+Use a disposable Linux VM or suitable isolated environment. WSL2 is fine for editing and core/runtime tests; ISO construction and boot verification belong in a suitable Linux VM or CI. Never modify host disks, bootloader or BIOS.
 
-Install a C compiler and make, then run `make test` from the repository root. The initial C probe is Linux-only and read-only. TypeScript UI tokens are an initial source file; package tooling and lockfile are planned, not yet configured. Node.js LTS and pnpm are intended for the runtime and workspace.
+Install a C11 compiler, make and Node.js 24. No third-party JavaScript dependencies are required for this slice; Node executes erasable TypeScript natively. The pnpm workspace layout is prepared but no dependency installation or lockfile is needed yet; static compiler checking is a future CI task.
 
-Next: add validated runtime IPC, compositor capability spike, Debian live-build configuration and QEMU boot test. No ISO is currently distributed.
+```sh
+make test test-runtime
+```
+
+As a normal non-root user in a desktop Linux session with a private XDG_RUNTIME_DIR:
+
+```sh
+npm run runtime
+# In another terminal:
+npm run elctl -- system.version
+npm run elctl -- system.snapshot
+npm run elctl -- apps.list
+```
+
+Stop the runtime with Ctrl+C. If the runtime crashed and left a stale socket, verify no live service owns it before manually removing it. No auto-delete.
+
+Next: TypeScript compiler CI, process metrics, compositor spike, native shell, Debian live-build, QEMU boot, app authentication. No ISO distributed.

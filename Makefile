@@ -1,13 +1,16 @@
 CC ?= cc
 CFLAGS ?= -std=c11 -Wall -Wextra -Werror -pedantic -O2
-.PHONY: all test clean
+.PHONY: all test test-runtime clean
 all: build/el
-build/el: core/src/el.c
+build/el: core/src/el.c core/src/system.c core/include/el_system.h
 	mkdir -p build
-	$(CC) $(CFLAGS) $< -o $@
+	$(CC) $(CFLAGS) -Icore/include core/src/el.c core/src/system.c -o $@
 test: all
 	./build/el --version | grep -Fx 'EL-OS 0.0.1-dev (Genesis)'
 	./build/el --system | grep -q '^Kernel: Linux '
+	./build/el --snapshot-json | grep -q '^{"version":1,'
 	! ./build/el --unknown
+test-runtime: all
+	npm test
 clean:
 	rm -rf build

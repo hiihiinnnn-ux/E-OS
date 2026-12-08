@@ -1,7 +1,32 @@
-# EL-OS architecture
+# EL-OS architecture — Genesis
 
-Genesis target: Debian-based x86-64 Linux live image, tested in QEMU. Linux kernel and GRUB are upstream. C native utilities communicate with a TypeScript Node.js runtime via versioned, validated IPC. Desktop shell is a separate TypeScript/GTK process using Wayland. Start with Sway; evaluate AGS/Astal compatibility and blur-capable compositors in a documented spike. Never claim compositor effects until verified.
+## Boundaries
 
-EL AI and EL Engine are first-class clients to separately managed services; use user-scoped authentication, configurable endpoints, and no administrative keys in the image. The desktop and AI run unprivileged. Privileged native operations require explicit authorization through a narrowly scoped broker; no arbitrary root shell, raw disk access or agent command execution by default. Validate IPC inputs and fail closed. No telemetry by default.
+```mermaid
+flowchart TD
+  AI["EL AI (planned)"] --> Desktop["EL Desktop / EL Glass (planned shell)"]
+  Engine["EL Engine (planned)"] --> Desktop
+  Desktop --> Client["EL Protocol / client"]
+  CLI["elctl (implemented)"] --> Client
+  Client -->|"Unix socket, JSON v1"| Runtime["EL Runtime (TypeScript)"]
+  Runtime -->|"Fixed argv, no shell"| Core["EL Core (C)"]
+  Runtime --> Catalog["App manifests"]
+  Core --> Linux["Linux kernel / sysinfo"]
+  Linux --> Hardware["Hardware"]
+```
 
-Future independent EL Kernel research is isolated from production distribution and cannot replace Linux until driver, scheduling, memory, security and application compatibility milestones are verified. C and Assembly for kernel research; TypeScript above a supported runtime.
+Genesis target: Debian x86-64, GRUB, Debian live-build and QEMU. Existing implementation is a native read-only CLI, validated protocol, per-user runtime and client, app manifest registry, EL Glass design tokens and tests. The desktop, full agent functionality and ISO remain planned. Linux handles scheduling, drivers, memory and process isolation.
+
+## Runtime contract
+
+Version 1 newline-delimited UTF-8 JSON over a per-user Unix socket at $XDG_RUNTIME_DIR/el-os/runtime.sock. One request per connection, 4096-byte limit, bounded connection count and deadlines. Example: `{"version":1,"id":"demo","method":"system.snapshot"}`. Allowed methods: system.version, system.snapshot, apps.list. No dynamic commands or arguments. Errors are generic. A native adapter invokes a fixed absolute C executable with fixed flags and checks its output. Memory is free RAM, not available RAM; load1Milli is load average x1000, not CPU utilization. No privileged operations.
+
+The private runtime directory must be owned by the current UID and have no group/other access; the socket is mode 0600. The service refuses root and does not unlink unknown stale sockets. Same-user clients are trusted to access read-only metrics; this is not isolation between hostile same-user applications. Production service packaging should use an immutable root-owned executable and systemd user service. No remote listener, no telemetry, no arbitrary execution.
+
+## Desktop / intelligence
+
+TypeScript/GTK/AGS shell evaluation on Wayland, initially Sway with opaque fallback. EL Glass is the source of design truth; compositor blur and gestures must be verified. EL AI and EL Engine are planned client applications, not bundled production backend code. They require user-scoped authentication, configurable endpoints, explicit consent, offline states, and no administrative credentials. Do not modify production services. Future write/privileged IPC needs separate authorization design and threat review.
+
+## Kernel track
+
+Independent C/Assembly kernel research is isolated. Do not replace Linux until driver, memory, scheduling, security, and application compatibility milestones are met. C and TypeScript remain primary languages.
