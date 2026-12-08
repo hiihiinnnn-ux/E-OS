@@ -13,7 +13,9 @@ type App = "ai" | "engine" | "monitor" | "settings";
 const flags = new Set(ARGV);
 const preview = flags.has("--preview");
 const smoke = flags.has("--smoke");
-if (ARGV.some(x => x !== "--preview" && x !== "--smoke")) throw new Error("Unknown desktop option");
+const guestSmoke = flags.has("--guest-smoke");
+if (ARGV.some(x => x !== "--preview" && x !== "--smoke" && x !== "--guest-smoke") ||
+    (guestSmoke && (preview || smoke))) throw new Error("Unknown or incompatible desktop option");
 Gtk.init(null);
 if (!preview && !LayerShell.is_supported()) throw new Error("A layer-shell Wayland compositor is required. Use --preview for a regular GTK window.");
 const root = GLib.getenv("EL_OS_ROOT");
@@ -216,6 +218,50 @@ if (smoke) {
       smokePassed = true; Gtk.main_quit(); return GLib.SOURCE_REMOVE;
     }
     if (++ticks >= 100) {Gtk.main_quit(); return GLib.SOURCE_REMOVE;}
+    return GLib.SOURCE_CONTINUE;
+  });
+}
+// Internal ISO test: leave the actual mapped windows on-screen for QMP.
+if (guestSmoke) {
+  const swaymsg = GLib.find_program_in_path("swaymsg");
+  const timeout = GLib.find_program_in_path("timeout");
+  if (!swaymsg || !timeout) throw new Error("Sway guest inspection unavailable");
+  function query(kind: string) {
+    const child = Gio.Subprocess.new([timeout,"3",swaymsg,"-r","-t",kind],
+      Gio.SubprocessFlags.STDOUT_PIPE | Gio.SubprocessFlags.STDERR_PIPE);
+    const [,stdout] = child.communicate_utf8(null,null);
+    if (!child.get_successful()) throw new Error("Sway query failed");
+    return JSON.parse(stdout);
+  }
+  function collect(node: any, result: Set<string>) {
+    if (typeof node.name === "string" && node.rect?.width > 0 && node.rect?.height > 0)
+      result.add(node.name);
+    for (const child of [...(node.nodes || []), ...(node.floating_nodes || [])]) collect(child,result);
+  }
+  GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE,() => {
+    for (const b of buttons.values()) b.clicked();
+    return GLib.SOURCE_REMOVE;
+  });
+  let attempts = 0;
+  GLib.timeout_add(GLib.PRIORITY_DEFAULT,500,() => {
+    try {
+      if (metricsOk && windows.size === 4 && surfaces.length === 2 &&
+          [...windows.values(),...surfaces].every(w => w.get_mapped())) {
+        const names = new Set<string>();
+        collect(query("get_tree"),names);
+        const outputs = query("get_outputs");
+        if (outputs.some((o: any) => o.active && o.current_mode?.width > 0 && o.current_mode?.height > 0) &&
+            Object.values(titles).every(t => names.has(t+" — EL-OS"))) {
+          print("EL_OS_DESKTOP_GUEST_PASS");
+          return GLib.SOURCE_REMOVE;
+        }
+      }
+    } catch { /* retry transient compositor state */ }
+    if (++attempts >= 60) {
+      print("EL_OS_DESKTOP_GUEST_FAILED");
+      Gtk.main_quit();
+      return GLib.SOURCE_REMOVE;
+    }
     return GLib.SOURCE_CONTINUE;
   });
 }

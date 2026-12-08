@@ -26,6 +26,7 @@ chmod 0755 config/includes.chroot/usr/local/bin/el-* config/includes.chroot/usr/
 chmod 0755 config/includes.chroot/opt/el-os/build/el
 mkdir -p config/includes.chroot/etc/systemd/system/multi-user.target.wants
 ln -s ../el-bootcheck.service config/includes.chroot/etc/systemd/system/multi-user.target.wants/el-bootcheck.service
+ln -s ../el-desktop-check.service config/includes.chroot/etc/systemd/system/multi-user.target.wants/el-desktop-check.service
 # Configure unattended BIOS boot inside the disposable builder.
 template=/usr/share/live/build/bootloaders/isolinux/isolinux.cfg
 test -f "$template"

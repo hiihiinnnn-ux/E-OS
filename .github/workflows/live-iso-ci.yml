@@ -12,7 +12,16 @@ on:
       - 'desktop/**'
       - 'packages/**'
   push:
-    branches: [feat/genesis-live-iso]
+    branches: [main, 'feat/genesis-live-iso', 'feat/genesis-graphical-boot']
+    paths:
+      - 'distribution/live/**'
+      - 'scripts/build-payload.mjs'
+      - 'tests/payload.test.mjs'
+      - '.github/workflows/live-iso-ci.yml'
+      - 'core/**'
+      - 'runtime/**'
+      - 'desktop/**'
+      - 'packages/**'
 permissions:
   contents: read
 concurrency:
@@ -32,7 +41,10 @@ jobs:
           bash -n distribution/live/build-in-container.sh
           bash -n distribution/live/build-iso.sh
           bash -n distribution/live/test-boot.sh
-          python3 -m py_compile distribution/live/qmp-diagnostics.py
+          python3 -m py_compile distribution/live/qmp-diagnostics.py distribution/live/verify-framebuffer.py
+          sh -n distribution/live/overlay/usr/local/bin/el-desktop
+          sh -n distribution/live/overlay/usr/local/bin/el-session
+          sh -n distribution/live/overlay/usr/local/bin/el-desktop-check
       - run: make test test-runtime
       - run: node --test tests/payload.test.mjs
       - name: Install QEMU

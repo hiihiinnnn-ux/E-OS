@@ -13,4 +13,12 @@ while [ ! -S "$XDG_RUNTIME_DIR/el-os/runtime.sock" ]; do
   i=$((i+1)); [ "$i" -lt 100 ] || exit 1
   sleep .1
 done
-sway -c /opt/el-os/desktop/sway/config
+case " $(cat /proc/cmdline) " in
+  *" el-os.smoke=1 "*)
+    # Software rendering for the virtual GPU, not a headless compositor.
+    export WLR_RENDERER=pixman GDK_BACKEND=wayland
+    export LIBSEAT_BACKEND=logind
+    systemd-cat -t el-session-smoke sway -c /opt/el-os/desktop/sway/config
+    ;;
+  *) sway -c /opt/el-os/desktop/sway/config ;;
+esac
