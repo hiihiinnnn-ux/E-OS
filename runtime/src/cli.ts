@@ -5,7 +5,7 @@ import { METHODS } from "../../packages/el-protocol/src/index.ts";
 import type { Method } from "../../packages/el-protocol/src/index.ts";
 const method = process.argv[2];
 if (!(METHODS as readonly string[]).includes(method) || process.argv.length !== 3) {
-  console.error("Usage: npm run elctl -- system.snapshot | system.version | apps.list");
+  console.error("Usage: npm run elctl -- system.snapshot | system.version | apps.list | system.processes");
   process.exitCode = 2;
 } else {
   try { console.log(JSON.stringify(await request(socketPath(), method as Method), null, 2)); }
