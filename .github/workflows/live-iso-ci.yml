@@ -49,6 +49,8 @@ jobs:
           path: |
             build/live-output/*.log
             build/live-output/*.log.qemu
+            build/live-output/*.log.qmp
+            build/live-output/*.ppm
             build/live-output/packages.txt
             build/live-output/SHA256SUMS
           if-no-files-found: ignore

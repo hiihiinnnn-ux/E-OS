@@ -1,0 +1,5 @@
+# EL Core process inspection (Genesis)
+
+`./build/el --processes-json` and `npm run elctl -- system.processes` provide a bounded read-only snapshot of process directories owned by the effective UID of the native helper. A non-root runtime invokes only the fixed native option. The list returns the 32 lowest PIDs among successfully inspected entries, sorted, with a sanitized process comm name (not a command line). The observed count and truncation flag describe the scan, not an atomic total. Linux proc ownership may differ from the process's actual UID and entries can disappear; inaccessible entries are omitted. Do not interpret this as an exhaustive or privileged process inventory.
+
+No environment variables, command-line arguments, signal dispatch, process termination, or unrestricted shell execution are exposed. Names are ASCII-sanitized, validated again in TypeScript, and constrained to fit the existing IPC frame. A future graphical process list must preserve the same bounds and display truncation explicitly.

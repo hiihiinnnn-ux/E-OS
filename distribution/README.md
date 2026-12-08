@@ -18,3 +18,6 @@ The smoke flag is only for internal CI images; the normal build omits it. The BI
 Output: build/live-output/EL-OS-Genesis-amd64.iso, package manifest and SHA-256. CI uploads logs/checksum/manifest only. **Do not publish the ISO** before license/source compliance review, corresponding-source availability and owner release approval. Debian repositories are rolling security updates; exact reproducibility requires snapshot pinning, not yet implemented. The image has no installer and the live desktop is experimental.
 
 Normal isolated graphical test: boot the normal ISO in a VM with display and no physical disk attached; tty1 live login should launch Sway, the EL dock and status panel. If desktop exits, console remains. No production AI credentials or service keys are included.
+
+## BIOS CI diagnostics
+The first unattended boot attempt timed out with empty serial logs. The build now sets an explicit ISOLINUX timeout and serial console, validates the actual generated ISO boot configuration, and collects VGA/QMP evidence on boot failure. This targets the likely boot menu stall; the guest marker remains mandatory. No successful boot is claimed until the corrected CI passes.
