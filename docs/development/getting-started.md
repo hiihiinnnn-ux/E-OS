@@ -1,14 +1,14 @@
 # Development
 
-Use a disposable Linux VM or suitable isolated environment. WSL2 is fine for editing and core/runtime tests; ISO construction and boot verification belong in a suitable Linux VM or CI. Never modify host disks, bootloader or BIOS.
+Use a disposable Linux VM or isolated environment. WSL2 is suitable for editing and core/runtime tests; native layer-shell testing needs a compatible Wayland compositor, and ISO boot tests need an isolated VM or CI. Never modify host disks, bootloader or BIOS.
 
-Install a C11 compiler, make and Node.js 24. No third-party JavaScript dependencies are required for this slice; Node executes erasable TypeScript natively. The pnpm workspace layout is prepared but no dependency installation or lockfile is needed yet; static compiler checking is a future CI task.
+Install a C11 compiler, make and Node.js 24. No third-party JavaScript dependencies are required for the current slice; Node executes erasable TypeScript natively. The pnpm workspace layout is prepared, but static compiler checking and lockfile tooling are pending.
 
 ```sh
 make test test-runtime
 ```
 
-As a normal non-root user in a desktop Linux session with a private XDG_RUNTIME_DIR:
+As a normal non-root user with a private XDG_RUNTIME_DIR:
 
 ```sh
 npm run runtime
@@ -18,6 +18,18 @@ npm run elctl -- system.snapshot
 npm run elctl -- apps.list
 ```
 
-Stop the runtime with Ctrl+C. If the runtime crashed and left a stale socket, verify no live service owns it before manually removing it. No auto-delete.
+For the native desktop prototype in an isolated Debian Linux VM, install `gjs gir1.2-gtk-3.0 gir1.2-gtklayershell-0.1 sway foot`. From a Sway terminal, with runtime running:
 
-Next: TypeScript compiler CI, process metrics, compositor spike, native shell, Debian live-build, QEMU boot, app authentication. No ISO distributed.
+```sh
+bash scripts/run-desktop.sh
+# Or a regular GTK desktop window:
+bash scripts/run-desktop.sh --preview
+```
+
+Use `sway -c desktop/sway/config` only in a disposable session (not over an existing session); Super+Return opens foot, Super+Left/Right changes workspaces, Super+Shift+E exits that development session. The config does not auto-start the EL shell.
+
+For automated smoke tests on Linux install xvfb and xauth as well; run `bash scripts/test-desktop.sh preview` and `bash scripts/test-desktop.sh wayland`. These create a temporary runtime directory and terminate only their own processes.
+
+Stop the runtime with Ctrl+C. After a crash, verify no live service owns a stale socket before manually removing it. No auto-delete.
+
+Next: compiler CI, process metrics, compositor/blur spike, full native desktop, Debian live-build, QEMU boot, app authentication. No ISO distributed.
