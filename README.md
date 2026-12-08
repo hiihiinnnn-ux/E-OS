@@ -1,5 +1,3 @@
-<p align="center"><img src="assets/branding/banner.svg" alt="EL-OS — Intelligence at the system level" width="100%"></p>
-
 # EL-OS
 
 **An experimental, open-source, AI-native operating system.**
