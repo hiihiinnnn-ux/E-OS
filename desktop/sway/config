@@ -1,0 +1,20 @@
+# EL-OS Genesis — isolated development Sway session, no auto-start.
+set $mod Mod4
+font pango:Sans 10
+default_border pixel 2
+gaps inner 8
+gaps outer 6
+client.focused #666666 #242424 #f1f1f1 #666666 #666666
+client.unfocused #333333 #242424 #b8b8b8 #333333 #333333
+output * bg #141414 solid_color
+bindsym $mod+Return exec foot
+bindsym $mod+Shift+q kill
+bindsym $mod+Left workspace prev
+bindsym $mod+Right workspace next
+bindsym $mod+1 workspace number 1
+bindsym $mod+2 workspace number 2
+bindsym $mod+3 workspace number 3
+bindsym $mod+4 workspace number 4
+bindsym $mod+Shift+e exit
+bindgesture swipe:3:right workspace prev
+bindgesture swipe:3:left workspace next

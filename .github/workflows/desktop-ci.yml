@@ -1,0 +1,19 @@
+name: Native desktop CI
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  native-desktop:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install native desktop test dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends gjs gir1.2-gtk-3.0 gir1.2-gtklayershell-0.1 xvfb xauth sway foot dbus-x11
+      - run: bash scripts/test-desktop.sh preview
+      - run: bash scripts/test-desktop.sh wayland
