@@ -2,7 +2,7 @@
 import { execFile } from "node:child_process";
 import { isAbsolute } from "node:path";
 import { promisify } from "node:util";
-import { parseSnapshot } from "../../packages/el-protocol/src/index.ts";
+import { parseSnapshot, parseProcesses } from "../../packages/el-protocol/src/index.ts";
 const exec = promisify(execFile);
 export function createNativeAdapter(binary: string) {
   if (!isAbsolute(binary)) throw new Error("native_binary_must_be_absolute");
@@ -10,6 +10,10 @@ export function createNativeAdapter(binary: string) {
     async snapshot() {
       const {stdout} = await exec(binary, ["--snapshot-json"], {timeout: 1500, maxBuffer: 8192, env: {LANG: "C", LC_ALL: "C"}});
       return parseSnapshot(stdout);
+    },
+    async processes() {
+      const {stdout} = await exec(binary, ["--processes-json"], {timeout: 1500, maxBuffer: 8192, env: {LANG:"C", LC_ALL:"C"}});
+      return parseProcesses(stdout);
     },
     async version() {
       const {stdout} = await exec(binary, ["--version"], {timeout: 1500, maxBuffer: 8192, env: {LANG: "C", LC_ALL: "C"}});

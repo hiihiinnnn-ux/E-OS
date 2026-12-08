@@ -5,7 +5,7 @@ import { mkdtempSync, rmSync, statSync, chmodSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { createConnection } from "node:net";
-import { parseRequest, parseSnapshot } from "../packages/el-protocol/src/index.ts";
+import { parseRequest, parseSnapshot, parseProcesses } from "../packages/el-protocol/src/index.ts";
 import { createNativeAdapter } from "../runtime/src/native.ts";
 import { socketPath } from "../runtime/src/paths.ts";
 import { startServer } from "../runtime/src/server.ts";
@@ -38,6 +38,10 @@ test("private socket, native IPC and method rejection", async t => {
     assert.match(String(await request(path, "system.version")), /^EL-OS /);
     assert.equal(parseSnapshot(JSON.stringify(await request(path, "system.snapshot"))).version, 1);
     assert.deepEqual((await request(path, "apps.list") as {id: string; state: string}[]).map(x => [x.id,x.state]), [["el-ai","planned"],["el-engine","planned"]]);
+    const processes = parseProcesses(JSON.stringify(await request(path, "system.processes")));
+    assert.ok(processes.observed >= 1);
+    assert.ok(processes.processes.length >= 1);
+    if (!processes.truncated) assert.ok(processes.processes.some(p => p.pid === process.pid));
     await assert.rejects(request(path, "shell.exec" as never));
     const response = await new Promise<string>((res, rej) => {
       const s = createConnection(path); let out = "";
@@ -46,4 +50,13 @@ test("private socket, native IPC and method rejection", async t => {
     });
     assert.equal(JSON.parse(response).error, "frame_too_large");
   } finally { await new Promise<void>((res, rej) => server.close(err => err ? rej(err) : res())); }
+});
+
+test("process schema rejects invalid counts, duplicate PIDs and unsafe names", () => {
+  for (const value of [
+    {version: 1, observed: 0, truncated: false, processes: [{pid: 1, name: "x"}]},
+    {version: 1, observed: 2, truncated: false, processes: [{pid: 1, name: "x"},{pid: 1,name:"y"}]},
+    {version: 1, observed: 1, truncated: false, processes: [{pid: 1,name:"bad\nname"}]},
+    {version: 1, observed: 2, truncated: true, processes: [{pid: 1,name:"x"}]}
+  ]) assert.throws(() => parseProcesses(JSON.stringify(value)));
 });
