@@ -4,8 +4,8 @@ import assert from "node:assert/strict";
 import { mkdtempSync, rmSync, statSync, chmodSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { createConnection } from "node:net";
-import { parseRequest, parseSnapshot, parseProcesses } from "../packages/el-protocol/src/index.ts";
+import { createConnection, createServer } from "node:net";
+import { parseRequest, parseSnapshot, parseProcesses, validateResult } from "../packages/el-protocol/src/index.ts";
 import { createNativeAdapter } from "../runtime/src/native.ts";
 import { socketPath } from "../runtime/src/paths.ts";
 import { startServer } from "../runtime/src/server.ts";
@@ -59,4 +59,22 @@ test("process schema rejects invalid counts, duplicate PIDs and unsafe names", (
     {version: 1, observed: 1, truncated: false, processes: [{pid: 1,name:"bad\nname"}]},
     {version: 1, observed: 2, truncated: true, processes: [{pid: 1,name:"x"}]}
   ]) assert.throws(() => parseProcesses(JSON.stringify(value)));
+});
+
+test("client validates typed response payloads and rejects malformed frames", async t => {
+  assert.throws(() => validateResult("system.snapshot", {version:1}));
+  assert.throws(() => validateResult("system.version", "not EL-OS"));
+  assert.throws(() => validateResult("apps.list", [{id:"el-ai",name:"EL AI",role:"assistant",state:"planned",permissions:["root"]}]));
+  const dir = mkdtempSync(join(tmpdir(),"el-bad-peer-"));
+  t.after(() => rmSync(dir,{recursive:true,force:true}));
+  const path=join(dir,"mock.sock");
+  const server=createServer(socket => {
+    socket.once("data", bytes => {
+      const req=JSON.parse(bytes.toString());
+      socket.end(JSON.stringify({version:1,id:req.id,ok:true,result:{version:1}})+"\n");
+    });
+  });
+  await new Promise<void>((res,rej)=>{server.once("error",rej);server.listen(path,()=>res());});
+  try { await assert.rejects(request(path,"system.snapshot")); }
+  finally { await new Promise<void>((res,rej)=>server.close(err=>err?rej(err):res())); }
 });

@@ -32,7 +32,7 @@ export function parseSnapshot(raw: string): Snapshot {
 }
 export function parseResponse(raw: string, id: string): Response {
   const v: unknown = JSON.parse(raw);
-  if (!record(v) || v.version !== VERSION || v.id !== id || typeof v.ok !== "boolean")
+  if (!record(v) || v.version !== VERSION || v.id !== id || Object.keys(v).length !== 4 || typeof v.ok !== "boolean")
     throw new Error("invalid_response");
   if (v.ok && Object.hasOwn(v, "result")) return {version: 1, id, ok: true, result: v.result};
   if (!v.ok && typeof v.error === "string") return {version: 1, id, ok: false, error: v.error};
@@ -55,4 +55,42 @@ export function parseProcesses(raw: string): ProcessList {
     return {pid: p.pid, name: p.name};
   });
   return {version: 1, observed: v.observed, truncated: v.truncated, processes};
+}
+
+/** Result schemas form the client-side trust boundary as well as the server's. */
+export type AppManifest = {
+  id: string; name: string; role: string; state: "planned"; permissions: ["network:consented"]
+};
+export type MethodResults = {
+  "system.snapshot": Snapshot;
+  "system.version": string;
+  "system.processes": ProcessList;
+  "apps.list": AppManifest[];
+};
+export function validateResult<M extends Method>(method: M, value: unknown): MethodResults[M] {
+  let result: MethodResults[Method];
+  switch (method) {
+    case "system.snapshot": result = parseSnapshot(JSON.stringify(value)); break;
+    case "system.processes": result = parseProcesses(JSON.stringify(value)); break;
+    case "system.version":
+      if (typeof value !== "string" || !/^EL-OS [0-9]+\.[0-9]+\.[0-9]+(?:-dev)? \(Genesis\)$/.test(value)) throw new Error("invalid_version");
+      result = value; break;
+    case "apps.list": {
+      if (!Array.isArray(value) || value.length > 16) throw new Error("invalid_app_list");
+      const seen = new Set<string>();
+      result = value.map((v: unknown): AppManifest => {
+        if (!record(v) || Object.keys(v).length !== 5 ||
+            typeof v.id !== "string" || !/^[a-z0-9-]{1,32}$/.test(v.id) || seen.has(v.id) ||
+            typeof v.name !== "string" || !/^[ -~]{1,64}$/.test(v.name) ||
+            typeof v.role !== "string" || !/^[a-z-]{1,32}$/.test(v.role) ||
+            v.state !== "planned" || !Array.isArray(v.permissions) ||
+            v.permissions.length !== 1 || v.permissions[0] !== "network:consented")
+          throw new Error("invalid_app_manifest");
+        seen.add(v.id);
+        return {id:v.id,name:v.name,role:v.role,state:v.state,permissions:["network:consented"]};
+      }); break;
+    }
+    default: throw new Error("invalid_method");
+  }
+  return result as MethodResults[M];
 }
