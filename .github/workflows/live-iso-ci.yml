@@ -27,6 +27,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
+      - name: Validate live build script syntax
+        run: |
+          bash -n distribution/live/build-in-container.sh
+          bash -n distribution/live/build-iso.sh
+          bash -n distribution/live/test-boot.sh
+          python3 -m py_compile distribution/live/qmp-diagnostics.py
       - run: make test test-runtime
       - run: node --test tests/payload.test.mjs
       - name: Install QEMU

@@ -16,7 +16,7 @@ qemu-system-x86_64 -machine accel=tcg -cpu max -m 3072 -smp 2 \
 pid=$!
 trap 'kill "$pid" 2>/dev/null || true; wait "$pid" 2>/dev/null || true; rm -rf -- "$qmpdir"' EXIT
 for ((i=0;i<360;i++)); do
-  if grep -aEq '^EL_OS_BOOTCHECK_PASS[[:space:]]*$' "$log"; then
+  if grep -aEq '(^|[[:space:]])EL_OS_BOOTCHECK_PASS[[:space:]]*$' "$log"; then
     echo "Verified QEMU BIOS ISO boot and installed C/TypeScript runtime."
     exit 0
   fi

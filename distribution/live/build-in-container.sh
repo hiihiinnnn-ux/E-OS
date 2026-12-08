@@ -26,8 +26,7 @@ chmod 0755 config/includes.chroot/usr/local/bin/el-* config/includes.chroot/usr/
 chmod 0755 config/includes.chroot/opt/el-os/build/el
 mkdir -p config/includes.chroot/etc/systemd/system/multi-user.target.wants
 ln -s ../el-bootcheck.service config/includes.chroot/etc/systemd/system/multi-user.target.wants/el-bootcheck.service
-# Debian's stock ISOLINUX menu waits for input (timeout 0). Make the
-# live image boot unattended, retaining upstream menu and kernel entries.
+# Configure unattended BIOS boot inside the disposable builder.
 template=/usr/share/live/build/bootloaders/isolinux/isolinux.cfg
 test -f "$template"
 awk 'BEGIN {print "serial 0 115200"; print "timeout 50"; print "totaltimeout 100"}
@@ -36,7 +35,7 @@ mv "$template.el" "$template"
 lb build
 mapfile -t images < <(find . -maxdepth 1 -type f -name '*.iso')
 [[ ${#images[@]} == 1 ]]
-# Inspect the actual ISO rather than assuming template overrides worked.
+# Inspect the actual generated ISO and retain boot configuration evidence.
 xorriso -osirrox on -indev "${images[0]}" -extract /isolinux /tmp/el-isolinux
 {
   xorriso -indev "${images[0]}" -report_el_torito plain
@@ -45,20 +44,8 @@ xorriso -osirrox on -indev "${images[0]}" -extract /isolinux /tmp/el-isolinux
     cat "$cfg"
   done
 } > /output/boot-config.log 2>&1
-grep -Eiq '^timeout[[:space:]]+50[[:space:]]*
-if [[ -f live-image-amd64.packages ]]; then cp live-image-amd64.packages /output/packages.txt
-else chroot chroot dpkg-query -W > /output/packages.txt; fi
-cd /output
-sha256sum EL-OS-Genesis-amd64.iso > SHA256SUMS
-chmod 0644 EL-OS-Genesis-amd64.iso SHA256SUMS packages.txt
- /tmp/el-isolinux/isolinux.cfg
-grep -Eiq '^totaltimeout[[:space:]]+100[[:space:]]*
-if [[ -f live-image-amd64.packages ]]; then cp live-image-amd64.packages /output/packages.txt
-else chroot chroot dpkg-query -W > /output/packages.txt; fi
-cd /output
-sha256sum EL-OS-Genesis-amd64.iso > SHA256SUMS
-chmod 0644 EL-OS-Genesis-amd64.iso SHA256SUMS packages.txt
- /tmp/el-isolinux/isolinux.cfg
+grep -Eiq '^timeout[[:space:]]+50[[:space:]]*$' /tmp/el-isolinux/isolinux.cfg
+grep -Eiq '^totaltimeout[[:space:]]+100[[:space:]]*$' /tmp/el-isolinux/isolinux.cfg
 if [[ "${EL_OS_SMOKE:-0}" == 1 ]]; then
   grep -Eq 'el-os\.smoke=1' /tmp/el-isolinux/*.cfg
   grep -Eq 'console=ttyS0,115200n8' /tmp/el-isolinux/*.cfg
