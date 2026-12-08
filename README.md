@@ -32,7 +32,7 @@ Built with C and TypeScript, EL-OS aims to bring intelligent computing, develope
 
 ## Getting started
 
-See the [development guide](docs/development/getting-started.md). Early development is intended for isolated Linux environments. Do not install experimental images on physical disks.
+See the [development guide](docs/development/getting-started.md). 
 
 ## Project
 
