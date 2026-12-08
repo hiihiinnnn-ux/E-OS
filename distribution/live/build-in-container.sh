@@ -1,0 +1,58 @@
+#!/bin/bash
+# Only inside a disposable Debian build container or VM.
+set -euo pipefail
+[[ $(id -u) == 0 && -f /etc/debian_version ]] || { echo "Requires disposable Debian root build environment"; exit 1; }
+[[ -d /input/payload && -d /output && -f /input/live/package-list.txt ]]
+export DEBIAN_FRONTEND=noninteractive
+apt-get update
+apt-get install -y --no-install-recommends live-build debootstrap ca-certificates debian-archive-keyring xorriso squashfs-tools grub-pc-bin grub-efi-amd64-bin isolinux syslinux-common dosfstools mtools
+work=$(mktemp -d /tmp/el-live.XXXXXX)
+cd "$work"
+args="boot=live components username=el hostname=el-os console=tty0 console=ttyS0,115200n8"
+if [[ "${EL_OS_SMOKE:-0}" == 1 ]]; then args+=" el-os.smoke=1"; fi
+lb config --mode debian --distribution trixie --architectures amd64 \
+  --binary-images iso-hybrid --bootloaders "syslinux grub-efi" \
+  --debian-installer none --uefi-secure-boot disable --archive-areas main \
+  --mirror-bootstrap http://deb.debian.org/debian \
+  --mirror-chroot http://deb.debian.org/debian \
+  --mirror-binary http://deb.debian.org/debian \
+  --bootappend-live "$args" --iso-application "EL-OS Genesis" --iso-volume "EL_OS_GENESIS" \
+  --apt-recommends false --source false
+mkdir -p config/package-lists config/includes.chroot/opt/el-os
+cp /input/live/package-list.txt config/package-lists/el-os.list.chroot
+cp -a /input/live/overlay/. config/includes.chroot/
+cp -a /input/payload/. config/includes.chroot/opt/el-os/
+chmod 0755 config/includes.chroot/usr/local/bin/el-* config/includes.chroot/usr/local/bin/elctl
+chmod 0755 config/includes.chroot/opt/el-os/build/el
+mkdir -p config/includes.chroot/etc/systemd/system/multi-user.target.wants
+ln -s ../el-bootcheck.service config/includes.chroot/etc/systemd/system/multi-user.target.wants/el-bootcheck.service
+# Configure unattended BIOS boot inside the disposable builder.
+template=/usr/share/live/build/bootloaders/isolinux/isolinux.cfg
+test -f "$template"
+awk 'BEGIN {print "serial 0 115200"; print "timeout 50"; print "totaltimeout 100"}
+     tolower($1) != "timeout" && tolower($1) != "totaltimeout" && tolower($1) != "serial" {print}' "$template" > "$template.el"
+mv "$template.el" "$template"
+lb build
+mapfile -t images < <(find . -maxdepth 1 -type f -name '*.iso')
+[[ ${#images[@]} == 1 ]]
+# Inspect the actual generated ISO and retain boot configuration evidence.
+xorriso -osirrox on -indev "${images[0]}" -extract /isolinux /tmp/el-isolinux
+{
+  xorriso -indev "${images[0]}" -report_el_torito plain
+  for cfg in /tmp/el-isolinux/*.cfg; do
+    printf '\n--- %s ---\n' "$(basename "$cfg")"
+    cat "$cfg"
+  done
+} > /output/boot-config.log 2>&1
+grep -Eiq '^timeout[[:space:]]+50[[:space:]]*$' /tmp/el-isolinux/isolinux.cfg
+grep -Eiq '^totaltimeout[[:space:]]+100[[:space:]]*$' /tmp/el-isolinux/isolinux.cfg
+if [[ "${EL_OS_SMOKE:-0}" == 1 ]]; then
+  grep -Eq 'el-os\.smoke=1' /tmp/el-isolinux/*.cfg
+  grep -Eq 'console=ttyS0,115200n8' /tmp/el-isolinux/*.cfg
+fi
+cp "${images[0]}" /output/EL-OS-Genesis-amd64.iso
+if [[ -f live-image-amd64.packages ]]; then cp live-image-amd64.packages /output/packages.txt
+else chroot chroot dpkg-query -W > /output/packages.txt; fi
+cd /output
+sha256sum EL-OS-Genesis-amd64.iso > SHA256SUMS
+chmod 0644 EL-OS-Genesis-amd64.iso SHA256SUMS packages.txt

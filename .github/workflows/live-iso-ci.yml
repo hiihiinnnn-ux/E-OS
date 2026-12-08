@@ -1,0 +1,63 @@
+name: Live ISO CI
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'distribution/live/**'
+      - 'scripts/build-payload.mjs'
+      - 'tests/payload.test.mjs'
+      - '.github/workflows/live-iso-ci.yml'
+      - 'core/**'
+      - 'runtime/**'
+      - 'desktop/**'
+      - 'packages/**'
+  push:
+    branches: [feat/genesis-live-iso]
+permissions:
+  contents: read
+concurrency:
+  group: live-iso-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build-boot:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Validate live build script syntax
+        run: |
+          bash -n distribution/live/build-in-container.sh
+          bash -n distribution/live/build-iso.sh
+          bash -n distribution/live/test-boot.sh
+          python3 -m py_compile distribution/live/qmp-diagnostics.py
+      - run: make test test-runtime
+      - run: node --test tests/payload.test.mjs
+      - name: Install QEMU
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends qemu-system-x86
+      - name: Build internal Debian live ISO
+        env:
+          EL_OS_SMOKE: '1'
+        run: |
+          mkdir -p build/live-output
+          bash -o pipefail -c 'bash distribution/live/build-iso.sh 2>&1 | tee build/live-output/build.log'
+      - name: Boot actual ISO
+        run: bash distribution/live/test-boot.sh
+      - name: Save evidence only (no image distribution)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: genesis-live-evidence
+          path: |
+            build/live-output/*.log
+            build/live-output/*.log.qemu
+            build/live-output/*.log.qmp
+            build/live-output/*.ppm
+            build/live-output/packages.txt
+            build/live-output/SHA256SUMS
+          if-no-files-found: ignore
+          retention-days: 7
