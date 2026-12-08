@@ -2,9 +2,12 @@
 
 Use a disposable Linux VM or isolated environment. WSL2 is suitable for editing and core/runtime tests; native layer-shell testing needs a compatible Wayland compositor, and ISO boot tests need an isolated VM or CI. Never modify host disks, bootloader or BIOS.
 
-Install a C11 compiler, make and Node.js 24. No third-party JavaScript dependencies are required for the current slice; Node executes erasable TypeScript natively. The pnpm workspace layout is prepared, but static compiler checking and lockfile tooling are pending.
+Install a C11 compiler, make and Node.js 24. No third-party JavaScript dependencies are required for the current slice; Node executes erasable TypeScript natively. The pinned pnpm 10.22.0 workspace and frozen lockfile provide development-only TypeScript 5.9.3 and Node declarations. Runtime, protocol, manifests, catalog, UI tokens and tests are checked strictly; GJS/GTK introspection bindings and the native shell still require separate static typing. The native desktop retains its execution smoke tests.
 
 ```sh
+npm install --global pnpm@10.22.0 --ignore-scripts
+pnpm install --frozen-lockfile --ignore-scripts
+pnpm typecheck
 make test test-runtime
 ```
 
@@ -32,4 +35,4 @@ For automated smoke tests on Linux install xvfb and xauth as well; run `bash scr
 
 Stop the runtime with Ctrl+C. After a crash, verify no live service owns a stale socket before manually removing it. No auto-delete.
 
-Next: compiler CI, process metrics, compositor/blur spike, full native desktop, Debian live-build, QEMU boot, app authentication. No ISO distributed.
+BIOS ISO boot and installed runtime have been verified in CI (PR #4). Remaining: graphical guest evidence, UEFI, static GJS bindings, compositor/blur spike, full native desktop, AI authentication, licensing and release review. No ISO distributed.

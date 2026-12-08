@@ -1,9 +1,9 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 import { createConnection } from "node:net";
 import { randomUUID } from "node:crypto";
-import { MAX_FRAME, parseResponse } from "../../packages/el-protocol/src/index.ts";
-import type { Method } from "../../packages/el-protocol/src/index.ts";
-export async function request(path: string, method: Method): Promise<unknown> {
+import { MAX_FRAME, parseResponse, validateResult } from "../../packages/el-protocol/src/index.ts";
+import type { Method, MethodResults } from "../../packages/el-protocol/src/index.ts";
+export async function request<M extends Method>(path: string, method: M): Promise<MethodResults[M]> {
   const id = randomUUID();
   return new Promise((resolve, reject) => {
     const socket = createConnection(path);
@@ -18,9 +18,9 @@ export async function request(path: string, method: Method): Promise<unknown> {
       if (bytes.indexOf(10) < 0) return;
       try {
         if (bytes.indexOf(10) !== bytes.length - 1) throw new Error("extra_data");
-        const result = parseResponse(bytes.toString("utf8").trimEnd(), id);
+        const result = parseResponse(new TextDecoder("utf-8", {fatal: true}).decode(bytes.subarray(0, bytes.length - 1)), id);
         if (!result.ok) throw new Error(result.error);
-        resolve(result.result); socket.end();
+        resolve(validateResult(method, result.result)); socket.end();
       } catch (err) { reject(err); socket.destroy(); }
     });
     socket.once("end", () => reject(new Error("incomplete_response")));

@@ -3,10 +3,18 @@
   "version": "0.0.1",
   "private": true,
   "type": "module",
-  "engines": {"node": ">=24 <25"},
+  "engines": {
+    "node": ">=24 <25"
+  },
   "scripts": {
     "test": "node --test tests/architecture.test.ts",
     "runtime": "node runtime/src/main.ts",
-    "elctl": "node runtime/src/cli.ts"
+    "elctl": "node runtime/src/cli.ts",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "packageManager": "pnpm@10.22.0",
+  "devDependencies": {
+    "@types/node": "24.10.1",
+    "typescript": "5.9.3"
   }
 }
