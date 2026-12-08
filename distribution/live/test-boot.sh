@@ -15,7 +15,7 @@ qemu-system-x86_64 -machine accel=tcg -cpu max -m 3072 -smp 2 \
   -monitor none -nic none -no-reboot > "$log.qemu" 2>&1 &
 pid=$!
 trap 'kill "$pid" 2>/dev/null || true; wait "$pid" 2>/dev/null || true; rm -rf -- "$qmpdir"' EXIT
-for ((i=0;i<360;i++)); do
+for ((i=0;i<480;i++)); do
   if grep -aEq '(^|[[:space:]])EL_OS_BOOTCHECK_PASS[[:space:]]*$' "$log" &&
      grep -aEq '(^|[[:space:]])EL_OS_DESKTOP_BOOTCHECK_PASS[[:space:]]*$' "$log"; then
     # Capture the actual virtual display while the four guest windows remain mapped.

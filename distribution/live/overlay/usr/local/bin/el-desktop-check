@@ -1,9 +1,15 @@
 #!/bin/sh
 # Internal smoke image only. Read the live user's journal; never run GUI as root.
 set -eu
+uid=$(id -u el 2>/dev/null || true)
+if [ -z "$uid" ] || [ "$uid" -eq 0 ]; then
+    echo "EL live user missing or privileged after live-config" >&2
+    journalctl -b --no-pager -n 80 -u live-config.service >&2 || true
+    exit 1
+fi
+echo "EL live user provisioned (uid=$uid)"
 i=0
-while [ "$i" -lt 210 ]; do
-    uid=$(id -u el 2>/dev/null || true)
+while [ "$i" -lt 260 ]; do
     if [ -n "$uid" ] && [ "$uid" -ne 0 ]; then
         if journalctl -b --no-pager -o cat -t el-desktop-smoke "_UID=$uid" | grep -Fxq EL_OS_DESKTOP_GUEST_PASS; then
             echo EL_OS_DESKTOP_BOOTCHECK_PASS
@@ -18,5 +24,6 @@ while [ "$i" -lt 210 ]; do
 done
 echo "Graphical guest did not report a mapped shell with live IPC metrics" >&2
 journalctl -b --no-pager -n 80 -t el-desktop-smoke -t el-session-smoke >&2 || true
-journalctl -b --no-pager -n 40 -u getty@tty1.service >&2 || true
+journalctl -b --no-pager -n 40 -u getty@tty1.service -u live-config.service -u systemd-logind.service >&2 || true
+loginctl list-sessions --no-pager >&2 || true
 exit 1

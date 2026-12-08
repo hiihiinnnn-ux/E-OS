@@ -4,7 +4,7 @@
 
 **An experimental, open-source, AI-native operating system.**
 
-Built with C and TypeScript, powered by Linux. EL-OS aims to bring intelligent computing, developer tools and user-controlled automation into a coherent native desktop.
+Built with C and TypeScript, EL-OS aims to bring intelligent computing, developer tools and user-controlled automation into a coherent native desktop.
 
 [Architecture](docs/architecture/overview.md) · [EL Glass](docs/design/el-glass.md) · [Roadmap](ROADMAP.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
 
@@ -12,7 +12,7 @@ Built with C and TypeScript, powered by Linux. EL-OS aims to bring intelligent c
 
 ## Vision
 
-- Native Linux distribution, not a browser-based OS simulation.
+- Native distribution, not a browser-based OS simulation.
 - C for native system utilities and TypeScript for the desktop, runtime and applications.
 - EL AI and EL Engine as first-class applications, with explicit permissions and no embedded credentials.
 - EL Glass: monochrome, translucent, responsive, accessible and gesture-aware.
@@ -36,6 +36,6 @@ See the [development guide](docs/development/getting-started.md). Early developm
 
 ## Project
 
-Founded by Ali Raed Hadi (EL). Born in Iraq. Built for everyone.
+Founded by Eng. Ali Raed Hadi 
 
 See [LICENSE](LICENSE) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for licensing boundaries. Linux and other upstream components retain their respective licenses.

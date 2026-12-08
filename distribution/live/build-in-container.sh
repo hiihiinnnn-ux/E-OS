@@ -54,6 +54,12 @@ fi
 cp "${images[0]}" /output/EL-OS-Genesis-amd64.iso
 if [[ -f live-image-amd64.packages ]]; then cp live-image-amd64.packages /output/packages.txt
 else chroot chroot dpkg-query -W > /output/packages.txt; fi
+# live-config skips account creation without this recommended package.
+# Check the actual built guest manifest, not just the requested package list.
+grep -Eq '^user-setup([[:space:]]|:amd64[[:space:]])' /output/packages.txt || {
+  echo "Required live-user provisioning package missing from ISO" >&2
+  exit 1
+}
 cd /output
 sha256sum EL-OS-Genesis-amd64.iso > SHA256SUMS
 chmod 0644 EL-OS-Genesis-amd64.iso SHA256SUMS packages.txt

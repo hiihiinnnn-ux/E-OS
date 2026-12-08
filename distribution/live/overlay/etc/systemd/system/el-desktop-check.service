@@ -1,11 +1,11 @@
 [Unit]
 Description=EL-OS internal graphical guest evidence collector
 ConditionKernelCommandLine=el-os.smoke=1
-After=systemd-journald.service
+After=systemd-journald.service live-config.service
 [Service]
 Type=oneshot
 ExecStart=/usr/local/bin/el-desktop-check
-TimeoutStartSec=240
+TimeoutStartSec=300
 StandardOutput=journal+console
 StandardError=journal+console
 NoNewPrivileges=yes
