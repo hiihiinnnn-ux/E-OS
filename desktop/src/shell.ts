@@ -68,7 +68,7 @@ function refreshMetrics() {
   monitorBusy = true;
   const target = monitorLabel;
   try {
-    const child = Gio.Subprocess.new([node,root+"/runtime/src/cli.ts","system.snapshot"],Gio.SubprocessFlags.STDOUT_PIPE | Gio.SubprocessFlags.STDERR_PIPE);
+    const child = Gio.Subprocess.new([node,(GLib.getenv("EL_OS_RUNTIME_CLI") || root+"/runtime/src/cli.ts"),"system.snapshot"],Gio.SubprocessFlags.STDOUT_PIPE | Gio.SubprocessFlags.STDERR_PIPE);
     child.communicate_utf8_async(null,null,(_child: unknown,result: unknown) => {
       monitorBusy = false;
       try {

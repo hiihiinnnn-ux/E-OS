@@ -1,0 +1,17 @@
+linux-image-amd64
+live-boot
+live-config
+live-config-systemd
+systemd-sysv
+libpam-systemd
+dbus-user-session
+dbus-x11
+sway
+swaybg
+foot
+gjs
+gir1.2-gtk-3.0
+gir1.2-gtklayershell-0.1
+nodejs
+fonts-dejavu-core
+ca-certificates
