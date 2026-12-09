@@ -7,6 +7,7 @@ import GLib from "gi://GLib";
 import Gio from "gi://Gio";
 import LayerShell from "gi://GtkLayerShell?version=0.1";
 import {elGlass} from "./tokens.js";
+import {createServicePage, servicePages} from "./settings.js";
 
 declare const ARGV: string[];
 declare function print(message: string): void;
@@ -74,6 +75,7 @@ const stacks: any[] = [];
 const buttons = new Map<App,any>();
 let reduceMotion = !Gtk.Settings.get_default().gtk_enable_animations;
 let metricsOk = false;
+const settingsSmokePages=new Set<string>();
 let monitorBusy = false;
 let monitorLabel: any = null;
 let timer = 0;
@@ -152,7 +154,7 @@ function openApp(id: App) {
     }
     return;
   }
-  const win = new Gtk.Window({title:titles[id]+" — EL-OS",default_width:540,default_height:350});
+  const win = new Gtk.Window({title:titles[id]+" — EL-OS",default_width:id==="settings"?760:540,default_height:id==="settings"?520:350});
   const content = box(true,14);
   content.set_border_width(22);
   content.pack_start(label(titles[id],"el-heading"),false,false,0);
@@ -185,6 +187,10 @@ function openApp(id: App) {
     });
     appearance.pack_start(motion,false,false,0);
     stack.add_titled(appearance,"appearance","Appearance");
+    for (const name of servicePages) {
+      const verify=guestSmoke&&["Network","Hardware"].includes(name)?(page:string)=>settingsSmokePages.add(page):undefined;
+      stack.add_titled(createServicePage(name,verify),name.toLowerCase(),name);
+    }
     stack.add_titled(card("About EL-OS","C + TypeScript · Linux\nDevelopment preview. Settings apply only to this session."),"about","About");
     const switcher = new Gtk.StackSwitcher({stack});
     content.pack_start(switcher,false,false,0);
@@ -199,6 +205,23 @@ function openApp(id: App) {
   win.show_all();
   win.present();
 }
+let browserProcess: any=null;
+let browserSmokeOk=!guestSmoke;
+function launchBrowser(test=false){
+  if(browserProcess)return;
+  const gjs=GLib.find_program_in_path("gjs"), timeout=GLib.find_program_in_path("timeout");
+  if(!gjs||!timeout){print("EL Browser unavailable");return;}
+  const args=[gjs,"-m",root+"/build/desktop/browser.js",...(test?["--smoke"]:[])];
+  try {
+    const child=Gio.Subprocess.new(test?[timeout,"55",...args]:args,test?Gio.SubprocessFlags.STDOUT_PIPE|Gio.SubprocessFlags.STDERR_PIPE:Gio.SubprocessFlags.NONE);
+    browserProcess=child;
+    if(test) child.communicate_utf8_async(null,null,(_child:unknown,result:unknown)=>{
+      browserProcess=null;
+      try {const [,out,err]=child.communicate_utf8_finish(result);browserSmokeOk=child.get_successful() && String(out).split("\n").includes("EL_BROWSER_WEBKIT_PASS");print(browserSmokeOk?"EL_BROWSER_WEBKIT_PASS":("EL Browser smoke failed: "+String(err).slice(-2000)));}catch(error){print(String(error));}
+    });
+    else child.wait_async(null,(_child:unknown,result:unknown)=>{try{child.wait_finish(result);}catch{}browserProcess=null;});
+  } catch(error){print("EL Browser launch failed: "+String(error));}
+}
 const taskbar = box(false,8);
 taskbar.get_style_context().add_class("el-taskbar");
 const launcher = new Gtk.MenuButton({label:"EL  ·  Start"});
@@ -210,6 +233,8 @@ for (const id of ["ai","engine","monitor","settings"] as App[]) {
   item.connect("activate",() => openApp(id));
   menu.append(item);
 }
+const browserMenu=new Gtk.MenuItem({label:"EL Browser"});
+browserMenu.connect("activate",()=>launchBrowser());menu.append(browserMenu);
 menu.show_all();
 launcher.set_popup(menu);
 taskbar.pack_start(launcher,false,false,0);
@@ -221,6 +246,8 @@ for (const id of ["ai","engine","monitor","settings"] as App[]) {
   syncAppButton(id);
   taskbar.pack_start(item,false,false,0);
 }
+const browserButton=button("Browser",()=>launchBrowser());
+taskbar.pack_start(browserButton,false,false,0);
 const clock = new Gtk.Label({label:"",xalign:1});
 const session = label("Genesis","el-muted");
 taskbar.pack_end(clock,false,false,4);
@@ -258,7 +285,7 @@ if (preview) {
 }
 function taskbarReady() {
   return wallpaperReady && surfaces.length === 1 && taskbar.get_mapped() &&
-    launcher.get_mapped() && clock.get_mapped() && taskbar.get_allocated_width() > 400 &&
+    launcher.get_mapped() && browserButton.get_mapped() && clock.get_mapped() && taskbar.get_allocated_width() > 400 &&
     buttons.size === 4 && [...buttons.values()].every(b => b.get_mapped() && b.get_style_context().has_class("el-running"));
 }
 let smokePassed = false;
@@ -286,6 +313,7 @@ if (smoke) {
 }
 // Internal ISO test: leave the actual mapped windows on-screen for QMP.
 if (guestSmoke) {
+  launchBrowser(true);
   const swaymsg = GLib.find_program_in_path("swaymsg");
   const timeout = GLib.find_program_in_path("timeout");
   if (!swaymsg || !timeout) throw new Error("Sway guest inspection unavailable");
@@ -308,20 +336,21 @@ if (guestSmoke) {
   let attempts = 0;
   GLib.timeout_add(GLib.PRIORITY_DEFAULT,500,() => {
     try {
-      if (metricsOk && windows.size === 4 && taskbarReady() &&
+      if (browserSmokeOk && settingsSmokePages.has("Network") && settingsSmokePages.has("Hardware") && metricsOk && windows.size === 4 && taskbarReady() &&
           [...windows.values(),...surfaces].every(w => w.get_mapped())) {
         const names = new Set<string>();
         collect(query("get_tree"),names);
         const outputs = query("get_outputs");
         if (outputs.some((o: any) => o.active && o.current_mode?.width > 0 && o.current_mode?.height > 0) &&
             Object.values(titles).every(t => names.has(t+" — EL-OS"))) {
+          print("EL_SETTINGS_INVENTORY_PASS");
           print("EL_OS_TASKBAR_WALLPAPER_READY");
           print("EL_OS_DESKTOP_GUEST_PASS");
           return GLib.SOURCE_REMOVE;
         }
       }
     } catch { /* retry transient compositor state */ }
-    if (++attempts >= 60) {
+    if (++attempts >= 150) {
       print("EL_OS_DESKTOP_GUEST_FAILED");
       Gtk.main_quit();
       return GLib.SOURCE_REMOVE;
@@ -332,6 +361,7 @@ if (guestSmoke) {
 Gtk.main();
 shuttingDown = true;
 if (wallpaperProcess) wallpaperProcess.force_exit();
+if (browserProcess) browserProcess.force_exit();
 if (timer) GLib.source_remove(timer);
 if (smoke) {
   if (!smokePassed) throw new Error("Desktop smoke test failed");
