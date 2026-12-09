@@ -283,10 +283,37 @@ if (preview) {
   win.connect("destroy",() => Gtk.main_quit());
   surfaces.push(win); win.show_all();
 }
-function taskbarReady() {
+function taskbarReady(requireRunning = true) {
   return wallpaperReady && surfaces.length === 1 && taskbar.get_mapped() &&
     launcher.get_mapped() && browserButton.get_mapped() && clock.get_mapped() && taskbar.get_allocated_width() > 400 &&
-    buttons.size === 4 && [...buttons.values()].every(b => b.get_mapped() && b.get_style_context().has_class("el-running"));
+    buttons.size === 4 && [...buttons.values()].every(b => b.get_mapped() && b.get_style_context().has_class("el-running") === requireRunning);
+}
+// Observe the normal live session without opening applications or changing settings.
+if (!preview && !smoke && !guestSmoke && GLib.getenv("EL_OS_ROOT")==="/opt/el-os") {
+  let attempts=0, pending=false, checked=false;
+  GLib.timeout_add(GLib.PRIORITY_DEFAULT,1000,()=>{
+    if (++attempts>90 || checked) return GLib.SOURCE_REMOVE;
+    if (!pending && windows.size===0 && !browserProcess && taskbarReady(false)) {
+      pending=true;
+      try {
+        const child=Gio.Subprocess.new([node,root+"/runtime/src/cli.js","system.snapshot"],Gio.SubprocessFlags.STDOUT_PIPE|Gio.SubprocessFlags.STDERR_PIPE);
+        child.communicate_utf8_async(null,null,(_child:unknown,result:unknown)=>{
+          pending=false;
+          try {
+            const [,out]=child.communicate_utf8_finish(result);
+            const v=JSON.parse(out);
+            if(child.get_successful() && v.version===1 && Number.isSafeInteger(v.cpuOnline) && v.cpuOnline>0 &&
+               Number.isSafeInteger(v.memoryTotalBytes) && v.memoryTotalBytes>0 &&
+               Number.isSafeInteger(v.memoryFreeBytes) && v.memoryFreeBytes>=0 && v.memoryFreeBytes<=v.memoryTotalBytes &&
+               windows.size===0 && !browserProcess && taskbarReady(false)){
+              checked=true;print("EL_OS_IDLE_DESKTOP_READY");
+            }
+          } catch { /* retry startup readiness */ }
+        });
+      } catch {pending=false;}
+    }
+    return GLib.SOURCE_CONTINUE;
+  });
 }
 let smokePassed = false;
 if (smoke) {

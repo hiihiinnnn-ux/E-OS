@@ -7,4 +7,4 @@ case " $(cat /proc/cmdline) " in
     exec systemd-cat -t el-desktop-smoke gjs -m /opt/el-os/build/desktop/shell.js --guest-smoke
     ;;
 esac
-exec gjs -m /opt/el-os/build/desktop/shell.js "$@"
+exec systemd-cat -t el-desktop-normal gjs -m /opt/el-os/build/desktop/shell.js "$@"

@@ -15,7 +15,7 @@ flowchart TD
   Linux --> Hardware["Hardware"]
 ```
 
-Genesis target: Debian x86-64, GRUB, Debian live-build and QEMU. Existing implementation is a native read-only CLI, validated protocol, per-user runtime and client, app manifest registry, EL Glass design tokens and tests. The desktop, full agent functionality and ISO remain planned. Linux handles scheduling, drivers, memory and process isolation.
+Genesis target: Debian x86-64, GRUB, Debian live-build and QEMU. Existing implementation is a native read-only CLI, validated protocol, per-user runtime and client, app manifest registry, EL Glass design tokens and tests. The native GTK/Wayland desktop and internal ISO have passed BIOS/UEFI graphical boot, including browser rendering and hardware inventory. Full AI functionality, normal preview validation and binary publication remain pending. Linux handles scheduling, drivers, memory and process isolation.
 
 ## Runtime contract
 

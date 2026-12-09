@@ -5,7 +5,7 @@ set -euo pipefail
 [[ -d /input/payload && -d /output && -f /input/live/package-list.txt ]]
 export DEBIAN_FRONTEND=noninteractive
 apt-get update
-apt-get install -y --no-install-recommends live-build debootstrap ca-certificates debian-archive-keyring xorriso squashfs-tools grub-pc-bin grub-efi-amd64-bin isolinux syslinux-common dosfstools mtools
+apt-get install -y --no-install-recommends live-build debootstrap ca-certificates debian-archive-keyring xorriso squashfs-tools grub-pc-bin grub-efi-amd64-bin isolinux syslinux-common dosfstools mtools python3
 work=$(mktemp -d /tmp/el-live.XXXXXX)
 cd "$work"
 args="boot=live components username=el hostname=el-os console=tty0 console=ttyS0,115200n8"
@@ -27,6 +27,7 @@ chmod 0755 config/includes.chroot/opt/el-os/build/el
 mkdir -p config/includes.chroot/etc/systemd/system/multi-user.target.wants
 ln -s ../el-bootcheck.service config/includes.chroot/etc/systemd/system/multi-user.target.wants/el-bootcheck.service
 ln -s ../el-desktop-check.service config/includes.chroot/etc/systemd/system/multi-user.target.wants/el-desktop-check.service
+ln -s ../el-preview-check.service config/includes.chroot/etc/systemd/system/multi-user.target.wants/el-preview-check.service
 # Configure unattended BIOS boot inside the disposable builder.
 template=/usr/share/live/build/bootloaders/isolinux/isolinux.cfg
 test -f "$template"
@@ -60,6 +61,10 @@ if [[ "${EL_OS_SMOKE:-0}" == 1 ]]; then
   grep -Eq 'el-os\.smoke=1' /tmp/el-grub.cfg
   grep -Eq 'el-os\.smoke=1' /tmp/el-isolinux/*.cfg
   grep -Eq 'console=ttyS0,115200n8' /tmp/el-isolinux/*.cfg
+else
+  if grep -Eq 'el-os\.smoke=1' /tmp/el-grub.cfg /tmp/el-isolinux/*.cfg; then
+    echo "Smoke flag unexpectedly present in normal image" >&2; exit 1
+  fi
 fi
 cp "${images[0]}" /output/EL-OS-Genesis-amd64.iso
 if [[ -f live-image-amd64.packages ]]; then cp live-image-amd64.packages /output/packages.txt
@@ -74,6 +79,15 @@ grep -Eq '^user-setup([[:space:]]|:amd64[[:space:]])' /output/packages.txt || {
 for package in gir1.2-webkit2-4.1 network-manager bluez pipewire wireplumber pciutils firmware-iwlwifi firmware-realtek firmware-amd-graphics firmware-nvidia-graphics; do
   awk -v p="$package" '$1==p || $1==p":amd64" {found=1} END {exit !found}' /output/packages.txt || { echo "Missing guest package: $package" >&2; exit 1; }
 done
+# Review material is generated from the actual image's installed package DB.
+# This is inventory, not a determination of redistribution compliance.
+if [[ "${EL_OS_SMOKE:-0}" != 1 ]]; then
+  xorriso -osirrox on -indev "${images[0]}" -extract /live/filesystem.squashfs "$work/preview-root.squashfs"
+  unsquashfs -no-progress -d "$work/review-root" "$work/preview-root.squashfs" var/lib/dpkg/status usr/share/doc
+  dpkg-query --admindir="$work/review-root/var/lib/dpkg" -W -f='${binary:Package}\t${Version}\t${Architecture}\t${source:Package}\t${source:Version}\n' > /output/package-source-inventory.tsv
+  # Report which package notices exist; resolve paths only inside extracted root.
+  python3 /input/live/review-inventory.py "$work/review-root" /output/package-source-inventory.tsv /output
+fi
 cd /output
 sha256sum EL-OS-Genesis-amd64.iso > SHA256SUMS
 chmod 0644 EL-OS-Genesis-amd64.iso SHA256SUMS packages.txt
