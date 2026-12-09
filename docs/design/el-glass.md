@@ -21,7 +21,7 @@ Default monochrome dark gray, not flat black and not tinted glass. Original EL v
 | Easing | cubic-bezier(0.2,0.8,0.2,1) |
 
 ## Desktop experience
-- Top status bar: time, network, battery, audio and quick controls. Floating dock: EL AI, EL Engine, Files, Terminal, Settings. App launcher with keyboard navigation and search.
+- Default wallpaper: the existing `assets/branding/banner.svg`, centered and fitted without crop; preserve EL identity. A single full-width bottom taskbar inspired by familiar desktop UX, not Windows branding: Start menu, pinned EL AI, EL Engine, System Monitor, Settings, running/focused indicators, clock and session label. Files, Terminal, network, battery, audio, quick controls, launcher search and arbitrary external window tasks are future work.
 - Window focus and transitions: opacity and translation, subtle scale; avoid constant animation. Workspace overview with spatial continuity; cancel or reverse transitions on interruption. Preserve keyboard focus and never animate sensitive text into view without user action.
 - Gestures: three-finger horizontal workspace switching; three-finger swipe up for overview; pinch and drag interactions only where supported. All actions have keyboard alternatives. Do not intercept application gestures globally without user settings.
 - Glass: use real compositor blur only when supported and verified. GTK CSS alone cannot guarantee backdrop blur across native Wayland windows; initial Sway is a functional baseline, not a guarantee of blur. Evaluate a blur-capable compositor separately; use an opaque gray fallback on Sway, low-power mode or reduced transparency. Keep text contrast at least WCAG AA, including over light wallpapers.

@@ -6,7 +6,10 @@ gaps inner 8
 gaps outer 6
 client.focused #666666 #242424 #f1f1f1 #666666 #666666
 client.unfocused #333333 #242424 #b8b8b8 #333333 #333333
-output * bg #141414 solid_color
+# EL Desktop owns the swaybg process; avoid competing background surfaces.
+# Floating EL app windows preserve familiar desktop window behavior.
+default_floating_border normal 2
+for_window [title="^(EL AI|EL Engine|System Monitor|Settings) — EL-OS$"] floating enable
 bindsym $mod+Return exec foot
 bindsym $mod+Shift+q kill
 bindsym $mod+Left workspace prev

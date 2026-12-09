@@ -9,6 +9,7 @@ dbus-user-session
 dbus-x11
 sway
 swaybg
+librsvg2-common
 foot
 gjs
 gir1.2-gtk-3.0

@@ -2,6 +2,7 @@
 /* Native GTK3 / GJS shell, not a browser or Electron window. */
 import Gtk from "gi://Gtk?version=3.0";
 import Gdk from "gi://Gdk?version=3.0";
+import GdkPixbuf from "gi://GdkPixbuf?version=2.0";
 import GLib from "gi://GLib";
 import Gio from "gi://Gio";
 import LayerShell from "gi://GtkLayerShell?version=0.1";
@@ -22,13 +23,44 @@ const root = GLib.getenv("EL_OS_ROOT");
 const node = GLib.find_program_in_path("node");
 if (!root || !node) throw new Error("Launch via scripts/run-desktop.sh with Node.js 24.");
 const colors = elGlass.colors;
+// One shared branding asset: the exact README SVG, never a second drawing.
+const wallpaper = root+"/assets/branding/banner.svg";
+const wallpaperUri = Gio.File.new_for_path(wallpaper).get_uri();
+let wallpaperReady = false;
+let wallpaperProcess: any = null;
+let shuttingDown = false;
+try {
+  const pixbuf = GdkPixbuf.Pixbuf.new_from_file(wallpaper);
+  wallpaperReady = pixbuf.get_width() > 0 && pixbuf.get_height() > 0;
+} catch (error) { print("EL wallpaper unavailable: "+String(error)); }
+if (!preview) {
+  const swaybg = GLib.find_program_in_path("swaybg");
+  if (swaybg && wallpaperReady) {
+    try {
+      wallpaperProcess = Gio.Subprocess.new([swaybg,"-i",wallpaper,"-m","fit","-c",colors.canvas],Gio.SubprocessFlags.NONE);
+      const child = wallpaperProcess;
+      child.wait_async(null,(_child: unknown,result: unknown) => {
+        try { child.wait_finish(result); } catch { /* compositor shutdown */ }
+        wallpaperProcess = null;
+        wallpaperReady = false;
+        if (!shuttingDown) print("EL wallpaper process exited");
+      });
+    } catch (error) { wallpaperReady=false; print("EL wallpaper launch failed: "+String(error)); }
+  } else wallpaperReady=false;
+}
 const style = new Gtk.CssProvider();
 style.load_from_data(`
 window { background-color: ${colors.canvas}; color: ${colors.text}; }
 window.el-layer { background-color: transparent; }
-.el-panel, .el-dock, .el-card { background-color: ${colors.surface}; color: ${colors.text}; border: 1px solid #454545; border-radius: ${elGlass.radius.window}px; padding: 14px; }
-.el-panel { padding: 7px 14px; border-radius: 12px; }
-.el-dock { padding: 8px; }
+.el-card { background-color: ${colors.surface}; color: ${colors.text}; border: 1px solid #454545; border-radius: ${elGlass.radius.window}px; padding: 14px; }
+.el-taskbar { background-color: ${colors.surface}; color: ${colors.text}; border-top: 1px solid #454545; padding: 7px 12px; }
+.el-taskbar button { padding: 6px 10px; border-radius: 9px; border: 1px solid transparent; background-color: transparent; }
+.el-taskbar button:hover { background-color: #393939; }
+.el-taskbar button.el-start { background-color: #414141; font-weight: bold; }
+.el-taskbar button.el-running { background-color: #363636; border-bottom: 2px solid #B8B8B8; }
+.el-taskbar button.el-focused { background-color: #4a4a4a; border-bottom: 2px solid #f1f1f1; }
+.el-taskbar button:focus { border-color: #dedede; }
+.el-wallpaper { background-color: ${colors.canvas}; ${wallpaperReady ? 'background-image: url("'+wallpaperUri+'"); background-repeat: no-repeat; background-position: center; background-size: contain;' : ""} }
 .el-heading { font-size: 25px; font-weight: bold; }
 .el-muted { color: ${colors.muted}; }
 button { background-image: none; background-color: ${colors.raised}; color: ${colors.text}; border: 1px solid #4c4c4c; border-radius: ${elGlass.radius.control}px; padding: 8px 14px; transition: background-color ${elGlass.motion.fastMs}ms ease-out; }
@@ -99,9 +131,27 @@ function refreshMetrics() {
     if (monitorLabel === target) target.set_text("EL Runtime unavailable.");
   }
 }
+function syncAppButton(id: App) {
+  const item = buttons.get(id);
+  if (!item) return;
+  const context = item.get_style_context();
+  const win = windows.get(id);
+  if (win) context.add_class("el-running"); else context.remove_class("el-running");
+  if (win?.is_active) context.add_class("el-focused"); else context.remove_class("el-focused");
+  item.set_tooltip_text(titles[id]+(win ? " — Open" : " — Launch"));
+}
 function openApp(id: App) {
   const existing = windows.get(id);
-  if (existing) { existing.present(); return; }
+  if (existing) {
+    existing.present();
+    // Wayland focus is compositor-controlled. In Sway use a fixed, local
+    // title criterion for the existing native window (no user shell input).
+    const swaymsg = !preview && GLib.find_program_in_path("swaymsg");
+    if (swaymsg && GLib.getenv("SWAYSOCK")) {
+      try { Gio.Subprocess.new([swaymsg,'[title="^'+titles[id]+' — EL-OS$"]','focus'],Gio.SubprocessFlags.STDOUT_SILENCE | Gio.SubprocessFlags.STDERR_SILENCE); } catch { /* present remains the fallback */ }
+    }
+    return;
+  }
   const win = new Gtk.Window({title:titles[id]+" — EL-OS",default_width:540,default_height:350});
   const content = box(true,14);
   content.set_border_width(22);
@@ -143,29 +193,17 @@ function openApp(id: App) {
   }
   win.add(content);
   windows.set(id,win);
-  win.connect("destroy",() => {windows.delete(id); if (id === "monitor") monitorLabel = null;});
+  syncAppButton(id);
+  win.connect("notify::is-active",() => syncAppButton(id));
+  win.connect("destroy",() => {windows.delete(id); syncAppButton(id); if (id === "monitor") monitorLabel = null;});
   win.show_all();
   win.present();
 }
-const panel = box(false,14);
-panel.get_style_context().add_class("el-panel");
-panel.pack_start(label("EL-OS  /  Genesis"),false,false,0);
-const clock = new Gtk.Label({label:""});
-panel.pack_end(clock,false,false,0);
-function updateClock() {
-  clock.set_text(GLib.DateTime.new_now_local().format("%a, %d %b  ·  %H:%M"));
-  return GLib.SOURCE_CONTINUE;
-}
-updateClock();
-timer = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT,1,updateClock);
-const dock = box(false,8);
-dock.get_style_context().add_class("el-dock");
-for (const id of ["ai","engine","monitor","settings"] as App[]) {
-  const item = button(titles[id],() => openApp(id));
-  buttons.set(id,item);
-  dock.pack_start(item,false,false,0);
-}
-const launcher = new Gtk.MenuButton({label:"Apps"});
+const taskbar = box(false,8);
+taskbar.get_style_context().add_class("el-taskbar");
+const launcher = new Gtk.MenuButton({label:"EL  ·  Start"});
+launcher.get_style_context().add_class("el-start");
+launcher.set_tooltip_text("Open application menu");
 const menu = new Gtk.Menu();
 for (const id of ["ai","engine","monitor","settings"] as App[]) {
   const item = new Gtk.MenuItem({label:titles[id]});
@@ -174,47 +212,72 @@ for (const id of ["ai","engine","monitor","settings"] as App[]) {
 }
 menu.show_all();
 launcher.set_popup(menu);
-panel.pack_start(launcher,false,false,0);
+taskbar.pack_start(launcher,false,false,0);
+const separator = new Gtk.Separator({orientation:Gtk.Orientation.VERTICAL});
+taskbar.pack_start(separator,false,false,2);
+for (const id of ["ai","engine","monitor","settings"] as App[]) {
+  const item = button(titles[id],() => openApp(id));
+  buttons.set(id,item);
+  syncAppButton(id);
+  taskbar.pack_start(item,false,false,0);
+}
+const clock = new Gtk.Label({label:"",xalign:1});
+const session = label("Genesis","el-muted");
+taskbar.pack_end(clock,false,false,4);
+taskbar.pack_end(session,false,false,8);
+function updateClock() {
+  clock.set_text(GLib.DateTime.new_now_local().format("%H:%M  ·  %d %b"));
+  return GLib.SOURCE_CONTINUE;
+}
+updateClock();
+timer = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT,1,updateClock);
 const surfaces: any[] = [];
-function layer(child: any, edge: number, stretch: boolean) {
+if (preview) {
+  const win = new Gtk.Window({title:"EL-OS · Native desktop preview",default_width:960,default_height:540});
+  const body = box(true,0);
+  const canvas = box(true,0);
+  canvas.get_style_context().add_class("el-wallpaper");
+  body.pack_start(canvas,true,true,0);
+  body.pack_end(taskbar,false,false,0);
+  win.add(body); win.connect("destroy",() => Gtk.main_quit());
+  surfaces.push(win); win.show_all();
+} else {
   const win = new Gtk.Window({decorated:false,resizable:false});
   win.get_style_context().add_class("el-layer");
   LayerShell.init_for_window(win);
   LayerShell.set_layer(win,LayerShell.Layer.TOP);
-  LayerShell.set_anchor(win,edge,true);
-  if (stretch) {
-    LayerShell.set_anchor(win,LayerShell.Edge.LEFT,true);
-    LayerShell.set_anchor(win,LayerShell.Edge.RIGHT,true);
-  }
-  LayerShell.set_margin(win,edge,8);
+  LayerShell.set_anchor(win,LayerShell.Edge.BOTTOM,true);
+  LayerShell.set_anchor(win,LayerShell.Edge.LEFT,true);
+  LayerShell.set_anchor(win,LayerShell.Edge.RIGHT,true);
+  if (typeof LayerShell.set_keyboard_mode === "function" && LayerShell.KeyboardMode?.ON_DEMAND !== undefined)
+    LayerShell.set_keyboard_mode(win,LayerShell.KeyboardMode.ON_DEMAND);
   LayerShell.auto_exclusive_zone_enable(win);
-  win.add(child);
+  win.add(taskbar);
   win.connect("destroy",() => Gtk.main_quit());
-  surfaces.push(win);
-  win.show_all();
-}
-if (preview) {
-  const win = new Gtk.Window({title:"EL-OS · Native desktop preview",default_width:760,default_height:420});
-  const body = box(true,12); body.set_border_width(16);
-  body.pack_start(panel,false,false,0);
-  body.pack_start(card("EL-OS","Native GTK preview · Launch applications from the dock."),true,true,0);
-  body.pack_end(dock,false,false,0);
-  win.add(body); win.connect("destroy",() => Gtk.main_quit());
   surfaces.push(win); win.show_all();
-} else {
-  layer(panel,LayerShell.Edge.TOP,true);
-  layer(dock,LayerShell.Edge.BOTTOM,false);
+}
+function taskbarReady() {
+  return wallpaperReady && surfaces.length === 1 && taskbar.get_mapped() &&
+    launcher.get_mapped() && clock.get_mapped() && taskbar.get_allocated_width() > 400 &&
+    buttons.size === 4 && [...buttons.values()].every(b => b.get_mapped() && b.get_style_context().has_class("el-running"));
 }
 let smokePassed = false;
 if (smoke) {
   GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE,() => {
     for (const b of buttons.values()) b.clicked();
-    if (windows.size !== 4 || surfaces.length !== (preview ? 1 : 2)) throw new Error("Desktop widgets missing");
+    if (windows.size !== 4 || surfaces.length !== 1) throw new Error("Desktop widgets missing");
+    // Re-click a pinned app: no duplicate window. Closing clears the indicator.
+    const first = windows.get("ai");
+    buttons.get("ai").clicked();
+    if (windows.get("ai") !== first) throw new Error("Duplicate taskbar window");
+    first.destroy();
+    if (buttons.get("ai").get_style_context().has_class("el-running")) throw new Error("Stale taskbar indicator");
+    buttons.get("ai").clicked();
     return GLib.SOURCE_REMOVE;
   });
   let ticks = 0;
   GLib.timeout_add(GLib.PRIORITY_DEFAULT,100,() => {
-    if (metricsOk && windows.size === 4) {
+    if (metricsOk && windows.size === 4 && taskbarReady() && ticks >= 10) {
       smokePassed = true; Gtk.main_quit(); return GLib.SOURCE_REMOVE;
     }
     if (++ticks >= 100) {Gtk.main_quit(); return GLib.SOURCE_REMOVE;}
@@ -245,13 +308,14 @@ if (guestSmoke) {
   let attempts = 0;
   GLib.timeout_add(GLib.PRIORITY_DEFAULT,500,() => {
     try {
-      if (metricsOk && windows.size === 4 && surfaces.length === 2 &&
+      if (metricsOk && windows.size === 4 && taskbarReady() &&
           [...windows.values(),...surfaces].every(w => w.get_mapped())) {
         const names = new Set<string>();
         collect(query("get_tree"),names);
         const outputs = query("get_outputs");
         if (outputs.some((o: any) => o.active && o.current_mode?.width > 0 && o.current_mode?.height > 0) &&
             Object.values(titles).every(t => names.has(t+" — EL-OS"))) {
+          print("EL_OS_TASKBAR_WALLPAPER_READY");
           print("EL_OS_DESKTOP_GUEST_PASS");
           return GLib.SOURCE_REMOVE;
         }
@@ -266,8 +330,10 @@ if (guestSmoke) {
   });
 }
 Gtk.main();
+shuttingDown = true;
+if (wallpaperProcess) wallpaperProcess.force_exit();
 if (timer) GLib.source_remove(timer);
 if (smoke) {
   if (!smokePassed) throw new Error("Desktop smoke test failed");
-  print("EL Desktop smoke passed: native windows, dock and live IPC metrics ("+(preview ? "X11 preview" : "Wayland layer shell")+")");
+  print("EL Desktop smoke passed: native windows, bottom taskbar, wallpaper asset and live IPC metrics ("+(preview ? "X11 preview" : "Wayland layer shell")+")");
 }
