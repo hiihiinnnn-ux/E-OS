@@ -1,2 +1,4 @@
 # Third-party licensing
 Original independently authored EL-OS code is Apache-2.0 unless otherwise marked. Linux is GPL-2.0-only; Debian packages and other dependencies retain their own licenses. Do not relicense upstream code. Before distributing any image, generate a package inventory and license notices, verify source-code obligations and provide corresponding source where required. No proprietary EL AI or EL Engine server code, credentials or third-party artwork is included in this repository. The UI references are inspiration, not assets or code to copy.
+
+WebKitGTK, NetworkManager, BlueZ, PipeWire, WirePlumber, other system tools and non-free-firmware packages retain upstream licenses. Internal build now includes selected device firmware; audit each package's redistribution terms and corresponding-source obligations before distributing any ISO. Firmware inclusion is not an assertion of physical device support. No proprietary NVIDIA driver is bundled.

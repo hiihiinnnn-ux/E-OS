@@ -19,4 +19,14 @@ while [ ! -S "$XDG_RUNTIME_DIR/el-os/runtime.sock" ]; do
 done
 elctl system.snapshot
 elctl apps.list
+# Verify actual virtual GPU driver binding, not merely installed firmware.
+lspci -nnk
+driver_found=0
+for driver in /sys/class/drm/card*/device/driver; do
+  [ -L "$driver" ] || continue
+  echo "DRM driver: $(basename "$(readlink -f "$driver")")"
+  [ "$(basename "$(readlink -f "$driver")")" != virtio_gpu ] || driver_found=1
+done
+[ "$driver_found" -eq 1 ] || { echo "Virtio GPU driver not bound" >&2; exit 1; }
+echo EL_HARDWARE_VIRTIO_PASS
 echo "EL_OS_BOOTCHECK_PASS"

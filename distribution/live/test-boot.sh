@@ -22,7 +22,7 @@ if [[ "$mode" == uefi ]]; then
 fi
 # No physical disk, network or writable guest storage. Keep VGA for
 # failure screenshots; QMP is a private local socket, not a network listener.
-qemu-system-x86_64 -machine "$machine,accel=tcg" "${firmware[@]}" -cpu max -m 3072 -smp 2 \
+qemu-system-x86_64 -machine "$machine,accel=tcg" "${firmware[@]}" -cpu max -m 4096 -smp 2 \
   -boot order=d -cdrom "$image" -display none -vga virtio -serial "file:$log" \
   -qmp "unix:$qmpdir/qmp.sock,server=on,wait=off" \
   -monitor none -nic none -no-reboot > "$log.qemu" 2>&1 &
@@ -31,6 +31,8 @@ trap 'kill "$pid" 2>/dev/null || true; wait "$pid" 2>/dev/null || true; rm -rf -
 for ((i=0;i<480;i++)); do
   if grep -aEq '(^|[[:space:]])EL_OS_BOOTCHECK_PASS[[:space:]]*$' "$log" &&
      grep -aEq '(^|[[:space:]])EL_OS_DESKTOP_BOOTCHECK_PASS[[:space:]]*$' "$log" &&
+     grep -aEq '(^|[[:space:]])EL_BROWSER_BOOTCHECK_PASS[[:space:]]*$' "$log" &&
+     grep -aEq '(^|[[:space:]])EL_HARDWARE_VIRTIO_PASS[[:space:]]*$' "$log" &&
      grep -aEq "(^|[[:space:]])EL_OS_BOOT_MODE=${mode}[[:space:]]*$" "$log"; then
     # Capture the actual virtual display while the four guest windows remain mapped.
     python3 "$(dirname "$0")/qmp-diagnostics.py" "$qmpdir/qmp.sock" "$log.desktop.ppm" > "$log.qmp" 2>&1

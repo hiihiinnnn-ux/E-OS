@@ -12,7 +12,7 @@ args="boot=live components username=el hostname=el-os console=tty0 console=ttyS0
 if [[ "${EL_OS_SMOKE:-0}" == 1 ]]; then args+=" el-os.smoke=1"; fi
 lb config --mode debian --distribution trixie --architectures amd64 \
   --binary-images iso-hybrid --bootloaders "syslinux grub-efi" \
-  --debian-installer none --uefi-secure-boot disable --archive-areas main \
+  --debian-installer none --uefi-secure-boot disable --archive-areas 'main non-free-firmware' \
   --mirror-bootstrap http://deb.debian.org/debian \
   --mirror-chroot http://deb.debian.org/debian \
   --mirror-binary http://deb.debian.org/debian \
@@ -70,6 +70,10 @@ grep -Eq '^user-setup([[:space:]]|:amd64[[:space:]])' /output/packages.txt || {
   echo "Required live-user provisioning package missing from ISO" >&2
   exit 1
 }
+# Verify installed inventory includes every explicit desktop/hardware dependency.
+for package in gir1.2-webkit2-4.1 network-manager bluez pipewire wireplumber pciutils firmware-iwlwifi firmware-realtek firmware-amd-graphics firmware-nvidia-graphics; do
+  awk -v p="$package" '$1==p || $1==p":amd64" {found=1} END {exit !found}' /output/packages.txt || { echo "Missing guest package: $package" >&2; exit 1; }
+done
 cd /output
 sha256sum EL-OS-Genesis-amd64.iso > SHA256SUMS
 chmod 0644 EL-OS-Genesis-amd64.iso SHA256SUMS packages.txt

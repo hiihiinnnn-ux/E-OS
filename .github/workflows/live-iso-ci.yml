@@ -12,7 +12,7 @@ on:
       - 'desktop/**'
       - 'packages/**'
   push:
-    branches: [main, 'feat/genesis-live-iso', 'feat/genesis-graphical-boot', 'feat/genesis-uefi']
+    branches: [main, 'feat/genesis-live-iso', 'feat/genesis-graphical-boot', 'feat/genesis-uefi', 'feat/el-browser-hardware-settings']
     paths:
       - 'distribution/live/**'
       - 'scripts/build-payload.mjs'
@@ -30,7 +30,7 @@ concurrency:
 jobs:
   build-boot:
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    timeout-minutes: 55
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

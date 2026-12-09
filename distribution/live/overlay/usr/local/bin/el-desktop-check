@@ -12,6 +12,11 @@ i=0
 while [ "$i" -lt 260 ]; do
     if [ -n "$uid" ] && [ "$uid" -ne 0 ]; then
         if journalctl -b --no-pager -o cat -t el-desktop-smoke "_UID=$uid" | grep -Fxq EL_OS_DESKTOP_GUEST_PASS; then
+            if journalctl -b --no-pager -o cat -t el-desktop-smoke "_UID=$uid" | grep -Fxq EL_BROWSER_WEBKIT_PASS; then
+                echo EL_BROWSER_BOOTCHECK_PASS
+            else
+                echo "Browser proof missing" >&2; exit 1
+            fi
             echo EL_OS_DESKTOP_BOOTCHECK_PASS
             exit 0
         fi

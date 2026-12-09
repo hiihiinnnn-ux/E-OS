@@ -10,6 +10,7 @@ client.unfocused #333333 #242424 #b8b8b8 #333333 #333333
 # Floating EL app windows preserve familiar desktop window behavior.
 default_floating_border normal 2
 for_window [title="^(EL AI|EL Engine|System Monitor|Settings) — EL-OS$"] floating enable
+exec lxpolkit
 bindsym $mod+Return exec foot
 bindsym $mod+Shift+q kill
 bindsym $mod+Left workspace prev
