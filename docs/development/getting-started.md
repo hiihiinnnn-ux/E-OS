@@ -21,7 +21,7 @@ npm run elctl -- system.snapshot
 npm run elctl -- apps.list
 ```
 
-For the native desktop prototype in an isolated Debian Linux VM, install `gjs gir1.2-gtk-3.0 gir1.2-gtklayershell-0.1 sway foot`. From a Sway terminal, with runtime running:
+For the native desktop prototype in an isolated Debian Linux VM, install `gjs gir1.2-gtk-3.0 gir1.2-gtklayershell-0.1 sway swaybg librsvg2-common foot`. From a Sway terminal, with runtime running:
 
 ```sh
 bash scripts/run-desktop.sh
