@@ -12,7 +12,7 @@ on:
       - 'desktop/**'
       - 'packages/**'
   push:
-    branches: [main, 'feat/genesis-live-iso', 'feat/genesis-graphical-boot']
+    branches: [main, 'feat/genesis-live-iso', 'feat/genesis-graphical-boot', 'feat/genesis-uefi']
     paths:
       - 'distribution/live/**'
       - 'scripts/build-payload.mjs'
@@ -50,15 +50,17 @@ jobs:
       - name: Install QEMU
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends qemu-system-x86
+          sudo apt-get install -y --no-install-recommends qemu-system-x86 ovmf
       - name: Build internal Debian live ISO
         env:
           EL_OS_SMOKE: '1'
         run: |
           mkdir -p build/live-output
           bash -o pipefail -c 'bash distribution/live/build-iso.sh 2>&1 | tee build/live-output/build.log'
-      - name: Boot actual ISO
-        run: bash distribution/live/test-boot.sh
+      - name: Boot actual ISO (BIOS)
+        run: bash distribution/live/test-boot.sh build/live-output/EL-OS-Genesis-amd64.iso build/live-output/boot-bios.log bios
+      - name: Boot same ISO (UEFI)
+        run: bash distribution/live/test-boot.sh build/live-output/EL-OS-Genesis-amd64.iso build/live-output/boot-uefi.log uefi
       - name: Save evidence only (no image distribution)
         if: always()
         uses: actions/upload-artifact@v4

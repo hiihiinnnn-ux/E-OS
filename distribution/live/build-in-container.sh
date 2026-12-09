@@ -33,21 +33,31 @@ test -f "$template"
 awk 'BEGIN {print "serial 0 115200"; print "timeout 50"; print "totaltimeout 100"}
      tolower($1) != "timeout" && tolower($1) != "totaltimeout" && tolower($1) != "serial" {print}' "$template" > "$template.el"
 mv "$template.el" "$template"
+# live-build uses the shared grub-pc template for its EFI configuration.
+# Preserve generated live menu entries while ensuring unattended startup.
+grub_template=/usr/share/live/build/bootloaders/grub-pc/grub.cfg
+test -f "$grub_template"
+printf '\nset default=0\nset timeout_style=menu\nset timeout=5\n' >> "$grub_template"
 lb build
 mapfile -t images < <(find . -maxdepth 1 -type f -name '*.iso')
 [[ ${#images[@]} == 1 ]]
 # Inspect the actual generated ISO and retain boot configuration evidence.
 xorriso -osirrox on -indev "${images[0]}" -extract /isolinux /tmp/el-isolinux
+xorriso -osirrox on -indev "${images[0]}" -extract /boot/grub/grub.cfg /tmp/el-grub.cfg
 {
   xorriso -indev "${images[0]}" -report_el_torito plain
   for cfg in /tmp/el-isolinux/*.cfg; do
     printf '\n--- %s ---\n' "$(basename "$cfg")"
     cat "$cfg"
   done
+  printf '\n--- GRUB ---\n'
+  cat /tmp/el-grub.cfg
 } > /output/boot-config.log 2>&1
 grep -Eiq '^timeout[[:space:]]+50[[:space:]]*$' /tmp/el-isolinux/isolinux.cfg
 grep -Eiq '^totaltimeout[[:space:]]+100[[:space:]]*$' /tmp/el-isolinux/isolinux.cfg
+grep -Eq '^set timeout=5[[:space:]]*$' /tmp/el-grub.cfg
 if [[ "${EL_OS_SMOKE:-0}" == 1 ]]; then
+  grep -Eq 'el-os\.smoke=1' /tmp/el-grub.cfg
   grep -Eq 'el-os\.smoke=1' /tmp/el-isolinux/*.cfg
   grep -Eq 'console=ttyS0,115200n8' /tmp/el-isolinux/*.cfg
 fi

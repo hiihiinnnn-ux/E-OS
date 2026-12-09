@@ -1,6 +1,12 @@
 #!/bin/sh
 set -eu
 [ "$(id -u)" -ne 0 ]
+# Verify actual guest firmware mode, never infer it from host command arguments.
+if [ -d /sys/firmware/efi ]; then
+  echo EL_OS_BOOT_MODE=uefi
+else
+  echo EL_OS_BOOT_MODE=bios
+fi
 /opt/el-os/build/el --version
 /usr/bin/node /opt/el-os/runtime/src/main.js &
 pid=$!
