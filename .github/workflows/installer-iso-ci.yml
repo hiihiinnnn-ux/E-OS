@@ -1,10 +1,25 @@
 name: Graphical Installer ISO CI
 on:
   workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'distribution/live/**'
+      - 'desktop/**'
+      - 'scripts/build-payload.mjs'
+      - '.github/workflows/installer-iso-ci.yml'
   push:
-    branches: ['feat/genesis-graphical-installer']
+    branches: [main, 'feat/genesis-graphical-installer']
+    paths:
+      - 'distribution/live/**'
+      - 'desktop/**'
+      - 'scripts/build-payload.mjs'
+      - '.github/workflows/installer-iso-ci.yml'
 permissions:
   contents: read
+concurrency:
+  group: installer-iso-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   installer-image:
     runs-on: ubuntu-24.04
@@ -21,7 +36,21 @@ jobs:
           node --test tests/payload.test.mjs
       - run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends qemu-system-x86 ovmf
+          sudo apt-get install -y --no-install-recommends qemu-system-x86 ovmf xorriso
+      - name: Regression test ISO file inspection
+        run: |
+          set -euo pipefail
+          d=$(mktemp -d)
+          trap 'rm -rf "$d"' EXIT
+          mkdir -p "$d/root/install/gtk"
+          printf 'fixture' > "$d/root/install/gtk/vmlinuz"
+          printf 'fixture' | gzip > "$d/root/install/gtk/initrd.gz"
+          xorriso -as mkisofs -R -o "$d/fixture.iso" "$d/root"
+          xorriso -indev "$d/fixture.iso" -find /install -type f -exec echo -- > "$d/list"
+          grep -F /install/gtk/vmlinuz "$d/list"
+          grep -F /install/gtk/initrd.gz "$d/list"
+          xorriso -osirrox on -indev "$d/fixture.iso" -extract /install/gtk/vmlinuz "$d/extracted-kernel"
+          cmp "$d/root/install/gtk/vmlinuz" "$d/extracted-kernel"
       - name: Build installer-enabled normal image
         env:
           EL_OS_SMOKE: '0'
