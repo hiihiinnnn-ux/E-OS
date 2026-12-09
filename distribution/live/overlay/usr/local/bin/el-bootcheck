@@ -21,12 +21,21 @@ elctl system.snapshot
 elctl apps.list
 # Verify actual virtual GPU driver binding, not merely installed firmware.
 lspci -nnk
-driver_found=0
+# DRM's device symlink can refer to the PCI transport (virtio-pci).
+# The virtio bus has the authoritative binding to the GPU function driver.
 for driver in /sys/class/drm/card*/device/driver; do
   [ -L "$driver" ] || continue
-  echo "DRM driver: $(basename "$(readlink -f "$driver")")"
-  [ "$(basename "$(readlink -f "$driver")")" != virtio_gpu ] || driver_found=1
+  echo "DRM transport driver: $(basename "$(readlink -f "$driver")")"
 done
-[ "$driver_found" -eq 1 ] || { echo "Virtio GPU driver not bound" >&2; exit 1; }
+driver_found=0
+for device in /sys/bus/virtio/drivers/virtio_gpu/virtio*; do
+  [ -L "$device" ] || continue
+  resolved=$(readlink -f "$device")
+  [ -L "$resolved/driver" ] || continue
+  [ "$(basename "$(readlink -f "$resolved/driver")")" = virtio_gpu ] || continue
+  echo "Bound GPU function: $(basename "$device") -> virtio_gpu"
+  driver_found=1
+done
+[ "$driver_found" -eq 1 ] || { echo "Virtio GPU function driver not bound" >&2; ls -l /sys/bus/virtio/drivers/ >&2; exit 1; }
 echo EL_HARDWARE_VIRTIO_PASS
 echo "EL_OS_BOOTCHECK_PASS"

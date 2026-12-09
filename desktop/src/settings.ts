@@ -54,7 +54,11 @@ export function createServicePage(name: string, smokeReady?: (name:string)=>void
     report.get_buffer().set_text(result.map(x=>x.args.join(" ")+"\n"+(x.output.ok?"":"[Unavailable / denied]\n")+x.output.text).join("\n\n"),-1);
     busy=false;controls.set_sensitive(true);status.set_text("Read complete. Missing devices and denied operations are reported, not simulated.");
     // Only the mandatory service/device inventory queries are required in a VM.
-    if(smokeReady && result.length>=2 && result[0].output.ok && result[1].output.ok && report.get_buffer().get_char_count()>0) smokeReady(name);
+    if(smokeReady){
+      const ok=result.length>=2 && result[0].output.ok && result[1].output.ok && report.get_buffer().get_char_count()>0;
+      print("EL Settings smoke "+name+": "+(ok?"PASS":"FAIL")+"; "+result.slice(0,2).map(x=>x.args.join(" ")+": "+(x.output.ok?"ok":x.output.text.slice(0,180))).join("; "));
+      if(ok) smokeReady(name);
+    }
   }
   function add(label:string,fn:()=>void){const b=new Gtk.Button({label});b.connect("clicked",fn);controls.add(b);}
   add("Refresh",()=>{void refresh();});

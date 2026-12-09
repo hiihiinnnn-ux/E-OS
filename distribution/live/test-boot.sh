@@ -38,7 +38,7 @@ for ((i=0;i<480;i++)); do
     # Capture the actual virtual display while the four guest windows remain mapped.
     python3 "$(dirname "$0")/qmp-diagnostics.py" "$qmpdir/qmp.sock" "$log.desktop.ppm" > "$log.qmp" 2>&1
     python3 "$(dirname "$0")/verify-framebuffer.py" "$log.desktop.ppm"
-    echo "Verified QEMU $mode ISO boot, installed C/TypeScript runtime and mapped native Wayland desktop."
+    echo "Verified QEMU $mode ISO boot, native runtime, Wayland desktop, WebKit rendering, Settings inventory and Virtio GPU function binding."
     exit 0
   fi
   if ! kill -0 "$pid" 2>/dev/null; then break; fi

@@ -56,6 +56,8 @@ function navigate() {
 address.connect("activate",navigate);
 button("Go",navigate);
 let passed=false;
+const completedLoads=new WeakSet<object>();
+const failedLoads=new WeakSet<object>();
 function addTab() {
   if(tabs.get_n_pages()>=12){status.set_text("Tab limit reached");return;}
   const view=WebKit.WebView.new_with_context(context);
@@ -77,12 +79,16 @@ function addTab() {
     if(kind===WebKit.PolicyDecisionType.RESPONSE&&!decision.is_mime_type_supported()){decision.ignore();status.set_text("Downloads are disabled");return true;}
     return false;
   });
-  view.connect("load-failed",()=>{status.set_text("Page could not load");return false;});
-  view.connect("load-failed-with-tls-errors",()=>{status.set_text("TLS certificate rejected");return true;});
+  view.connect("load-failed",()=>{failedLoads.add(view);status.set_text("Page could not load");return false;});
+  view.connect("load-failed-with-tls-errors",()=>{failedLoads.add(view);status.set_text("TLS certificate rejected");return true;});
   view.connect("notify::uri",()=>refresh(view));
   view.connect("notify::title",()=>title.set_text((view.get_title()||"New tab").slice(0,60)));
   view.connect("load-changed",(_view:unknown,event:number)=>{
-    if(event===WebKit.LoadEvent.FINISHED){refresh(view);status.set_text("Private session · No saved history");}
+    if(event===WebKit.LoadEvent.STARTED){completedLoads.delete(view);failedLoads.delete(view);}
+    if(event===WebKit.LoadEvent.FINISHED){
+      if(!failedLoads.has(view)){completedLoads.add(view);status.set_text("Private session · No saved history");}
+      refresh(view);
+    }
   });
   tabs.append_page(view,tab);view.show();tabs.set_current_page(tabs.page_num(view));
   view.load_html(smoke ? "<!doctype html><title>EL smoke</title><h1>EL Browser</h1><script>document.title='EL WebKit rendered'</script>" : "<!doctype html><meta charset=utf-8><title>EL Browser</title><body style='background:#141414;color:#f1f1f1;font:24px sans-serif;text-align:center;padding:15vh'><h1>EL Browser</h1><p>Use the address bar to browse.</p><small>Private preview · WebKitGTK</small></body>", "about:blank");
@@ -95,10 +101,12 @@ const first=addTab();
 if(smoke){
   let ticks=0;
   GLib.timeout_add(GLib.PRIORITY_DEFAULT,250,()=>{
-    if(first?.get_title()==="EL WebKit rendered" && first.get_mapped() && !first.is_loading() && !allowed("file:///etc/passwd") && !allowed("javascript:alert(1)") && allowed("https://example.org/")){
+    // GJS exposes the load state as a property; use the documented FINISHED
+    // signal and reject any failed load, rather than invoking a shadowed method.
+    if(first && completedLoads.has(first) && !failedLoads.has(first) && first.get_title()==="EL WebKit rendered" && first.get_mapped() && !allowed("file:///etc/passwd") && !allowed("javascript:alert(1)") && allowed("https://example.org/")){
       passed=true;print("EL_BROWSER_WEBKIT_PASS");Gtk.main_quit();return GLib.SOURCE_REMOVE;
     }
-    if(++ticks>=160){Gtk.main_quit();return GLib.SOURCE_REMOVE;}
+    if(++ticks>=160){print("EL_BROWSER_SMOKE_TIMEOUT title="+String(first?.get_title())+" completed="+Boolean(first&&completedLoads.has(first))+" failed="+Boolean(first&&failedLoads.has(first)));Gtk.main_quit();return GLib.SOURCE_REMOVE;}
     return GLib.SOURCE_CONTINUE;
   });
 }
