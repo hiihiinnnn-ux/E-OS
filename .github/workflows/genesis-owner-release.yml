@@ -1,0 +1,138 @@
+name: Genesis owner preview release
+on:
+  push:
+    branches: [release/genesis-owner-preview]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: genesis-owner-preview
+  cancel-in-progress: false
+jobs:
+  build-review:
+    if: github.repository == 'hiihiinnnn-ux/E-OS' && github.ref == 'refs/heads/release/genesis-owner-preview'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: write
+    env:
+      SOURCE_SHA: a118c278da95110828b64be5129d11efe2c5e017
+      RELEASE_TAG: v0.0.1-genesis
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: a118c278da95110828b64be5129d11efe2c5e017
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Verify exact source and run native tests
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
+          make test test-runtime
+          node --test tests/payload.test.mjs
+      - name: Install QEMU and ISO inspection tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends qemu-system-x86 ovmf xorriso
+      - name: Build normal installer-enabled owner review image
+        env:
+          EL_OS_SMOKE: '0'
+          EL_OS_INSTALLER: '1'
+        run: |
+          mkdir -p build/live-output
+          bash -o pipefail -c 'bash distribution/live/build-iso.sh 2>&1 | tee build/live-output/build.log'
+      - name: Verify integrity and installer assets
+        working-directory: build/live-output
+        run: |
+          sha256sum -c SHA256SUMS
+          grep -F 'Verified graphical installer assets and menu configuration' installer-files.log
+          test -s package-source-inventory.tsv
+          test -s copyright-inventory.tsv
+          test -s package-copyright-review.zip
+          test -s release-review-status.txt
+      - name: Boot exact review ISO BIOS
+        run: bash distribution/live/test-boot.sh build/live-output/EL-OS-Genesis-amd64.iso build/live-output/release-bios.log bios preview
+      - name: Boot same review ISO UEFI
+        run: bash distribution/live/test-boot.sh build/live-output/EL-OS-Genesis-amd64.iso build/live-output/release-uefi.log uefi preview
+      - name: Assemble owner-only draft review assets
+        run: |
+          set -euo pipefail
+          out=build/live-output
+          (cd "$out" && sha256sum -c SHA256SUMS)
+          git archive --format=tar.gz --prefix=EL-OS/ -o "$out/EL-OS-project-source.tar.gz" "$SOURCE_SHA"
+          xorriso -indev "$out/EL-OS-Genesis-amd64.iso" -find / -type f -exec echo -- > "$out/iso-file-inventory.txt" 2>&1
+          printf '%s\n' "$SOURCE_SHA" > "$out/SOURCE_COMMIT.txt"
+          python3 - <<'PY'
+          from pathlib import Path
+          import zipfile
+          d=Path("build/live-output")
+          with zipfile.ZipFile(d/"Genesis-review-evidence.zip","w",zipfile.ZIP_DEFLATED) as z:
+              for name in ["SOURCE_COMMIT.txt","packages.txt","package-source-inventory.tsv","copyright-inventory.tsv","package-copyright-review.zip","release-review-status.txt","iso-file-inventory.txt","installer-files.log","boot-config.log","release-bios.log","release-uefi.log","release-bios.log.desktop.ppm","release-uefi.log.desktop.ppm"]:
+                  z.write(d/name,name)
+          PY
+          test "$(stat -c %s "$out/EL-OS-Genesis-amd64.iso")" -lt 2147483648
+          cat > "$out/RELEASE_NOTES.md" <<'EOF'
+          # EL-OS Genesis v0.0.1 — owner review
+
+          PRIVATE DRAFT: do not publish or redistribute until the upstream source,
+          installer/udeb, firmware and notice review is complete. This is the
+          repository owner's local evaluation copy, not a public release.
+          Project source archive is not corresponding source for all Debian components.
+
+          Source revision: a118c278da95110828b64be5129d11efe2c5e017.
+          Debian 13 amd64; native C/TypeScript runtime, GTK/Wayland shell,
+          banner wallpaper, Start/taskbar, EL Browser (WebKitGTK), Settings,
+          hardware inventory, and graphical Debian live installer assets.
+
+          The exact attached ISO passed checksum verification, graphical installer
+          file/menu inspection, and normal BIOS/UEFI live desktop boot in QEMU.
+          Full installation and reboot from a target disk, physical hardware,
+          Secure Boot, dual boot and persistent live storage are NOT verified.
+          EL AI and EL Engine clients remain offline foundations.
+          Use Live mode first. Do not select a destructive install on a real drive.
+          No bundled production credentials. No public distribution approval.
+          EOF
+      - name: Create owner-only draft release after all gates
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          out=build/live-output
+          # Never overwrite an existing release, publish a draft, or upload an ISO as a public artifact.
+          if gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release already exists; stop for manual review" >&2
+            exit 1
+          fi
+          gh release create "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --target "$SOURCE_SHA" \
+            --draft --prerelease --title "EL-OS Genesis v0.0.1 (Owner Preview)" \
+            --notes-file "$out/RELEASE_NOTES.md" \
+            "$out/EL-OS-Genesis-amd64.iso" "$out/SHA256SUMS" \
+            "$out/EL-OS-project-source.tar.gz" "$out/Genesis-review-evidence.zip"
+          gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json isDraft,isPrerelease,url,assets > "$out/draft-release.json"
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          d=Path("build/live-output")
+          r=json.loads((d/"draft-release.json").read_text())
+          assert r["isDraft"] and r["isPrerelease"], "Must remain private draft"
+          files={a["name"]:a for a in r["assets"]}
+          for name in ["EL-OS-Genesis-amd64.iso","SHA256SUMS","EL-OS-project-source.tar.gz","Genesis-review-evidence.zip"]:
+              assert name in files and files[name]["size"]==(d/name).stat().st_size, name
+          print("Verified draft release:",r["url"])
+          print("Verified ISO asset size:",files["EL-OS-Genesis-amd64.iso"]["size"])
+          PY
+      - name: Save diagnostic logs only
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: genesis-owner-build-diagnostics
+          path: |
+            build/live-output/*.log
+            build/live-output/*.log.qmp
+            build/live-output/*.log.qemu
+            build/live-output/SHA256SUMS
+            build/live-output/release-review-status.txt
+          if-no-files-found: ignore
+          retention-days: 7
