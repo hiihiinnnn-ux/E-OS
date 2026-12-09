@@ -38,7 +38,7 @@ function launch(argv: Command, status: any){
   try{Gio.Subprocess.new([program,...argv.slice(1)],Gio.SubprocessFlags.NONE);status.set_text("Opened system tool");}
   catch{status.set_text("Could not open tool");}
 }
-export function createServicePage(name: string){
+export function createServicePage(name: string, smokeReady?: (name:string)=>void){
   const page=new Gtk.Box({orientation:Gtk.Orientation.VERTICAL,spacing:8});
   const status=new Gtk.Label({label:"Select Refresh to read actual device state.",xalign:0,wrap:true});
   const controls=new Gtk.FlowBox({selection_mode:Gtk.SelectionMode.NONE,max_children_per_line:4});
@@ -53,6 +53,8 @@ export function createServicePage(name: string){
     if(!alive)return;
     report.get_buffer().set_text(result.map(x=>x.args.join(" ")+"\n"+(x.output.ok?"":"[Unavailable / denied]\n")+x.output.text).join("\n\n"),-1);
     busy=false;controls.set_sensitive(true);status.set_text("Read complete. Missing devices and denied operations are reported, not simulated.");
+    // Only the mandatory service/device inventory queries are required in a VM.
+    if(smokeReady && result.length>=2 && result[0].output.ok && result[1].output.ok && report.get_buffer().get_char_count()>0) smokeReady(name);
   }
   function add(label:string,fn:()=>void){const b=new Gtk.Button({label});b.connect("clicked",fn);controls.add(b);}
   add("Refresh",()=>{void refresh();});
@@ -64,6 +66,7 @@ export function createServicePage(name: string){
   if(name==="Bluetooth") add("Pair devices",()=>launch(["blueman-manager"],status));
   if(name==="Sound") add("Audio mixer",()=>launch(["pavucontrol"],status));
   page.pack_start(controls,false,false,0);page.pack_start(status,false,false,0);page.pack_start(scroll,true,true,0);
+  if(smokeReady) GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE,()=>{void refresh();return GLib.SOURCE_REMOVE;});
   return page;
 }
 export const servicePages=["Network","Bluetooth","Sound","Power","Hardware"];

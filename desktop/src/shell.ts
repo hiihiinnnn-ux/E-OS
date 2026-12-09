@@ -75,6 +75,7 @@ const stacks: any[] = [];
 const buttons = new Map<App,any>();
 let reduceMotion = !Gtk.Settings.get_default().gtk_enable_animations;
 let metricsOk = false;
+const settingsSmokePages=new Set<string>();
 let monitorBusy = false;
 let monitorLabel: any = null;
 let timer = 0;
@@ -186,7 +187,10 @@ function openApp(id: App) {
     });
     appearance.pack_start(motion,false,false,0);
     stack.add_titled(appearance,"appearance","Appearance");
-    for (const name of servicePages) stack.add_titled(createServicePage(name),name.toLowerCase(),name);
+    for (const name of servicePages) {
+      const verify=guestSmoke&&["Network","Hardware"].includes(name)?(page:string)=>settingsSmokePages.add(page):undefined;
+      stack.add_titled(createServicePage(name,verify),name.toLowerCase(),name);
+    }
     stack.add_titled(card("About EL-OS","C + TypeScript · Linux\nDevelopment preview. Settings apply only to this session."),"about","About");
     const switcher = new Gtk.StackSwitcher({stack});
     content.pack_start(switcher,false,false,0);
@@ -332,13 +336,14 @@ if (guestSmoke) {
   let attempts = 0;
   GLib.timeout_add(GLib.PRIORITY_DEFAULT,500,() => {
     try {
-      if (browserSmokeOk && metricsOk && windows.size === 4 && taskbarReady() &&
+      if (browserSmokeOk && settingsSmokePages.has("Network") && settingsSmokePages.has("Hardware") && metricsOk && windows.size === 4 && taskbarReady() &&
           [...windows.values(),...surfaces].every(w => w.get_mapped())) {
         const names = new Set<string>();
         collect(query("get_tree"),names);
         const outputs = query("get_outputs");
         if (outputs.some((o: any) => o.active && o.current_mode?.width > 0 && o.current_mode?.height > 0) &&
             Object.values(titles).every(t => names.has(t+" — EL-OS"))) {
+          print("EL_SETTINGS_INVENTORY_PASS");
           print("EL_OS_TASKBAR_WALLPAPER_READY");
           print("EL_OS_DESKTOP_GUEST_PASS");
           return GLib.SOURCE_REMOVE;

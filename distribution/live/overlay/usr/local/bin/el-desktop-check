@@ -17,6 +17,11 @@ while [ "$i" -lt 260 ]; do
             else
                 echo "Browser proof missing" >&2; exit 1
             fi
+            if journalctl -b --no-pager -o cat -t el-desktop-smoke "_UID=$uid" | grep -Fxq EL_SETTINGS_INVENTORY_PASS; then
+                echo EL_SETTINGS_BOOTCHECK_PASS
+            else
+                echo "Settings inventory proof missing" >&2; exit 1
+            fi
             echo EL_OS_DESKTOP_BOOTCHECK_PASS
             exit 0
         fi
