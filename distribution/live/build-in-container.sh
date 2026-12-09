@@ -8,11 +8,18 @@ apt-get update
 apt-get install -y --no-install-recommends live-build debootstrap ca-certificates debian-archive-keyring xorriso squashfs-tools grub-pc-bin grub-efi-amd64-bin isolinux syslinux-common dosfstools mtools python3
 work=$(mktemp -d /tmp/el-live.XXXXXX)
 cd "$work"
+installer=none
+installer_gui=false
+case "${EL_OS_INSTALLER:-0}" in
+  0) ;;
+  1) [[ "${EL_OS_SMOKE:-0}" == 0 ]] || { echo "Installer profile requires normal live boot" >&2; exit 1; }; installer=live; installer_gui=true ;;
+  *) echo "Invalid installer profile" >&2; exit 2 ;;
+esac
 args="boot=live components username=el hostname=el-os console=tty0 console=ttyS0,115200n8"
 if [[ "${EL_OS_SMOKE:-0}" == 1 ]]; then args+=" el-os.smoke=1"; fi
 lb config --mode debian --distribution trixie --architectures amd64 \
   --binary-images iso-hybrid --bootloaders "syslinux grub-efi" \
-  --debian-installer none --uefi-secure-boot disable --archive-areas 'main non-free-firmware' \
+  --debian-installer "$installer" --debian-installer-gui "$installer_gui" --uefi-secure-boot disable --archive-areas 'main non-free-firmware' \
   --mirror-bootstrap http://deb.debian.org/debian \
   --mirror-chroot http://deb.debian.org/debian \
   --mirror-binary http://deb.debian.org/debian \
@@ -65,6 +72,26 @@ else
   if grep -Eq 'el-os\.smoke=1' /tmp/el-grub.cfg /tmp/el-isolinux/*.cfg; then
     echo "Smoke flag unexpectedly present in normal image" >&2; exit 1
   fi
+fi
+if [[ "$installer" == live ]]; then
+  xorriso -osirrox on -indev "${images[0]}" -extract /install/gtk/initrd.gz "$work/installer-gtk.initrd.gz"
+  gzip -t "$work/installer-gtk.initrd.gz"
+  # xorriso has its own find syntax, not GNU find's -print option.
+  if ! xorriso -indev "${images[0]}" -find /install -type f -exec echo -- > /output/installer-files.log 2>&1; then
+    cat /output/installer-files.log >&2
+    exit 1
+  fi
+  # Extract the actual graphical kernel as well as its initrd; reject missing/empty files.
+  xorriso -osirrox on -indev "${images[0]}" -extract /install/gtk/vmlinuz "$work/installer-gtk.vmlinuz"
+  test -s "$work/installer-gtk.vmlinuz"
+  test -s "$work/installer-gtk.initrd.gz"
+  sha256sum "$work/installer-gtk.vmlinuz" "$work/installer-gtk.initrd.gz" >> /output/installer-files.log
+  grep -Ei '/?install/gtk/vmlinuz' /tmp/el-isolinux/*.cfg | tee -a /output/installer-files.log
+  grep -Ei '/?install/gtk/initrd.gz' /tmp/el-isolinux/*.cfg | tee -a /output/installer-files.log
+  xorriso -osirrox on -indev "${images[0]}" -extract /boot/grub /tmp/el-grub-full
+  grep -REi '/?install/gtk/vmlinuz' /tmp/el-grub-full --include='*.cfg' | tee -a /output/installer-files.log
+  grep -REi '/?install/gtk/initrd.gz' /tmp/el-grub-full --include='*.cfg' | tee -a /output/installer-files.log
+  echo "Verified graphical installer assets and menu configuration" >> /output/installer-files.log
 fi
 cp "${images[0]}" /output/EL-OS-Genesis-amd64.iso
 if [[ -f live-image-amd64.packages ]]; then cp live-image-amd64.packages /output/packages.txt

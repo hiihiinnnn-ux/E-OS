@@ -11,6 +11,7 @@ node scripts/build-payload.mjs build/live-input/payload
 cp -a distribution/live build/live-input/
 docker run --rm --privileged --platform linux/amd64 \
   -e "EL_OS_SMOKE=${EL_OS_SMOKE:-0}" \
+  -e "EL_OS_INSTALLER=${EL_OS_INSTALLER:-0}" \
   --mount "type=bind,source=$root/build/live-input,target=/input,readonly" \
   --mount "type=bind,source=$root/build/live-output,target=/output" \
   debian:trixie bash /input/live/build-in-container.sh

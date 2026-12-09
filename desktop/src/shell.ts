@@ -222,6 +222,40 @@ function launchBrowser(test=false){
     else child.wait_async(null,(_child:unknown,result:unknown)=>{try{child.wait_finish(result);}catch{}browserProcess=null;});
   } catch(error){print("EL Browser launch failed: "+String(error));}
 }
+let installerWindow: any=null;
+function showInstaller(){
+  if(installerWindow){installerWindow.present();return;}
+  const win=new Gtk.Window({title:"Install EL-OS — Installation guide",default_width:760,default_height:580});
+  installerWindow=win;win.connect("destroy",()=>{installerWindow=null;});
+  const body=box(true,12);body.set_border_width(22);
+  body.pack_start(label("Install EL-OS","el-heading"),false,false,0);
+  body.pack_start(label("Genesis · Experimental full installation","el-muted"),false,false,0);
+  const available=GLib.file_test("/run/live/medium/install/gtk/initrd.gz",GLib.FileTest.IS_REGULAR);
+  body.pack_start(card("1. Installation media",available?"Graphical installer detected. Restart manually and choose Graphical install from the boot menu.":"Graphical installer media not detected. Build the installer-enabled ISO."),false,false,0);
+  body.pack_start(card("2. Review storage","Read-only inventory. Back up all files; erasing a disk destroys its operating systems and data. No drive is selected here."),false,false,0);
+  const inventory=new Gtk.TextView({editable:false,cursor_visible:false,monospace:true,wrap_mode:Gtk.WrapMode.WORD_CHAR});
+  const scroll=new Gtk.ScrolledWindow({hexpand:true,vexpand:true,min_content_height:140});scroll.add(inventory);body.pack_start(scroll,true,true,0);
+  inventory.get_buffer().set_text("Reading disk inventory…",-1);
+  try {
+    const lsblk=GLib.find_program_in_path("lsblk"), timeout=GLib.find_program_in_path("timeout");
+    if(!lsblk||!timeout)throw new Error("Inventory unavailable");
+    const child=Gio.Subprocess.new([timeout,"8",lsblk,"--bytes","--output","NAME,SIZE,TYPE,RM,RO,MODEL,FSTYPE,MOUNTPOINTS"],Gio.SubprocessFlags.STDOUT_PIPE|Gio.SubprocessFlags.STDERR_PIPE);
+    child.communicate_utf8_async(null,null,(_child:unknown,result:unknown)=>{
+      if(installerWindow!==win)return;
+      try{const [,out]=child.communicate_utf8_finish(result);inventory.get_buffer().set_text(child.get_successful()?String(out).slice(0,24000):"Inventory unavailable",-1);}
+      catch{inventory.get_buffer().set_text("Inventory unavailable",-1);}
+    });
+  }catch{inventory.get_buffer().set_text("Inventory unavailable",-1);}
+  body.pack_start(card("3. Installation steps","The graphical Debian live installer configures language, keyboard, user, partitions and bootloader. Review every disk-write confirmation. Full installation is not verified; test only a disposable VM disk first."),false,false,0);
+  const ack=new Gtk.CheckButton({label:"I understand installation can erase data."});
+  body.pack_start(ack,false,false,0);
+  const next=button("Show next steps",()=>{
+    const dialog=new Gtk.MessageDialog({transient_for:win,modal:true,message_type:Gtk.MessageType.INFO,buttons:Gtk.ButtonsType.CLOSE,text:available?"Restart manually and select Graphical install.":"Installer media not detected.",secondary_text:"No disk operation has started. Do not use a physical disk until install and reboot tests pass."});
+    dialog.connect("response",()=>dialog.destroy());dialog.show_all();
+  });
+  next.set_sensitive(false);ack.connect("toggled",()=>next.set_sensitive(ack.get_active()));body.pack_end(next,false,false,0);
+  win.add(body);win.show_all();
+}
 const taskbar = box(false,8);
 taskbar.get_style_context().add_class("el-taskbar");
 const launcher = new Gtk.MenuButton({label:"EL  ·  Start"});
@@ -235,6 +269,8 @@ for (const id of ["ai","engine","monitor","settings"] as App[]) {
 }
 const browserMenu=new Gtk.MenuItem({label:"EL Browser"});
 browserMenu.connect("activate",()=>launchBrowser());menu.append(browserMenu);
+const installerMenu=new Gtk.MenuItem({label:"Install EL-OS…"});
+installerMenu.connect("activate",showInstaller);menu.append(installerMenu);
 menu.show_all();
 launcher.set_popup(menu);
 taskbar.pack_start(launcher,false,false,0);
