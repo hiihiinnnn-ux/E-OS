@@ -4,3 +4,5 @@ Original independently authored EL-OS code is Apache-2.0 unless otherwise marked
 WebKitGTK, NetworkManager, BlueZ, PipeWire, WirePlumber, other system tools and non-free-firmware packages retain upstream licenses. Internal build now includes selected device firmware; audit each package's redistribution terms and corresponding-source obligations before distributing any ISO. Firmware inclusion is not an assertion of physical device support. No proprietary NVIDIA driver is bundled.
 
 The normal preview builder emits package-source-inventory.tsv, copyright-inventory.tsv, package-copyright-review.zip and release-review-status.txt from the installed SquashFS for review. The source names and versions are not corresponding source archives. A successful inventory is not a redistribution approval. No public binary upload is enabled.
+
+Installer-enabled ISO contains additional Debian Installer binaries/udebs and package pool contents; those require separate source/license review, beyond the installed package inventory. No binary upload enabled.

@@ -1,0 +1,52 @@
+name: Graphical Installer ISO CI
+on:
+  workflow_dispatch:
+  push:
+    branches: ['feat/genesis-graphical-installer']
+permissions:
+  contents: read
+jobs:
+  installer-image:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: |
+          bash -n distribution/live/build-in-container.sh
+          bash -n distribution/live/build-iso.sh
+          make test test-runtime
+          node --test tests/payload.test.mjs
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends qemu-system-x86 ovmf
+      - name: Build installer-enabled normal image
+        env:
+          EL_OS_SMOKE: '0'
+          EL_OS_INSTALLER: '1'
+        run: |
+          mkdir -p build/live-output
+          bash -o pipefail -c 'bash distribution/live/build-iso.sh 2>&1 | tee build/live-output/build.log'
+      - name: Verify image
+        working-directory: build/live-output
+        run: |
+          sha256sum -c SHA256SUMS
+          grep -F 'Verified graphical installer assets and menu configuration' installer-files.log
+      - name: Live boot BIOS
+        run: bash distribution/live/test-boot.sh build/live-output/EL-OS-Genesis-amd64.iso build/live-output/installer-bios.log bios preview
+      - name: Live boot UEFI
+        run: bash distribution/live/test-boot.sh build/live-output/EL-OS-Genesis-amd64.iso build/live-output/installer-uefi.log uefi preview
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: genesis-installer-review
+          path: |
+            build/live-output/*.log
+            build/live-output/*.ppm
+            build/live-output/SHA256SUMS
+            build/live-output/*inventory.tsv
+            build/live-output/release-review-status.txt
+          if-no-files-found: ignore
+          retention-days: 7
