@@ -3,6 +3,8 @@ set -euo pipefail
 image=${1:-build/live-output/EL-OS-Genesis-amd64.iso}
 log=${2:-build/live-output/boot-serial.log}
 mode=${3:-bios}
+profile=${4:-smoke}
+case "$profile" in smoke|preview) ;; *) echo "Invalid test profile" >&2; exit 2;; esac
 case "$mode" in bios|uefi) ;; *) echo "Usage: test-boot.sh [iso] [log] [bios|uefi]" >&2; exit 2;; esac
 [[ -f "$image" ]]
 mkdir -p "$(dirname "$log")"
@@ -29,7 +31,15 @@ qemu-system-x86_64 -machine "$machine,accel=tcg" "${firmware[@]}" -cpu max -m 40
 pid=$!
 trap 'kill "$pid" 2>/dev/null || true; wait "$pid" 2>/dev/null || true; rm -rf -- "$qmpdir"' EXIT
 for ((i=0;i<480;i++)); do
-  if grep -aEq '(^|[[:space:]])EL_OS_BOOTCHECK_PASS[[:space:]]*$' "$log" &&
+  if [[ "$profile" == preview ]] &&
+     grep -aEq '(^|[[:space:]])EL_OS_NORMAL_PREVIEW_PASS[[:space:]]*$' "$log" &&
+     grep -aEq "(^|[[:space:]])EL_OS_BOOT_MODE=${mode}[[:space:]]*$" "$log"; then
+    python3 "$(dirname "$0")/qmp-diagnostics.py" "$qmpdir/qmp.sock" "$log.desktop.ppm" > "$log.qmp" 2>&1
+    python3 "$(dirname "$0")/verify-framebuffer.py" "$log.desktop.ppm"
+    echo "Verified QEMU $mode normal preview: idle desktop, taskbar, wallpaper process and live IPC."
+    exit 0
+  fi
+  if [[ "$profile" == smoke ]] && grep -aEq '(^|[[:space:]])EL_OS_BOOTCHECK_PASS[[:space:]]*$' "$log" &&
      grep -aEq '(^|[[:space:]])EL_OS_DESKTOP_BOOTCHECK_PASS[[:space:]]*$' "$log" &&
      grep -aEq '(^|[[:space:]])EL_BROWSER_BOOTCHECK_PASS[[:space:]]*$' "$log" &&
      grep -aEq '(^|[[:space:]])EL_SETTINGS_BOOTCHECK_PASS[[:space:]]*$' "$log" &&

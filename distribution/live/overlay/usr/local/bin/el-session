@@ -20,5 +20,14 @@ case " $(cat /proc/cmdline) " in
     export LIBSEAT_BACKEND=logind
     systemd-cat -t el-session-smoke sway -c /opt/el-os/desktop/sway/config
     ;;
-  *) sway -c /opt/el-os/desktop/sway/config ;;
+  *)
+    # Normal desktop: try the default renderer first. If initialization fails,
+    # retry once using software rendering; a normal logout is not restarted.
+    if systemd-cat -t el-session-normal sway -c /opt/el-os/desktop/sway/config; then
+      :
+    else
+      echo "Sway exited unsuccessfully; retrying once with Pixman" >&2
+      WLR_RENDERER=pixman GDK_BACKEND=wayland systemd-cat -t el-session-normal sway -c /opt/el-os/desktop/sway/config
+    fi
+    ;;
 esac

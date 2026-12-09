@@ -8,7 +8,7 @@ Built with C and TypeScript, EL-OS aims to bring intelligent computing, develope
 
 [Architecture](docs/architecture/overview.md) · [EL Glass](docs/design/el-glass.md) · [Roadmap](ROADMAP.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
 
-> **Development status: Genesis / pre-alpha.** No bootable ISO or production-ready desktop has been released. Planned features are not implemented features.
+> **Development status: Genesis / pre-alpha.** Internal BIOS and UEFI graphical boot, WebKit rendering, Settings inventory and virtual GPU binding verified in [CI](https://github.com/hiihiinnnn-ux/E-OS/actions/runs/48355872549). Normal Live ISO preview is being independently validated. No public ISO or production-ready desktop has been released. See [local build and VM instructions](distribution/README.md).
 
 ## Vision
 

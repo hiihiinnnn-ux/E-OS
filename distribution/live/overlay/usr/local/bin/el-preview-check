@@ -1,0 +1,19 @@
+#!/bin/sh
+# Read-only local evidence. Never starts desktop applications or changes settings.
+set -eu
+uid=$(id -u el)
+[ "$uid" -ne 0 ]
+if [ -d /sys/firmware/efi ]; then mode=uefi; else mode=bios; fi
+i=0
+while [ "$i" -lt 180 ]; do
+  if journalctl -b --no-pager -o cat -t el-desktop-normal "_UID=$uid" | grep -Fxq EL_OS_IDLE_DESKTOP_READY; then
+    echo "EL_OS_BOOT_MODE=$mode"
+    echo EL_OS_NORMAL_PREVIEW_PASS
+    exit 0
+  fi
+  i=$((i+1))
+  sleep 1
+done
+echo "Normal desktop readiness not observed" >&2
+journalctl -b --no-pager -n 100 -t el-desktop-normal -t el-session-normal >&2 || true
+exit 1

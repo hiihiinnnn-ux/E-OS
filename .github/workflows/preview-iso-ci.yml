@@ -1,0 +1,69 @@
+name: Normal Preview ISO CI
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'distribution/**'
+      - 'desktop/**'
+      - 'scripts/build-payload.mjs'
+      - '.github/workflows/preview-iso-ci.yml'
+  push:
+    branches: [main, 'feat/genesis-preview-image']
+    paths:
+      - 'distribution/**'
+      - 'desktop/**'
+      - 'scripts/build-payload.mjs'
+      - '.github/workflows/preview-iso-ci.yml'
+permissions:
+  contents: read
+concurrency:
+  group: preview-iso-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  normal-preview:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: |
+          bash -n distribution/live/build-in-container.sh distribution/live/test-boot.sh
+          sh -n distribution/live/overlay/usr/local/bin/el-preview-check
+          python3 -m py_compile distribution/live/review-inventory.py
+          make test test-runtime
+          node --test tests/payload.test.mjs
+      - name: Install QEMU
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends qemu-system-x86 ovmf
+      - name: Build normal ISO (not smoke image)
+        env:
+          EL_OS_SMOKE: '0'
+        run: |
+          mkdir -p build/live-output
+          bash -o pipefail -c 'bash distribution/live/build-iso.sh 2>&1 | tee build/live-output/build.log'
+      - name: Verify checksum
+        working-directory: build/live-output
+        run: sha256sum -c SHA256SUMS
+      - name: Boot normal ISO BIOS
+        run: bash distribution/live/test-boot.sh build/live-output/EL-OS-Genesis-amd64.iso build/live-output/preview-bios.log bios preview
+      - name: Boot same normal ISO UEFI
+        run: bash distribution/live/test-boot.sh build/live-output/EL-OS-Genesis-amd64.iso build/live-output/preview-uefi.log uefi preview
+      - name: Save review and test evidence (no binary distribution)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: genesis-normal-preview-review
+          path: |
+            build/live-output/*.log
+            build/live-output/*.log.qemu
+            build/live-output/*.log.qmp
+            build/live-output/*.ppm
+            build/live-output/packages.txt
+            build/live-output/SHA256SUMS
+            build/live-output/*inventory.tsv
+            build/live-output/release-review-status.txt
+          if-no-files-found: ignore
+          retention-days: 7
