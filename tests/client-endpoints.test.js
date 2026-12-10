@@ -64,4 +64,27 @@ aiFile.replace_contents("invalid persisted endpoint", null, false, Gio.FileCreat
 rejects(() => loadEndpoint("ai"));
 saveEndpoint("ai", ai);
 equal(loadEndpoint("ai"), ai);
+
+const noFollow = Gio.FileQueryInfoFlags.NOFOLLOW_SYMLINKS;
+aiFile.set_attribute_uint32("unix::mode", 0o644, noFollow, null);
+rejects(() => loadEndpoint("ai"));
+saveEndpoint("ai", ai);
+equal(loadEndpoint("ai"), ai);
+
+const directory = aiFile.get_parent();
+const outside = directory.get_parent().get_child("outside");
+aiFile.delete(null);
+const engineFile = directory.get_child("engine.endpoint");
+aiFile.make_symbolic_link(engineFile.get_path(), null);
+rejects(() => loadEndpoint("ai"));
+saveEndpoint("ai", ai);
+equal(loadEndpoint("ai"), ai);
+equal(loadEndpoint("engine"), engine);
+
+directory.move(outside, Gio.FileCopyFlags.NONE, null, null);
+directory.make_symbolic_link(outside.get_path(), null);
+rejects(() => loadEndpoint("ai"));
+rejects(() => saveEndpoint("ai", engine));
+const [, bytes] = outside.get_child("ai.endpoint").load_contents(null);
+equal(new TextDecoder().decode(bytes).trim(), ai);
 print("EL client endpoint checks passed");
