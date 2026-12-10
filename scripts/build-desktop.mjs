@@ -6,7 +6,7 @@ const out = new URL("build/desktop/", root);
 mkdirSync(out, {recursive: true});
 const desktopModules = [
   "shell", "browser", "settings", "files", "quick-settings",
-  "client-endpoints", "intelligence", "intelligence-protocol", "intelligence-view", "ollama-protocol",
+  "client-endpoints", "intelligence", "intelligence-protocol", "intelligence-view", "ollama-protocol", "app-icons",
 ];
 const sources = desktopModules.map(name => ["desktop/src/" + name + ".ts", name + ".js"]);
 sources.push(["packages/el-ui/src/tokens.ts", "tokens.js"]);

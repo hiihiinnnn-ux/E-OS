@@ -10,6 +10,7 @@ import {elGlass} from "./tokens.js";
 import {createServicePage, servicePages} from "./settings.js";
 import {createIntelligenceView} from "./intelligence-view.js";
 import {createQuickSettings} from "./quick-settings.js";
+import {appMenuItem,setAppButtonIcon,setAppWindowIcon,loadAppIcon} from "./app-icons.js";
 
 declare const ARGV: string[];
 declare function print(message: string): void;
@@ -160,6 +161,7 @@ function openApp(id: App) {
     return;
   }
   const win = new Gtk.Window({title:titles[id]+" — EL-OS",default_width:id==="settings"?760:540,default_height:id==="settings"?520:id==="ai"?500:350});
+  setAppWindowIcon(win,root,id);
   const content = box(true,14);
   content.set_border_width(22);
   content.pack_start(label(titles[id],"el-heading"),false,false,0);
@@ -238,6 +240,7 @@ let installerWindow: any=null;
 function showInstaller(){
   if(installerWindow){installerWindow.present();return;}
   const win=new Gtk.Window({title:"Install EL-OS — Installation guide",default_width:760,default_height:580});
+  setAppWindowIcon(win,root,"installer");
   installerWindow=win;win.connect("destroy",()=>{installerWindow=null;});
   const body=box(true,12);body.set_border_width(22);
   body.pack_start(label("Install EL-OS","el-heading"),false,false,0);
@@ -275,15 +278,15 @@ launcher.get_style_context().add_class("el-start");
 launcher.set_tooltip_text("Open application menu");
 const menu = new Gtk.Menu();
 for (const id of ["ai","engine","monitor","settings"] as App[]) {
-  const item = new Gtk.MenuItem({label:titles[id]});
+  const item = appMenuItem(root,id,titles[id]);
   item.connect("activate",() => openApp(id));
   menu.append(item);
 }
-const browserMenu=new Gtk.MenuItem({label:"EL Browser"});
+const browserMenu=appMenuItem(root,"browser","EL Browser");
 browserMenu.connect("activate",()=>launchBrowser());menu.append(browserMenu);
-const filesMenu=new Gtk.MenuItem({label:"EL Files"});
+const filesMenu=appMenuItem(root,"files","EL Files");
 filesMenu.connect("activate",launchFiles);menu.append(filesMenu);
-const installerMenu=new Gtk.MenuItem({label:"Install EL-OS…"});
+const installerMenu=appMenuItem(root,"installer","Install EL-OS…");
 installerMenu.connect("activate",showInstaller);menu.append(installerMenu);
 menu.show_all();
 launcher.set_popup(menu);
@@ -292,11 +295,13 @@ const separator = new Gtk.Separator({orientation:Gtk.Orientation.VERTICAL});
 taskbar.pack_start(separator,false,false,2);
 for (const id of ["ai","engine","monitor","settings"] as App[]) {
   const item = button(titles[id],() => openApp(id));
+  setAppButtonIcon(item,root,id);
   buttons.set(id,item);
   syncAppButton(id);
   taskbar.pack_start(item,false,false,0);
 }
 const browserButton=button("Browser",()=>launchBrowser());
+setAppButtonIcon(browserButton,root,"browser");
 taskbar.pack_start(browserButton,false,false,0);
 const clock = new Gtk.Label({label:"",xalign:1});
 const quick=createQuickSettings(()=>openApp("settings"));
@@ -336,7 +341,7 @@ if (preview) {
 function taskbarReady(requireRunning = true) {
   return wallpaperReady && surfaces.length === 1 && taskbar.get_mapped() &&
     launcher.get_mapped() && browserButton.get_mapped() && quick.button.get_mapped() && clock.get_mapped() && taskbar.get_allocated_width() > 400 &&
-    buttons.size === 4 && [...buttons.values()].every(b => b.get_mapped() && b.get_style_context().has_class("el-running") === requireRunning);
+    buttons.size === 4 && loadAppIcon(root,"ai",22)!==null && [...buttons.values()].every(b => b.get_image()?.get_mapped() && b.get_mapped() && b.get_style_context().has_class("el-running") === requireRunning);
 }
 // Observe the normal live session without opening applications or changing settings.
 if (!preview && !smoke && !guestSmoke && GLib.getenv("EL_OS_ROOT")==="/opt/el-os") {

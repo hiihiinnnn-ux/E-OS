@@ -25,7 +25,7 @@ function compile(dir) {
 for (const dir of ["runtime/src","packages/el-protocol/src","packages/el-ui/src","apps","desktop/src"]) compile(dir);
 for (const name of [
   "shell", "browser", "settings", "files", "quick-settings",
-  "client-endpoints", "intelligence", "intelligence-protocol", "intelligence-view", "ollama-protocol",
+  "client-endpoints", "intelligence", "intelligence-protocol", "intelligence-view", "ollama-protocol", "app-icons",
 ]) {
   write("build/desktop/" + name + ".js", stripTypeScriptTypes(readFileSync(join(root, "desktop/src/" + name + ".ts"), "utf8")));
 }
@@ -34,6 +34,7 @@ write("package.json",JSON.stringify({name:"el-os-runtime",private:true,type:"mod
 write("desktop/sway/config",readFileSync(join(root,"desktop/sway/config"),"utf8")+"\nexec /usr/local/bin/el-desktop\n");
 for (const path of ["LICENSE","NOTICE","THIRD_PARTY_NOTICES.md"]) write(path,readFileSync(join(root,path)));
 cpSync(join(root,"assets/branding"),join(output,"assets/branding"),{recursive:true});
+cpSync(join(root,"assets/icons"),join(output,"assets/icons"),{recursive:true});
 mkdirSync(join(output,"build"),{recursive:true});
 copyFileSync(join(root,"build/el"),join(output,"build/el"));
 console.log("EL-OS payload staged at",output);

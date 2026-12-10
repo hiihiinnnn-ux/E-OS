@@ -21,3 +21,5 @@ jobs:
         run: bash scripts/test-files.sh
       - name: Test Quick Settings controls without touching host radios
         run: GDK_BACKEND=x11 G_DEBUG=fatal-criticals xvfb-run -a timeout 30s gjs -m tests/quick-settings.test.js
+      - name: Verify native application icons and fallbacks
+        run: GDK_BACKEND=x11 G_DEBUG=fatal-criticals xvfb-run -a timeout 30s gjs -m tests/app-icons.test.js
