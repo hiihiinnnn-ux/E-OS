@@ -42,6 +42,9 @@ timeout 240s qemu-system-x86_64 "${args[@]}" || result=$?
 (cd "$out/evidence" && debugfs -R 'rdump / .' "$tmp/evidence.ext4")
 if [[ $result -ne 0 ]] || ! grep -q '^EL_COMPOSITOR_LAB_COMPLETE' "$serial"; then
   tail -70 "$serial"
+  for log in "$out/evidence/"*.compositor.log "$out/evidence/"*.frames.log; do
+    if [[ -f $log ]]; then tail -35 "$log"; fi
+  done
   exit 1
 fi
 python3 "$lab/report.py" "$out/evidence"

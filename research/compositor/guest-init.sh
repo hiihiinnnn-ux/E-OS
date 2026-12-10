@@ -10,6 +10,9 @@ mountpoint -q /run || mount -t tmpfs tmpfs /run
 mkdir -p /dev/shm
 mount -t tmpfs tmpfs /dev/shm
 modprobe virtio_gpu
+# This minimal guest has no udev rules to assign the virtual GPU to the video group.
+chgrp video /dev/dri/card0
+chmod 0660 /dev/dri/card0
 mount /dev/vdb /evidence
 cp /lab-packages.tsv /evidence/packages.tsv
 chown el-lab:el-lab /evidence
