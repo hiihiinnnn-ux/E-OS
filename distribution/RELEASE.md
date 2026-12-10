@@ -1,3 +1,5 @@
 # Genesis v0.0.2 release candidate
 
 After PR #23 and Update Manager have merged and passed checks, create `release/genesis-v0.0.2` at the verified main revision. The workflow builds the installer ISO, checks the actual embedded update manager and version, verifies BIOS/UEFI live boots and two installed-disk boots per firmware, and creates a draft with ISO, checksums, project source and review evidence. Do not overwrite older releases. Public distribution requires the corresponding-source, firmware, installer and notices review. Project source alone is insufficient for upstream obligations. Signed in-place EL packages remain a separate milestone. No public publication is automated.
+
+The owner requested the exact tag `E-OS` for Genesis 0.0.2. The release title is `E-OS Genesis v0.0.2`, and both the website and native update manager read the explicit numeric version from that title for this tag. Future releases should use unique versioned tags; never move `E-OS` or overwrite the v0.0.1 assets. The draft/publication gate remains unchanged until the upstream source and notices audit is complete.
