@@ -8,6 +8,7 @@ import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {createMock, listenLoopback, replyJson} from "../scripts/mock-intelligence.mjs";
 import {testPath} from "../desktop/src/intelligence-protocol.ts";
+import {setupOllamaFixtures} from "./ollama-fixture.mjs";
 
 const dir = await mkdtemp(join(tmpdir(), "el-intelligence-"));
 const servers = [];
@@ -78,6 +79,7 @@ try {
   servers.push(tls);
   const port = await listenLoopback(tls);
   map.untrusted = {endpoint: "https://127.0.0.1:" + port + testPath, token: map.primary.token};
+  const verifyOllama = await setupOllamaFixtures({servers, map});
 
   const input = join(dir, "fixture.json");
   await writeFile(input, JSON.stringify(map), {mode: 0o600});
@@ -96,6 +98,7 @@ try {
   for (const id of ["badSession", "slow", "redirect", "large"]) assert.deepEqual(requests[id], [session]);
   for (const id of ["partial", "stop"]) assert.deepEqual(requests[id], [session, chat]);
   console.log("Fixture request accounting passed: explicit connect, no offline traffic, no redirects, isolated credentials and TLS rejection");
+  await verifyOllama();
 } finally {
   await Promise.all(servers.map(server => new Promise(resolve => {
     server.close(resolve);

@@ -69,7 +69,7 @@ window.el-layer { background-color: transparent; }
 button { background-image: none; background-color: ${colors.raised}; color: ${colors.text}; border: 1px solid #4c4c4c; border-radius: ${elGlass.radius.control}px; padding: 8px 14px; transition: background-color ${elGlass.motion.fastMs}ms ease-out; }
 button:hover { background-color: #454545; }
 button:focus { border-color: #dedede; }
-#intelligence-endpoint, #intelligence-token, #intelligence-composer, #intelligence-transcript text {
+#intelligence-endpoint, #intelligence-token, #intelligence-composer, #intelligence-transcript text, #intelligence-inventory text {
   background-color: ${colors.canvas}; color: ${colors.text};
 }
 `);
