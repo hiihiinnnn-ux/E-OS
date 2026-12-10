@@ -1,0 +1,74 @@
+name: Installed Disk Lab
+on:
+  workflow_dispatch:
+  push:
+    branches: ['feat/genesis-installed-disk-lab']
+    paths:
+      - 'distribution/**'
+      - '.github/workflows/installed-disk-lab.yml'
+  pull_request:
+    paths:
+      - 'distribution/lab/**'
+      - '.github/workflows/installed-disk-lab.yml'
+permissions:
+  contents: read
+concurrency:
+  group: installed-disk-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  install:
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [bios, uefi]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 80
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Validate lab syntax
+        run: |
+          bash -n distribution/lab/test-installed-disk.sh
+          sh -n distribution/lab/stage-target.sh
+          sh -n distribution/lab/target-probe.sh
+          python3 -m py_compile distribution/lab/powerdown.py
+          make test test-runtime
+      - name: Install disposable VM tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends qemu-system-x86 qemu-utils ovmf xorriso cpio openssl
+      - name: Regression check read-only ISO initrd copy
+        run: |
+          set -euo pipefail
+          d=$(mktemp -d)
+          trap 'rm -rf "$d"' EXIT
+          printf 'fixture' | gzip > "$d/original.gz"
+          chmod 0444 "$d/original.gz"
+          install -m 0600 "$d/original.gz" "$d/private.gz"
+          cmp "$d/original.gz" "$d/private.gz"
+          printf 'overlay' | gzip >> "$d/private.gz"
+          test "$(gzip -dc "$d/private.gz")" = fixtureoverlay
+          test "$(gzip -dc "$d/original.gz")" = fixture
+      - name: Build normal installer media (no lab preseed)
+        env:
+          EL_OS_SMOKE: '0'
+          EL_OS_INSTALLER: '1'
+        run: |
+          mkdir -p build/live-output
+          bash -o pipefail -c 'bash distribution/live/build-iso.sh 2>&1 | tee build/live-output/build.log'
+          (cd build/live-output && sha256sum -c SHA256SUMS)
+      - name: Install onto fresh QCOW2, detach ISO, boot twice
+        run: bash distribution/lab/test-installed-disk.sh build/live-output/EL-OS-Genesis-amd64.iso build/installed-evidence ${{ matrix.mode }}
+      - name: Save evidence only, never guest disk or ISO
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: installed-disk-${{ matrix.mode }}-evidence
+          path: |
+            build/installed-evidence/**
+            build/live-output/build.log
+            build/live-output/SHA256SUMS
+          if-no-files-found: ignore
+          retention-days: 7

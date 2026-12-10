@@ -9,6 +9,10 @@ const queries: Record<string,Command[]> = {
   Bluetooth:[["bluetoothctl","show"],["bluetoothctl","devices"]],
   Sound:[["wpctl","status"],["wpctl","get-volume","@DEFAULT_AUDIO_SINK@"]],
   Power:[["upower","-d"]],
+  Display:[["swaymsg","-t","get_outputs"]],
+  Input:[["swaymsg","-t","get_inputs"]],
+  Storage:[["lsblk","-o","NAME,SIZE,TYPE,RO,RM,FSTYPE,MOUNTPOINTS"]],
+  "Date & Time":[["timedatectl","status"]],
   Hardware:[["uname","-r"],["lspci","-nnk"],["lsusb","-t"],["rfkill","list"]]
 };
 const actions: Record<string,Array<[string,Command]>> = {
@@ -73,4 +77,4 @@ export function createServicePage(name: string, smokeReady?: (name:string)=>void
   if(smokeReady) GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE,()=>{void refresh();return GLib.SOURCE_REMOVE;});
   return page;
 }
-export const servicePages=["Network","Bluetooth","Sound","Power","Hardware"];
+export const servicePages=["Network","Bluetooth","Sound","Power","Display","Input","Storage","Date & Time","Hardware"];

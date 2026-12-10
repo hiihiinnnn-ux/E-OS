@@ -16,6 +16,7 @@ test("compiled payload retains native adapter and valid protocol", async t => {
   assert.match(readFileSync(join(dir,"build/desktop/intelligence.js"),"utf8"),/gi:\/\/Soup/);
   assert.match(readFileSync(join(dir,"build/desktop/ollama-protocol.js"),"utf8"),/\/api\/tags/);
   assert.match(readFileSync(join(dir,"build/desktop/quick-settings.js"),"utf8"),/createQuickSettings/);
+  assert.match(readFileSync(join(dir,"build/desktop/system-apps.js"),"utf8"),/createTaskManager/);
   assert.match(readFileSync(join(dir,"build/desktop/app-icons.js"),"utf8"),/loadAppIcon/);
   assert.equal(readFileSync(join(dir,"assets/icons/ai.png")).subarray(0,8).toString("hex"),"89504e470d0a1a0a");
   for (const id of ["engine","monitor","settings","browser","files","installer","tasks","devices"]) assert.match(readFileSync(join(dir,"assets/icons/"+id+".svg"),"utf8"),/<svg/);

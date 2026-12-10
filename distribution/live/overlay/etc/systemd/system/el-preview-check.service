@@ -1,5 +1,6 @@
 [Unit]
 Description=EL-OS local preview startup evidence
+ConditionKernelCommandLine=boot=live
 ConditionKernelCommandLine=!el-os.smoke=1
 After=systemd-journald.service live-config.service
 [Service]

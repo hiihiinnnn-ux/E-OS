@@ -9,6 +9,7 @@ import LayerShell from "gi://GtkLayerShell?version=0.1";
 import {elGlass} from "./tokens.js";
 import {createServicePage, servicePages} from "./settings.js";
 import {createIntelligenceView} from "./intelligence-view.js";
+import {createTaskManager,createDeviceManager} from "./system-apps.js";
 import {createQuickSettings} from "./quick-settings.js";
 import {appMenuItem,setAppButtonIcon,setAppWindowIcon,loadAppIcon} from "./app-icons.js";
 
@@ -195,9 +196,9 @@ function openApp(id: App) {
       stack.add_titled(createServicePage(name,verify),name.toLowerCase(),name);
     }
     stack.add_titled(card("About EL-OS","C + TypeScript · Linux\nDevelopment preview. Settings apply only to this session."),"about","About");
-    const switcher = new Gtk.StackSwitcher({stack});
-    content.pack_start(switcher,false,false,0);
-    content.pack_start(stack,true,true,0);
+    const switcher = new Gtk.StackSidebar({stack});
+    const split=box(false,12);split.pack_start(switcher,false,false,0);split.pack_start(stack,true,true,0);
+    content.pack_start(split,true,true,0);
     win.connect("destroy",() => { const index = stacks.indexOf(stack); if (index >= 0) stacks.splice(index,1); });
   }
   win.add(content);
@@ -235,6 +236,17 @@ function launchFiles(){
     filesProcess=child;
     child.wait_async(null,(_child:unknown,result:unknown)=>{try{child.wait_finish(result);}catch{}filesProcess=null;});
   }catch(error){print("EL Files launch failed: "+String(error));}
+}
+const systemWindows=new Map<string,any>();
+function launchSystemApp(kind:"tasks"|"devices"){
+  const existing=systemWindows.get(kind);if(existing){existing.present();return;}
+  const win=new Gtk.Window({title:(kind==="tasks"?"Task Manager":"Device Manager")+" — EL-OS",default_width:800,default_height:540});
+  setAppWindowIcon(win,root,kind);
+  const body=box(true,12);body.set_border_width(22);
+  body.pack_start(label(kind==="tasks"?"Task Manager":"Device Manager","el-heading"),false,false,0);
+  const app=kind==="tasks"?createTaskManager([node,GLib.getenv("EL_OS_RUNTIME_CLI")||root+"/runtime/src/cli.ts"]):createDeviceManager();
+  body.pack_start(app.body,true,true,0);win.add(body);systemWindows.set(kind,win);
+  win.connect("destroy",()=>systemWindows.delete(kind));win.show_all();win.present();void app.refresh();
 }
 let installerWindow: any=null;
 function showInstaller(){
@@ -286,6 +298,10 @@ const browserMenu=appMenuItem(root,"browser","EL Browser");
 browserMenu.connect("activate",()=>launchBrowser());menu.append(browserMenu);
 const filesMenu=appMenuItem(root,"files","EL Files");
 filesMenu.connect("activate",launchFiles);menu.append(filesMenu);
+for(const [name,kind] of [["Task Manager","tasks"],["Device Manager","devices"]] as const){
+  const item=appMenuItem(root,kind,name);
+  item.connect("activate",()=>launchSystemApp(kind));menu.append(item);
+}
 const installerMenu=appMenuItem(root,"installer","Install EL-OS…");
 installerMenu.connect("activate",showInstaller);menu.append(installerMenu);
 menu.show_all();

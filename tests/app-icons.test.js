@@ -11,8 +11,9 @@ if(loadAppIcon(root,"../ai",32)!==null||loadAppIcon(root,"ai",2048)!==null||load
 const b=new Gtk.Button({label:"EL AI"});setAppButtonIcon(b,root,"ai");
 if(!b.get_image().get_pixbuf()||!b.get_always_show_image())throw Error("Button icon missing");
 const item=appMenuItem(root,"ai","EL AI");
-if(item.get_accessible().get_name()!=="EL AI")throw Error("Accessible label missing");
+if(item.get_accessible().accessible_name!=="EL AI")throw Error("Accessible label missing");
 const win=new Gtk.Window();win.add(b);setAppWindowIcon(win,root,"ai");
 win.show_all();if(!win.get_icon()||!b.get_image().get_mapped())throw Error("Native window or taskbar icon missing");
-if(!appImage("/nonexistent","unknown"))throw Error("Fallback unavailable");
+const fallback=appImage("/nonexistent","unknown");
+if(fallback.get_storage_type()!==Gtk.ImageType.ICON_NAME||fallback.get_icon_name()[0]!=="application-x-executable-symbolic")throw Error("Fallback icon missing");
 win.destroy();item.destroy();print("EL_APP_ICONS_PASS");
