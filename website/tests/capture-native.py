@@ -172,7 +172,7 @@ def main(iso, out, revision):
                 "qemu-system-x86_64", "-machine", "pc,accel=tcg", "-cpu", "max", "-m", "4096", "-smp", "2",
                 "-boot", "order=d", "-cdrom", str(iso), "-display", "none", "-vga", "virtio",
                 "-usb", "-device", "usb-tablet", "-serial", f"file:{serial}", "-monitor", "none", "-no-reboot",
-                "-nic", f"user,restrict=on,ipv6=off,guestfwd=tcp:{GUEST_ADDRESS}-tcp:127.0.0.1:{server.server_port}",
+                "-nic", f"user,restrict=on,ipv6=off,guestfwd=tcp:{GUEST_ADDRESS}-cmd:/usr/bin/nc 127.0.0.1 {server.server_port}",
                 "-qmp", f"unix:{address},server=on,wait=off",
             ]
             with subprocess.Popen(args, stdout=qemu_log, stderr=subprocess.STDOUT) as vm:

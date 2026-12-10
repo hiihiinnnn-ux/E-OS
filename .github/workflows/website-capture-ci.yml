@@ -7,6 +7,9 @@ on:
       - '.github/workflows/website-capture-ci.yml'
 permissions:
   contents: read
+concurrency:
+  group: website-native-captures-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   capture:
     runs-on: ubuntu-24.04
@@ -25,7 +28,7 @@ jobs:
       - name: Install isolated capture tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends qemu-system-x86 python3-pil tesseract-ocr
+          sudo apt-get install -y --no-install-recommends qemu-system-x86 python3-pil tesseract-ocr netcat-openbsd
       - name: Build unchanged native source
         working-directory: native
         env:
