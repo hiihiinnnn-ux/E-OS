@@ -3,33 +3,49 @@ import Gio from "gi://Gio";
 import GLib from "gi://GLib";
 import Soup from "gi://Soup?version=3.0";
 import {parseEndpoint} from "./client-endpoints.js";
+import type {IntelligenceProvider} from "./client-endpoints.js";
 import {
   chatBody, decode, IntelligenceError, invalid, maxFrameBytes, maxReplyChars, maxSessionBytes,
   maxStreamBytes, parseFrame, parseSession, testPath,
 } from "./intelligence-protocol.js";
-import type {ServiceInfo, Turn} from "./intelligence-protocol.js";
+import type {Frame, ServiceInfo, Turn} from "./intelligence-protocol.js";
+import {
+  maxModelListBytes, ollamaChatBody, ollamaChatPath, ollamaModelsPath, parseOllamaFrame, parseOllamaModels,
+} from "./ollama-protocol.js";
+
+type SessionInfo = ({provider: "test"} & ServiceInfo) |
+  {provider: "ollama"; models: ReturnType<typeof parseOllamaModels>};
 
 type State =
   | {kind: "Offline" | "Connecting"}
-  | {kind: "Connected"; service: ServiceInfo; writing: boolean}
+  | {kind: "Connected"; service: SessionInfo; writing: boolean}
   | {kind: "Error"; message: string};
 type Operation = {cancel: any; timedOut: boolean};
-type Connection = {session: any; base: string; token: string; info: ServiceInfo};
+type Connection = {session: any; base: string; token: string | null; info: SessionInfo};
 type SendResult = "complete" | "stopped" | "failed";
 
-function testEndpoint(value: string): string {
-  const url = parseEndpoint(value);
-  if (!url) throw new IntelligenceError("Enter a test service endpoint.");
+function loopbackEndpoint(value: string, provider: IntelligenceProvider): string {
+  let url: string;
+  try {
+    url = parseEndpoint(value);
+  } catch {
+    throw new IntelligenceError("Enter a valid service URL without credentials, a query, or a fragment.");
+  }
+  if (!url) throw new IntelligenceError("Enter a service endpoint.");
   const uri = GLib.Uri.parse(url, GLib.UriFlags.ENCODED);
   const address = Gio.InetAddress.new_from_string(uri.get_host());
-  if (!address?.get_is_loopback() || ![testPath, testPath + "/"].includes(uri.get_path())) {
+  const path = uri.get_path();
+  if (provider === "ollama" && (!address?.get_is_loopback() || (path !== "" && path !== "/"))) {
+    throw new IntelligenceError("Use an Ollama URL with a loopback IP and no path.");
+  }
+  if (provider === "test" && (!address?.get_is_loopback() || ![testPath, testPath + "/"].includes(path))) {
     throw new IntelligenceError("Use a loopback IP and the documented test service path. Production sign-in is unavailable.");
   }
   // Rebuild from the parsed IP so the transport receives a literal loopback address.
   const ip = address.to_string();
   const host = ip.includes(":") ? "[" + ip + "]" : ip;
   const port = uri.get_port();
-  return uri.get_scheme() + "://" + host + (port < 0 ? "" : ":" + port) + testPath;
+  return uri.get_scheme() + "://" + host + (port < 0 ? "" : ":" + port) + (provider === "test" ? testPath : "");
 }
 
 function sendHeaders(session: any, message: any, cancel: any): Promise<any> {
@@ -57,13 +73,13 @@ function readChunk(stream: any, operation: Operation): Promise<Uint8Array> {
 }
 
 async function request<T>(
-  session: any, url: string, token: string, body: string | null, operation: Operation,
+  session: any, url: string, token: string | null, body: string | null, operation: Operation,
   deadlineMs: number, media: string, limit: number, readBody: (stream: any) => Promise<T>,
 ): Promise<T> {
   const message = Soup.Message.new(body === null ? "GET" : "POST", url);
   message.add_flags(Soup.MessageFlags.NO_REDIRECT | Soup.MessageFlags.DO_NOT_USE_AUTH_CACHE);
   const headers = message.get_request_headers();
-  headers.replace("Authorization", "Bearer " + token);
+  if (token !== null) headers.replace("Authorization", "Bearer " + token);
   headers.replace("Accept", media);
   if (body !== null) message.set_request_body_from_bytes("application/json", new GLib.Bytes(new TextEncoder().encode(body)));
   let timer = GLib.timeout_add(GLib.PRIORITY_DEFAULT, deadlineMs, () => {
@@ -77,8 +93,11 @@ async function request<T>(
     stream = await sendHeaders(session, message, operation.cancel);
     const status = message.get_status();
     if (status >= 300 && status < 400) throw new IntelligenceError("The service tried to redirect the request.");
-    if (status === 401 || status === 403) throw new IntelligenceError("The test service rejected authorization.");
-    if (status !== 200) throw new IntelligenceError("The test service could not complete the request.");
+    if (status === 401 || status === 403) throw new IntelligenceError("The service rejected authorization.");
+    if (token === null && status === 404) throw new IntelligenceError("Ollama could not find the API route or selected model.");
+    if (token === null && status === 429) throw new IntelligenceError("Ollama is busy. Try again when it is available.");
+    if (token === null && status === 400) throw new IntelligenceError("Ollama rejected the request or the selected model does not support chat.");
+    if (status !== 200) throw new IntelligenceError("The service could not complete the request (HTTP " + status + ").");
     const response = message.get_response_headers();
     if (response.get_one("Content-Type")?.split(";")[0].trim().toLowerCase() !== media) throw invalid();
     if (response.get_content_length() > limit) throw new IntelligenceError("The response exceeded the size limit.");
@@ -97,19 +116,27 @@ async function request<T>(
   }
 }
 
-async function readSession(stream: any, operation: Operation) {
-  const bytes = new Uint8Array(maxSessionBytes);
+async function readJson(stream: any, operation: Operation, limit: number) {
+  const bytes = new Uint8Array(limit);
   let length = 0;
   for (;;) {
     const chunk = await readChunk(stream, operation);
-    if (!chunk.length) return parseSession(decode(bytes.subarray(0, length)));
-    if (length + chunk.length > maxSessionBytes) throw new IntelligenceError("The response exceeded the size limit.");
+    if (!chunk.length) return decode(bytes.subarray(0, length));
+    if (length + chunk.length > limit) throw new IntelligenceError("The response exceeded the size limit.");
     bytes.set(chunk, length);
     length += chunk.length;
   }
 }
 
-async function readChat(stream: any, operation: Operation, onDelta: (text: string) => void) {
+async function listModels(session: any, base: string, operation: Operation, deadline: number) {
+  const text = await request(session, base + ollamaModelsPath, null, null, operation, deadline,
+    "application/json", maxModelListBytes, stream => readJson(stream, operation, maxModelListBytes));
+  return parseOllamaModels(text);
+}
+
+async function readChat(
+  stream: any, operation: Operation, onDelta: (text: string) => void, parse: (bytes: Uint8Array) => Frame,
+) {
   const line = new Uint8Array(maxFrameBytes);
   let length = 0;
   let total = 0;
@@ -131,15 +158,14 @@ async function readChat(stream: any, operation: Operation, onDelta: (text: strin
         line[length++] = byte;
         continue;
       }
-      const frame = parseFrame(line.subarray(0, length));
+      const frame = parse(line.subarray(0, length));
       length = 0;
-      if (frame.type === "done") {
-        done = true;
-      } else {
+      if (frame.text) {
         replyLength += frame.text.length;
         if (replyLength > maxReplyChars) throw new IntelligenceError("The reply exceeded the size limit.");
         onDelta(frame.text);
       }
+      done = frame.type === "done";
     }
   }
 }
@@ -150,9 +176,9 @@ export class IntelligenceClient {
   private operation: Operation | null = null;
   private changed: (state: State) => void;
   private connectDeadline: number;
-  private chatDeadline: number;
+  private chatDeadline?: number;
 
-  constructor(changed: (state: State) => void, connectDeadline = 15000, chatDeadline = 60000) {
+  constructor(changed: (state: State) => void, connectDeadline = 15000, chatDeadline?: number) {
     this.changed = changed;
     this.connectDeadline = connectDeadline;
     this.chatDeadline = chatDeadline;
@@ -178,28 +204,37 @@ export class IntelligenceClient {
     if (notify) this.publish({kind: "Offline"});
   }
 
-  async connect(endpoint: string, token: string) {
+  async connect(endpoint: string, token: string, provider: IntelligenceProvider = "test") {
     this.disconnect(false);
     let base: string;
     try {
-      base = testEndpoint(endpoint);
-      if (!/^[A-Za-z0-9._~-]{1,256}$/.test(token)) throw new IntelligenceError("Enter a valid test access token.");
+      base = loopbackEndpoint(endpoint, provider);
+      if (provider === "test" && !/^[A-Za-z0-9._~-]{1,256}$/.test(token)) {
+        throw new IntelligenceError("Enter a valid test access token.");
+      }
     } catch (error) {
       this.fail(error);
       return;
     }
-    const session = new Soup.Session({timeout: 10, idle_timeout: 10});
+    const credential = provider === "test" ? token : null;
+    const session = new Soup.Session({timeout: provider === "ollama" ? 60 : 10, idle_timeout: 10});
     session.set_proxy_resolver(null);
     const operation = {cancel: new Gio.Cancellable(), timedOut: false};
     this.operation = operation;
     this.publish({kind: "Connecting"});
     try {
-      const info = await request(session, base + "/session", token, null, operation, this.connectDeadline,
-        "application/json", maxSessionBytes, stream => readSession(stream, operation));
+      let info: SessionInfo;
+      if (provider === "ollama") {
+        info = {provider, models: await listModels(session, base, operation, this.connectDeadline)};
+      } else {
+        const text = await request(session, base + "/session", credential, null, operation, this.connectDeadline,
+          "application/json", maxSessionBytes, stream => readJson(stream, operation, maxSessionBytes));
+        info = {provider, ...parseSession(text)};
+      }
       if (this.operation !== operation) return;
       if (operation.cancel.is_cancelled()) throw new Error("Cancelled");
       this.operation = null;
-      this.connection = {session, base, token, info};
+      this.connection = {session, base, token: credential, info};
       this.publish({kind: "Connected", service: info, writing: false});
     } catch (error) {
       if (this.operation === operation) this.fail(error, operation);
@@ -212,16 +247,34 @@ export class IntelligenceClient {
     if (this.state.kind === "Connected" && this.state.writing) this.operation?.cancel.cancel();
   }
 
-  async send(messages: Turn[], onDelta: (text: string) => void): Promise<SendResult> {
+  async send(messages: Turn[], onDelta: (text: string) => void, modelId?: string): Promise<SendResult> {
     const connection = this.connection;
-    if (!connection || this.operation || !connection.info.chat) return "failed";
+    if (!connection || this.operation) return "failed";
+    const models = connection.info.provider === "ollama" ? connection.info.models : null;
+    const selected = models?.find(model => model.id === modelId);
+    if (connection.info.provider === "test" ? !connection.info.chat : !selected) return "failed";
     const operation = {cancel: new Gio.Cancellable(), timedOut: false};
     this.operation = operation;
     this.publish({kind: "Connected", service: connection.info, writing: true});
     try {
-      await request(connection.session, connection.base + "/chat", connection.token, chatBody(messages),
-        operation, this.chatDeadline, "application/x-ndjson", maxStreamBytes,
-        stream => readChat(stream, operation, onDelta));
+      let body: string;
+      let path = "/chat";
+      let parse = parseFrame;
+      if (selected) {
+        const live = await listModels(connection.session, connection.base, operation, this.connectDeadline);
+        if (this.operation !== operation || operation.cancel.is_cancelled()) throw new Error("Cancelled");
+        if (!live.some(model => model.id === selected.id && model.digest === selected.digest)) {
+          throw new IntelligenceError("The selected model changed or is no longer installed. Reconnect and select a model.");
+        }
+        body = ollamaChatBody(selected, messages);
+        path = ollamaChatPath;
+        parse = bytes => parseOllamaFrame(bytes, selected);
+      } else {
+        body = chatBody(messages);
+      }
+      await request(connection.session, connection.base + path, connection.token, body,
+        operation, this.chatDeadline ?? (selected ? 180000 : 60000), "application/x-ndjson", maxStreamBytes,
+        stream => readChat(stream, operation, onDelta, parse));
     } catch (error) {
       if (this.operation !== operation) return "stopped";
       if (!operation.cancel.is_cancelled() || operation.timedOut) {

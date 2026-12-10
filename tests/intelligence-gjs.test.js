@@ -68,7 +68,46 @@ async function run() {
   check(state.kind === "Error" && state.message.includes("timed out"), "Expected a bounded request deadline");
   await connect("partial");
   check(await client.send(prompt, () => {}) === "failed" && state.kind === "Error", "Missing terminal frame was accepted");
+  await exerciseOllama();
   await exerciseWindows();
+}
+
+async function exerciseOllama() {
+  let state;
+  const client = new IntelligenceClient(value => { state = value; }, 250, 3000);
+  const connect = id => client.connect(fixtures[id].endpoint, "unused-test-credential", "ollama");
+  const send = (content, onDelta = () => {}, model = "fixture-a:latest") =>
+    client.send([{role: "user", content}], onDelta, model);
+  await client.connect("https://example.invalid", "", "ollama");
+  check(state.kind === "Error" && state.message.includes("loopback"), "Ollama accepted a non-loopback host");
+  await client.connect(fixtures.ollama.endpoint + "/api/tags", "", "ollama");
+  check(state.kind === "Error", "Ollama accepted a base URL with a path");
+  await connect("ollama");
+  check(state.kind === "Connected" && state.service.provider === "ollama", "Ollama fixture did not connect");
+  check(state.service.models.map(model => model.id).join(",") === "fixture-a:latest,fixture-b:latest", "Cloud or ambiguous models were accepted");
+  check(state.service.models[0].size === 1234567890 && state.service.models[1].size === undefined, "Incorrect metadata");
+  check(await send("Cloud must be rejected", () => {}, "fixture:cloud") === "failed", "An undiscovered model was accepted");
+  const chunks = [];
+  check(await send("Model reply", text => chunks.push(text)) === "complete", "Ollama stream did not complete");
+  check(chunks.join("") === "Local fixture ✓ Model reply", "Ollama did not deliver UTF-8 or terminal content");
+  check(await send("Stream error") === "failed" && state.kind === "Error" &&
+    state.message === "Ollama interrupted the response.", "Ollama stream error was not sanitized");
+  await connect("ollamaEmpty");
+  check(state.kind === "Connected" && state.service.models.length === 0, "Empty inventory did not connect");
+  check(await send("Empty inventory must stay idle") === "failed", "Empty catalog enabled a send");
+  await connect("ollamaStale");
+  check(await send("Model changed") === "failed" && state.kind === "Error" && state.message.includes("no longer installed"),
+    "Changed digest did not block the prompt");
+  for (const [id, expected] of [
+    ["ollamaBad", "invalid response"],
+    ["ollamaSlow", "timed out"],
+    ["ollamaLarge", "size limit"],
+    ["ollamaRedirect", "redirect"],
+  ]) {
+    await connect(id);
+    check(state.kind === "Error" && state.message.includes(expected), "Unexpected Ollama error for " + id);
+  }
+  client.disconnect();
 }
 
 async function exerciseWindows() {
@@ -135,10 +174,61 @@ async function exerciseWindows() {
     check(loadEndpoint("ai") === fixtures.primary.endpoint &&
       loadEndpoint("engine") === fixtures.secondary.endpoint, "Native apps overwrote each other's preferences");
     engineWidget("disconnect").clicked();
+
+    aiWidget("provider").set_active_id("ollama");
+    check(!aiWidget("token").get_mapped(), "Ollama displayed a test token field");
+    aiWidget("endpoint").set_text(fixtures.ollama.endpoint);
+    aiWidget("save").clicked();
+    check(aiWidget("state").get_text() === "Offline", "Saving Ollama endpoint connected automatically");
+    aiWidget("connect").clicked();
+    await waitFor(() => aiWidget("state").get_text() === "Connected", "Native Ollama did not connect");
+    check(!aiWidget("send").get_sensitive(), "Ollama enabled Send with no selected model");
+    aiWidget("model").set_active_id("fixture-a:latest");
+    check(!aiWidget("send").get_sensitive(), "Ollama enabled Send without local chat consent");
+    aiWidget("local-consent").set_active(true);
+    check(aiWidget("send").get_sensitive(), "Ollama chat did not become available after consent");
+    aiWidget("composer").set_text("Local keyboard send");
+    aiWidget("composer").emit("activate");
+    await waitFor(() => transcript().includes("Local fixture ✓ Local keyboard send") &&
+      aiWidget("send").get_sensitive(), "Ollama stream did not render in GTK");
+    aiWidget("composer").set_text("Local follow-up");
+    aiWidget("send").clicked();
+    await waitFor(() => transcript().includes("Local fixture ✓ Local follow-up") &&
+      aiWidget("send").get_sensitive(), "Ollama follow-up did not use chat history");
+    aiWidget("model").set_active_id("fixture-b:latest");
+    check(transcript() === "", "Model change retained conversation history");
+    aiWidget("composer").set_text("Stop local reply");
+    aiWidget("send").clicked();
+    await waitFor(() => transcript().includes("Partial local reply") && aiWidget("stop").get_sensitive(),
+      "Local stream did not enable Stop");
+    aiWidget("stop").clicked();
+    await waitFor(() => aiWidget("chat-feedback").get_text() === "Response stopped.", "Ollama Stop did not cancel");
+    aiWidget("provider").set_active_id("test");
+    check(aiWidget("state").get_text() === "Offline" && !aiWidget("send").get_sensitive() &&
+      aiWidget("endpoint").get_text() === fixtures.primary.endpoint && transcript() === "",
+      "Switching providers retained a session, endpoint, or conversation");
+
+    engineWidget("provider").set_active_id("ollama");
+    engineWidget("endpoint").set_text(fixtures.ollamaEngine.endpoint);
+    engineWidget("save").clicked();
+    engineWidget("connect").clicked();
+    await waitFor(() => engineWidget("state").get_text() === "Connected", "EL Engine inventory did not connect");
+    const inventory = engineWidget("inventory").get_buffer();
+    const models = inventory.get_text(inventory.get_start_iter(), inventory.get_end_iter(), false);
+    check(models.includes("fixture-a:latest") && models.includes("bytes") && models.includes("Q4_K_M") &&
+      models.includes("fixture-b:latest") && !models.includes("cloud"), "EL Engine inventory omitted local metadata or displayed cloud data");
+    engineWidget("refresh").clicked();
+    await waitFor(() => engineWidget("service").get_text().includes("no usable local models"), "EL Engine refresh did not update the catalog");
+    check(loadEndpoint("ai", "ollama") === fixtures.ollama.endpoint &&
+      loadEndpoint("engine", "ollama") === fixtures.ollamaEngine.endpoint &&
+      loadEndpoint("ai") === fixtures.primary.endpoint && loadEndpoint("engine") === fixtures.secondary.endpoint,
+      "Applications or adapters overwrote each other's endpoint files");
+    engineWidget("disconnect").clicked();
   } finally {
     win.destroy();
   }
   print("Native intelligence passed: GJS HTTP, TLS rejection, GTK chat, engine session, and cancellation");
+  print("Mock Ollama passed: installed inventory and refresh, explicit consent, model selection, GTK streamed chat, and Stop");
 }
 
 const loop = new GLib.MainLoop(null, false);

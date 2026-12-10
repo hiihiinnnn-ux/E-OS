@@ -3,6 +3,7 @@ import Gio from "gi://Gio";
 import GLib from "gi://GLib";
 
 export type ClientApp = "ai" | "engine";
+export type IntelligenceProvider = "test" | "ollama";
 const endpointLimit = 512;
 const storedEndpointLimit = endpointLimit + 1; // The file ends with a newline.
 
@@ -46,12 +47,12 @@ function isPrivate(info: any, type: number): boolean {
     (info.get_attribute_uint32("unix::mode") & 0o077) === 0;
 }
 
-export function loadEndpoint(app: ClientApp): string {
+export function loadEndpoint(app: ClientApp, provider: IntelligenceProvider = "test"): string {
   const directory = endpointDirectory();
   const directoryInfo = configInfo(directory);
   if (!directoryInfo) return "";
   if (!isPrivate(directoryInfo, Gio.FileType.DIRECTORY)) throw new Error("Invalid endpoint directory");
-  const file = directory.get_child(app + ".endpoint");
+  const file = directory.get_child(app + (provider === "ollama" ? ".ollama" : "") + ".endpoint");
   const info = configInfo(file);
   if (!info) return "";
   if (!isPrivate(info, Gio.FileType.REGULAR) || info.get_size() > storedEndpointLimit) {
@@ -68,7 +69,7 @@ export function loadEndpoint(app: ClientApp): string {
   }
 }
 
-export function saveEndpoint(app: ClientApp, value: string): void {
+export function saveEndpoint(app: ClientApp, value: string, provider: IntelligenceProvider = "test"): void {
   const endpoint = parseEndpoint(value);
   const directory = endpointDirectory();
   if (GLib.mkdir_with_parents(directory.get_path(), 0o700) !== 0) throw new Error("Endpoint directory unavailable");
@@ -76,7 +77,7 @@ export function saveEndpoint(app: ClientApp, value: string): void {
   if (!info || !isPrivate(info, Gio.FileType.DIRECTORY)) {
     throw new Error("Endpoint directory unavailable");
   }
-  const file = directory.get_child(app + ".endpoint");
+  const file = directory.get_child(app + (provider === "ollama" ? ".ollama" : "") + ".endpoint");
   const [saved] = file.replace_contents(endpoint + "\n", null, false,
     Gio.FileCreateFlags.PRIVATE | Gio.FileCreateFlags.REPLACE_DESTINATION, null);
   if (!saved) throw new Error("Endpoint could not be written");
