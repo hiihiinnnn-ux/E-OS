@@ -1,4 +1,4 @@
-# EL Glass compositor lab
+# EL-I compositor lab
 
 This Genesis experiment runs Debian 13 Sway and Wayfire on the same virtual display. The GTK3/GJS client maps a striped background and puts a translucent layer-shell surface over it. The window paints a flat monochrome tint. Any change in stripe contrast between the Wayfire runs comes from the compositor configuration. The EL-OS desktop continues to use its opaque Sway theme.
 

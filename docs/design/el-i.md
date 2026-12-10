@@ -1,4 +1,4 @@
-# EL Glass — design specification v0.1
+# EL-I — design specification v0.1
 
 Status: accepted direction; implementation and compositor capability validation pending.
 

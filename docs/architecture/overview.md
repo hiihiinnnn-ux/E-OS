@@ -4,7 +4,7 @@
 
 ```mermaid
 flowchart TD
-  AI["EL AI (planned)"] --> Desktop["EL Desktop / EL Glass (planned shell)"]
+  AI["EL AI (planned)"] --> Desktop["EL Desktop / EL-I (planned shell)"]
   Engine["EL Engine (planned)"] --> Desktop
   Desktop --> Client["EL Protocol / client"]
   CLI["elctl (implemented)"] --> Client
@@ -15,7 +15,7 @@ flowchart TD
   Linux --> Hardware["Hardware"]
 ```
 
-Genesis target: Debian x86-64, GRUB, Debian live-build and QEMU. Existing implementation is a native read-only CLI, validated protocol, per-user runtime and client, app manifest registry, EL Glass design tokens and tests. The native GTK/Wayland desktop and internal ISO have passed BIOS/UEFI graphical boot, including browser rendering and hardware inventory. Full AI functionality, normal preview validation and binary publication remain pending. Linux handles scheduling, drivers, memory and process isolation.
+Genesis target: Debian x86-64, GRUB, Debian live-build and QEMU. Existing implementation is a native read-only CLI, validated protocol, per-user runtime and client, app manifest registry, EL-I design tokens and tests. The native GTK/Wayland desktop and internal ISO have passed BIOS/UEFI graphical boot, including browser rendering and hardware inventory. Full AI functionality, normal preview validation and binary publication remain pending. Linux handles scheduling, drivers, memory and process isolation.
 
 ## Runtime contract
 
@@ -25,7 +25,7 @@ The private runtime directory must be owned by the current UID and have no group
 
 ## Desktop / intelligence
 
-TypeScript/GTK/AGS shell evaluation on Wayland starts with Sway and the opaque EL Glass fallback. The GTK EL AI and EL Engine windows have separate endpoint preferences, explicit connection controls and [a native loopback test protocol](intelligence-connectivity.md) for authenticated service information and streaming chat. Production adapters require a user-scoped contract and remain disabled. Future privileged IPC needs separate authorization design and threat review.
+TypeScript/GTK/AGS shell evaluation on Wayland starts with Sway and the opaque EL-I fallback. The GTK EL AI and EL Engine windows have separate endpoint preferences, explicit connection controls and [a native loopback test protocol](intelligence-connectivity.md) for authenticated service information and streaming chat. Production adapters require a user-scoped contract and remain disabled. Future privileged IPC needs separate authorization design and threat review.
 
 ## Kernel track
 

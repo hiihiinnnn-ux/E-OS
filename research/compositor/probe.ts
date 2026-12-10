@@ -25,7 +25,7 @@ function surface(namespace: string, layer: number) {
   return window;
 }
 
-const background = surface("el-glass-probe-background", Layer.Layer.BACKGROUND);
+const background = surface("el-i-probe-background", Layer.Layer.BACKGROUND);
 Layer.set_anchor(background, Layer.Edge.RIGHT, true);
 Layer.set_anchor(background, Layer.Edge.BOTTOM, true);
 background.connect("draw", (widget: any, context: any) => {
@@ -40,7 +40,7 @@ background.connect("draw", (widget: any, context: any) => {
   return true;
 });
 
-const pane = surface("el-glass-probe", Layer.Layer.TOP);
+const pane = surface("el-i-probe", Layer.Layer.TOP);
 pane.set_default_size(320, 240);
 Layer.set_margin(pane, Layer.Edge.TOP, 100);
 Layer.set_margin(pane, Layer.Edge.LEFT, 100);
