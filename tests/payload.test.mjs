@@ -14,6 +14,7 @@ test("compiled payload retains native adapter and valid protocol", async t => {
   assert.ok(snapshot.cpuOnline>0);
   assert.match(readFileSync(join(dir,"build/desktop/files.js"),"utf8"),/EL Files/);
   assert.match(readFileSync(join(dir,"build/desktop/intelligence.js"),"utf8"),/gi:\/\/Soup/);
+  assert.match(readFileSync(join(dir,"build/desktop/quick-settings.js"),"utf8"),/createQuickSettings/);
   const src=readFileSync(join(dir,"runtime/src/server.js"),"utf8");
   assert.ok(!/from\s+["'][^"']+\.ts["']/.test(src));
   assert.match(readFileSync(join(dir,"desktop/sway/config"),"utf8"),/exec \/usr\/local\/bin\/el-desktop/);

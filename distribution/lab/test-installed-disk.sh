@@ -19,7 +19,10 @@ qemu-img create -f qcow2 "$work/disk.qcow2" 25G
 # Boot the actual installer kernel/initrd, adding only a private test cpio.
 # Use the graphical install assets already verified by the distribution builder.
 xorriso -osirrox on -indev "$iso" -extract /install/gtk/vmlinuz "$work/kernel"
-xorriso -osirrox on -indev "$iso" -extract /install/gtk/initrd.gz "$work/initrd.gz"
+xorriso -osirrox on -indev "$iso" -extract /install/gtk/initrd.gz "$work/original-initrd.gz"
+# ISO extraction retains read-only permissions; create a separate private writable copy.
+install -m 0600 "$work/original-initrd.gz" "$work/initrd.gz"
+test -w "$work/initrd.gz"
 mkdir -p "$work/overlay/el-lab"
 cp "$here/preseed.cfg" "$work/overlay/preseed.cfg"
 cp "$here/stage-target.sh" "$here/target-probe.sh" "$work/overlay/el-lab/"

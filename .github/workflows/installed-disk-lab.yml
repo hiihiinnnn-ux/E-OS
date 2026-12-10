@@ -39,6 +39,18 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends qemu-system-x86 qemu-utils ovmf xorriso cpio openssl
+      - name: Regression check read-only ISO initrd copy
+        run: |
+          set -euo pipefail
+          d=$(mktemp -d)
+          trap 'rm -rf "$d"' EXIT
+          printf 'fixture' | gzip > "$d/original.gz"
+          chmod 0444 "$d/original.gz"
+          install -m 0600 "$d/original.gz" "$d/private.gz"
+          cmp "$d/original.gz" "$d/private.gz"
+          printf 'overlay' | gzip >> "$d/private.gz"
+          test "$(gzip -dc "$d/private.gz")" = fixtureoverlay
+          test "$(gzip -dc "$d/original.gz")" = fixture
       - name: Build normal installer media (no lab preseed)
         env:
           EL_OS_SMOKE: '0'
