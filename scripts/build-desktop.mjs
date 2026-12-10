@@ -7,4 +7,5 @@ mkdirSync(out, {recursive: true});
 for (const [source, dest] of [["desktop/src/shell.ts","shell.js"],["desktop/src/browser.ts","browser.js"],["desktop/src/settings.ts","settings.js"],["desktop/src/client-endpoints.ts","client-endpoints.js"],["packages/el-ui/src/tokens.ts","tokens.js"]]) {
   writeFileSync(new URL(dest,out), stripTypeScriptTypes(readFileSync(new URL(source,root),"utf8")));
 }
+writeFileSync(new URL("files.js",out),stripTypeScriptTypes(readFileSync(new URL("desktop/src/files.ts",root),"utf8")));
 console.log("Native desktop modules:", fileURLToPath(out));

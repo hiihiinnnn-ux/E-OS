@@ -254,6 +254,17 @@ function launchBrowser(test=false){
     else child.wait_async(null,(_child:unknown,result:unknown)=>{try{child.wait_finish(result);}catch{}browserProcess=null;});
   } catch(error){print("EL Browser launch failed: "+String(error));}
 }
+let filesProcess: any=null;
+function launchFiles(){
+  if(filesProcess)return;
+  const gjs=GLib.find_program_in_path("gjs");
+  if(!gjs){print("EL Files unavailable");return;}
+  try{
+    const child=Gio.Subprocess.new([gjs,"-m",root+"/build/desktop/files.js"],Gio.SubprocessFlags.NONE);
+    filesProcess=child;
+    child.wait_async(null,(_child:unknown,result:unknown)=>{try{child.wait_finish(result);}catch{}filesProcess=null;});
+  }catch(error){print("EL Files launch failed: "+String(error));}
+}
 let installerWindow: any=null;
 function showInstaller(){
   if(installerWindow){installerWindow.present();return;}
@@ -301,6 +312,8 @@ for (const id of ["ai","engine","monitor","settings"] as App[]) {
 }
 const browserMenu=new Gtk.MenuItem({label:"EL Browser"});
 browserMenu.connect("activate",()=>launchBrowser());menu.append(browserMenu);
+const filesMenu=new Gtk.MenuItem({label:"EL Files"});
+filesMenu.connect("activate",launchFiles);menu.append(filesMenu);
 const installerMenu=new Gtk.MenuItem({label:"Install EL-OS…"});
 installerMenu.connect("activate",showInstaller);menu.append(installerMenu);
 menu.show_all();
@@ -457,6 +470,7 @@ Gtk.main();
 shuttingDown = true;
 if (wallpaperProcess) wallpaperProcess.force_exit();
 if (browserProcess) browserProcess.force_exit();
+if (filesProcess) filesProcess.force_exit();
 if (timer) GLib.source_remove(timer);
 if (smoke) {
   if (!smokePassed) throw new Error("Desktop smoke test failed");

@@ -24,6 +24,7 @@ function compile(dir) {
 }
 for (const dir of ["runtime/src","packages/el-protocol/src","packages/el-ui/src","apps","desktop/src"]) compile(dir);
 for (const name of ["shell","browser","settings","client-endpoints"]) write("build/desktop/"+name+".js",stripTypeScriptTypes(readFileSync(join(root,"desktop/src/"+name+".ts"),"utf8")));
+write("build/desktop/files.js",stripTypeScriptTypes(readFileSync(join(root,"desktop/src/files.ts"),"utf8")));
 write("build/desktop/tokens.js",stripTypeScriptTypes(readFileSync(join(root,"packages/el-ui/src/tokens.ts"),"utf8")));
 write("package.json",JSON.stringify({name:"el-os-runtime",private:true,type:"module"})+"\n");
 write("desktop/sway/config",readFileSync(join(root,"desktop/sway/config"),"utf8")+"\nexec /usr/local/bin/el-desktop\n");
