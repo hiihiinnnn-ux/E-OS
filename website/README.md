@@ -1,3 +1,5 @@
 # EL-OS official site
 
 Static dependency-free website. Vercel Root Directory: website, Framework: Other. VIEW E-OS uses original 1280×800 QEMU framebuffer images from verified CI revision 30df054eeff08f8ac0dd415d886abde5a8d9c23b (normal preview run 48516646131 artifact 16388418762, live smoke run 48516646158 artifact 16389893184). ZIP SHA-256 verified, converted losslessly PPM to PNG. No retouching, mock windows or generated assets. Website scroll/crossfade and explicit play controls are not native-motion footage. Native video remains a separate task. Genesis v0.0.1 is now listed as a published GitHub pre-release; link to its release page. Upstream licensing review remains pending. No changes to distribution licensing or OS source.
+
+LIVE UPDATES uses a repository-owned snapshot of verified merged PRs and public release metadata plus a bounded live GitHub release check. Only downloadable published records with exact ISO/checksum URLs enter the download panel. The `E-OS` tag is supported only with a versioned release title. Offline mode keeps the snapshot and labels it stale. Timeline motion is website presentation, not native OS footage.
