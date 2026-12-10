@@ -26,6 +26,7 @@ done
 [[ -S "$XDG_RUNTIME_DIR/el-os/runtime.sock" ]]
 if [[ "$mode" == preview ]]; then
   GDK_BACKEND=x11 G_DEBUG=fatal-criticals xvfb-run -a timeout 30s bash scripts/run-desktop.sh --preview --smoke
+  XDG_CONFIG_HOME="$XDG_RUNTIME_DIR/endpoint-test" gjs -m tests/client-endpoints.test.js
 else
   unset WAYLAND_DISPLAY DISPLAY SWAYSOCK
   WLR_BACKENDS=headless WLR_LIBINPUT_NO_DEVICES=1 WLR_RENDERER=pixman WLR_HEADLESS_OUTPUTS=1 sway -c desktop/sway/config > "$XDG_RUNTIME_DIR/sway.log" 2>&1 &

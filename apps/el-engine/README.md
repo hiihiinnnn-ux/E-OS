@@ -1,2 +1,2 @@
 # EL Engine
-Planned first-class inference client and status UI. No administrative keys or private server code in the image. No client implemented yet.
+The native inference client window opens from EL Start or the taskbar. Its optional endpoint is stored separately from EL AI. The window runs offline while sign-in and inference are pending.
