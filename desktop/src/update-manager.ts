@@ -95,8 +95,8 @@ export function createUpdateManager(root:string,options:{fetch?:Fetch;plan?:Plan
       if(!alive||cancel.is_cancelled())return;
       selected=releases[0]??null;
       if(!selected){status.set_text("No matching published ISO release found.");return;}
-      const relation=current?compare(selected.tag,current):null;
-      status.set_text((relation===null?"Latest published release: ":relation>0?"Newer release available: ":relation===0?"Current release: ":"Development build is newer than published release: ")+selected.tag+(selected.prerelease?" · pre-release":"")+" · "+GLib.format_size(selected.size));
+      const relation=current?compare(selected.version,current):null;
+      status.set_text((relation===null?"Latest published release: ":relation>0?"Newer release available: ":relation===0?"Current release: ":"Development build is newer than published release: ")+"v"+selected.version+(selected.prerelease?" · pre-release":"")+" · "+GLib.format_size(selected.size));
       notes.get_buffer().set_text(selected.notes,-1);copy.set_sensitive(true);sum.set_sensitive(true);
     }catch{if(alive)status.set_text(cancel.is_cancelled()?"Check cancelled.":"Release check failed. No update status inferred.");}
     finally{if(alive){if(cancel.is_cancelled())status.set_text("Check cancelled.");check.set_sensitive(true);stop.set_sensitive(false);}busy=false;cancel=null;}

@@ -18,16 +18,20 @@ export function parseReleaseList(raw:string){
   if(!Array.isArray(list)||list.length>20)throw Error("Invalid release response");
   const releases=[];
   for(const item of list){
-    if(!item||item.draft!==false||typeof item.prerelease!=="boolean"||typeof item.tag_name!=="string"||!/^v\d{1,6}\.\d{1,6}\.\d{1,6}-genesis$/.test(item.tag_name))continue;
-    try{version(item.tag_name);}catch{continue;}
+    if(!item||item.draft!==false||typeof item.prerelease!=="boolean"||typeof item.tag_name!=="string")continue;
     const tag=item.tag_name,link=releaseBase+"tag/"+tag;
+    const releaseVersion=tag==="E-OS"&&typeof item.name==="string"
+      ?item.name.match(/^E-OS Genesis v((?:0|[1-9]\d{0,5})\.(?:0|[1-9]\d{0,5})\.(?:0|[1-9]\d{0,5}))$/)?.[1]
+      :/^v\d{1,6}\.\d{1,6}\.\d{1,6}-genesis$/.test(tag)?tag.slice(1,-8):null;
+    if(!releaseVersion)continue;
+    try{version(releaseVersion);}catch{continue;}
     if(item.html_url!==link||typeof item.published_at!=="string"||!Number.isFinite(Date.parse(item.published_at))||!Array.isArray(item.assets)||item.assets.length>100)continue;
     const asset=(name:string)=>item.assets.find((a:any)=>a&&a.name===name&&a.state==="uploaded"&&Number.isSafeInteger(a.size)&&a.size>0&&a.browser_download_url===releaseBase+"download/"+tag+"/"+name);
     const iso=asset(isoName),sum=asset("SHA256SUMS");
     if(!iso||!sum||iso.size>2147483648||sum.size>65536)continue;
-    releases.push({tag,link,iso:iso.browser_download_url,checksum:sum.browser_download_url,size:iso.size,date:item.published_at,prerelease:item.prerelease,notes:typeof item.body==="string"?item.body.slice(0,12000):""});
+    releases.push({tag,version:releaseVersion,link,iso:iso.browser_download_url,checksum:sum.browser_download_url,size:iso.size,date:item.published_at,prerelease:item.prerelease,notes:typeof item.body==="string"?item.body.slice(0,12000):""});
   }
-  releases.sort((a,b)=>compare(b.tag,a.tag));
+  releases.sort((a,b)=>compare(b.version,a.version));
   return releases;
 }
 export function parseAptPlan(raw:string){

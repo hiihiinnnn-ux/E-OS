@@ -17,3 +17,12 @@ test("APT simulation rejects removals and malformed output",()=>{
   assert.throws(()=>parseAptPlan("3 upgraded, 0 newly installed, 1 to remove and 2 not upgraded."));
   assert.throws(()=>parseAptPlan("unknown"));
 });
+
+test("E-OS tag has an explicit versioned title; canonical tag remains supported",()=>{
+ const old=release("v0.0.1-genesis");
+ const tagged={...release("E-OS"),name:"E-OS Genesis v0.0.2"};
+ const result=parseReleaseList(JSON.stringify([old,tagged]));
+ assert.equal(result[0].tag,"E-OS");assert.equal(result[0].version,"0.0.2");
+ assert.equal(result[1].version,"0.0.1");
+ assert.equal(parseReleaseList(JSON.stringify([{...tagged,name:"E-OS"},{...tagged,name:"E-OS Genesis v00.0.2"}])).length,0);
+});

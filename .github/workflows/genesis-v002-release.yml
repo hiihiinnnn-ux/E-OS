@@ -17,7 +17,7 @@ jobs:
       contents: write
     env:
       SOURCE_SHA: ${{ github.sha }}
-      RELEASE_TAG: v0.0.2-genesis
+      RELEASE_TAG: E-OS
     steps:
       - uses: actions/checkout@v4
         with:
@@ -101,7 +101,7 @@ jobs:
           PY
           test "$(stat -c %s "$out/EL-OS-Genesis-amd64.iso")" -lt 2147483648
           cat > "$out/RELEASE_NOTES.md" <<'EOF'
-          # EL-OS Genesis v0.0.2 — owner review
+          # E-OS Genesis v0.0.2 — release candidate
 
           PRIVATE DRAFT: do not publish or redistribute until the upstream source,
           installer/udeb, firmware and notice review is complete. This is the
@@ -129,12 +129,16 @@ jobs:
           set -euo pipefail
           out=build/live-output
           # Never overwrite an existing release, publish a draft, or upload an ISO as a public artifact.
+          if git show-ref --verify --quiet "refs/tags/$RELEASE_TAG"; then
+            echo "Tag already exists; do not move an immutable release tag" >&2
+            exit 1
+          fi
           if gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             echo "Release already exists; stop for manual review" >&2
             exit 1
           fi
           gh release create "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --target "$SOURCE_SHA" \
-            --draft --prerelease --title "EL-OS Genesis v0.0.2 (Owner Preview)" \
+            --draft --prerelease --title "E-OS Genesis v0.0.2" \
             --notes-file "$out/RELEASE_NOTES.md" \
             "$out/EL-OS-Genesis-amd64.iso" "$out/SHA256SUMS" \
             "$out/EL-OS-project-source.tar.gz" "$out/Genesis-review-evidence.zip"
