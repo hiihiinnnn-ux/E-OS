@@ -35,7 +35,7 @@ if [[ "$mode" == uefi ]]; then
   cp /usr/share/OVMF/OVMF_VARS_4M.fd "$work/vars.fd"
   firmware=(-drive if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.fd -drive "if=pflash,format=raw,file=$work/vars.fd")
 fi
-base=(-machine "$machine,accel=tcg" -cpu max -m 4096 -smp 2 -vga virtio -display none -nic none -monitor none -no-reboot)
+base=(-nodefaults -machine "$machine,accel=tcg" -smbios type=1,manufacturer=QEMU,product=EL-OS-QEMU-Install-Lab -cpu max -m 4096 -smp 2 -vga virtio -display none -nic none -monitor none -no-reboot)
 disk=(-drive "file=$work/disk.qcow2,if=virtio,format=qcow2")
 start(){
   local name=$1; shift
@@ -73,18 +73,18 @@ for phase in first second; do
   start "$phase" "${base[@]}" "${firmware[@]}" "${disk[@]}" -boot order=c
   passed=0
   for ((t=0;t<420;t++)); do
-    if grep -aFxq EL_LAB_INSTALLED_DESKTOP_PASS "$out/$phase.serial.log" &&
-       grep -aFxq "EL_LAB_BOOT_MODE=$mode" "$out/$phase.serial.log"; then passed=1; break; fi
+    if grep -aEq '^EL_LAB_INSTALLED_DESKTOP_PASS[[:space:]]*$' "$out/$phase.serial.log" &&
+       grep -aEq "^EL_LAB_BOOT_MODE=$mode[[:space:]]*$" "$out/$phase.serial.log"; then passed=1; break; fi
     kill -0 "$pid" 2>/dev/null || break
     sleep 1
   done
   [[ "$passed" == 1 ]] || fail "$phase"
   if [[ "$phase" == first ]]; then
-    grep -aFxq EL_LAB_FIRST_BOOT_PASS "$out/$phase.serial.log" || fail "$phase"
+    grep -aEq '^EL_LAB_FIRST_BOOT_PASS[[:space:]]*$' "$out/$phase.serial.log" || fail "$phase"
   else
-    grep -aFxq EL_LAB_PERSISTENCE_PASS "$out/$phase.serial.log" || fail "$phase"
-    first=$(sed -n 's/^EL_LAB_BOOT_ID=//p' "$out/first.serial.log" | head -1)
-    previous=$(sed -n 's/^EL_LAB_PREVIOUS_BOOT_ID=//p' "$out/second.serial.log" | head -1)
+    grep -aEq '^EL_LAB_PERSISTENCE_PASS[[:space:]]*$' "$out/$phase.serial.log" || fail "$phase"
+    first=$(tr -d '\r' < "$out/first.serial.log" | sed -n 's/^EL_LAB_BOOT_ID=//p' | head -1)
+    previous=$(tr -d '\r' < "$out/second.serial.log" | sed -n 's/^EL_LAB_PREVIOUS_BOOT_ID=//p' | head -1)
     [[ -n "$first" && "$first" == "$previous" ]] || fail "$phase"
   fi
   capture "$phase" || fail "$phase"
