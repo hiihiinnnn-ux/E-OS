@@ -5,7 +5,7 @@ const root = new URL("../", import.meta.url);
 const out = new URL("build/desktop/", root);
 mkdirSync(out, {recursive: true});
 const desktopModules = [
-  "shell", "browser", "settings", "files", "quick-settings",
+  "shell", "browser", "settings", "files", "quick-settings", "system-apps",
   "client-endpoints", "intelligence", "intelligence-protocol", "intelligence-view", "ollama-protocol",
 ];
 const sources = desktopModules.map(name => ["desktop/src/" + name + ".ts", name + ".js"]);

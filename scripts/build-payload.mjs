@@ -24,7 +24,7 @@ function compile(dir) {
 }
 for (const dir of ["runtime/src","packages/el-protocol/src","packages/el-ui/src","apps","desktop/src"]) compile(dir);
 for (const name of [
-  "shell", "browser", "settings", "files", "quick-settings",
+  "shell", "browser", "settings", "files", "quick-settings", "system-apps",
   "client-endpoints", "intelligence", "intelligence-protocol", "intelligence-view", "ollama-protocol",
 ]) {
   write("build/desktop/" + name + ".js", stripTypeScriptTypes(readFileSync(join(root, "desktop/src/" + name + ".ts"), "utf8")));
