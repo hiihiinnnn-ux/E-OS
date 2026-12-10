@@ -12,6 +12,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: node --check website/app.js
+      - run: node --check website/live-updates.mjs
+      - run: node --test website/tests/release-feed.test.mjs
       - run: cmp website/banner.svg assets/branding/banner.svg
       - run: |
           python3 - <<'PY'
