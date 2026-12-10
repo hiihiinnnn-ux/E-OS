@@ -1,1 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="13" fill="#303030"/><g fill="none" stroke="#efefef" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="32" cy="32" r="23"/><ellipse cx="32" cy="32" rx="11" ry="23"/><path d="M10 32h44M14 19h36M14 45h36"/></g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <defs><linearGradient id="tile" x1="0" y1="0" x2="0.8" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#50525a"/><stop offset=".46" stop-color="#303239"/><stop offset="1" stop-color="#181a1f"/></linearGradient><linearGradient id="silver" x1="0" y1="0" x2=".75" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#ffffff"/><stop offset=".46" stop-color="#e2e4e9"/><stop offset="1" stop-color="#92969f"/></linearGradient></defs>
+  <rect x="2" y="3" width="60" height="60" rx="14" fill="#111217"/>
+  <rect x="2.5" y="1.5" width="59" height="59" rx="14" fill="url(#tile)" stroke="#666972" stroke-width=".8"/>
+  <rect x="4.5" y="3.5" width="55" height="55" rx="12" fill="none" stroke="#ffffff" stroke-opacity=".08"/>
+  <circle cx="32" cy="32" r="22" fill="#252830" stroke="url(#silver)" stroke-width="3"/><ellipse cx="32" cy="32" rx="10.5" ry="21" fill="none" stroke="#c8cbd1" stroke-width="1.6"/><path d="M11 32h42M16 19c9 5 23 5 32 0M16 45c9-5 23-5 32 0" fill="none" stroke="#b8bbc2" stroke-width="1.5"/><path d="m38 25 8-5-3 9-13 13-8 3 3-8z" fill="url(#silver)" stroke="#252830" stroke-width="1.2"/><path d="m25 37 5 5 13-13-5-4z" fill="#777b85"/>
+</svg>
