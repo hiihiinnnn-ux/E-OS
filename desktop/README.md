@@ -4,9 +4,9 @@ Native TypeScript/GTK3 prototype using GJS and GTK Layer Shell. The build strips
 
 Implemented: default wallpaper from the original README banner SVG via swaybg (fit, no crop), bottom taskbar with Start menu, pinned apps, open/focused indicators and clock, native EL AI / EL Engine offline foundation windows, live read-only system metrics via EL Runtime, settings tabs with session-only reduced-motion control, Sway workspace keyboard and horizontal swipe bindings. The Sway config is a development session only; no host installation or auto-start.
 
-EL AI and EL Engine each save a separate endpoint under `$XDG_CONFIG_HOME/el-os/` (default `~/.config/el-os/`). Use an HTTPS or loopback HTTP URL without credentials, queries, or fragments. Saving keeps the client offline. Save a blank field to clear it.
+EL AI and EL Engine each save a separate endpoint under `$XDG_CONFIG_HOME/el-os/` (default `~/.config/el-os/`). Save a blank field to clear it. Both apps start offline and connect only on request. See [native intelligence connectivity](../docs/architecture/intelligence-connectivity.md) to run the authenticated local fixture and try streaming chat or view service status.
 
-On Debian, install Node 24 separately and install the distro packages `gjs gir1.2-gtk-3.0 gir1.2-gtklayershell-0.1 sway swaybg librsvg2-common foot` (plus build-essential). Run `make all` and `npm run runtime` in a non-root session, then `bash scripts/run-desktop.sh` from a Sway terminal. For preview, append `--preview`. See the development guide.
+On Debian, install Node 24 separately and install the distro packages `gjs gir1.2-gtk-3.0 gir1.2-gtklayershell-0.1 gir1.2-soup-3.0 glib-networking sway swaybg librsvg2-common foot` (plus build-essential). Run `make all` and `npm run runtime` in a non-root session, then `bash scripts/run-desktop.sh` from a Sway terminal. For preview, append `--preview`. See the development guide.
 
 The monochrome opaque fallback is intentional: real backdrop blur, multi-output panel placement, overview, full window/workspace animations, touchpad physical testing, appearance preferences persistence, localization, and AI authentication are not implemented. GTK page transitions and button hover transitions are present. AGS/Astal and alternative blur-capable compositors remain evaluation tasks, not a completed comparison.
 

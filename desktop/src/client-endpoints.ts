@@ -24,20 +24,37 @@ export function parseEndpoint(value: string): string {
   return input;
 }
 
-function endpointFile(app: ClientApp) {
-  return Gio.File.new_for_path(GLib.build_filenamev([GLib.get_user_config_dir(), "el-os", app + ".endpoint"]));
+const configAttributes = "standard::type,standard::size,unix::uid,unix::mode";
+
+function configInfo(file: any) {
+  try {
+    return file.query_info(configAttributes, Gio.FileQueryInfoFlags.NOFOLLOW_SYMLINKS, null);
+  } catch (error) {
+    if (error instanceof GLib.Error && error.matches(Gio.io_error_quark(), Gio.IOErrorEnum.NOT_FOUND)) return null;
+    throw error;
+  }
+}
+
+function endpointDirectory() {
+  return Gio.File.new_for_path(GLib.build_filenamev([GLib.get_user_config_dir(), "el-os"]));
+}
+
+function isPrivate(info: any, type: number): boolean {
+  return info.get_file_type() === type &&
+    info.has_attribute("unix::uid") && info.has_attribute("unix::mode") &&
+    info.get_attribute_uint32("unix::uid") === Gio.Credentials.new().get_unix_user() &&
+    (info.get_attribute_uint32("unix::mode") & 0o077) === 0;
 }
 
 export function loadEndpoint(app: ClientApp): string {
-  const file = endpointFile(app);
-  let info;
-  try {
-    info = file.query_info("standard::type,standard::size", Gio.FileQueryInfoFlags.NOFOLLOW_SYMLINKS, null);
-  } catch (error) {
-    if (error instanceof GLib.Error && error.matches(Gio.io_error_quark(), Gio.IOErrorEnum.NOT_FOUND)) return "";
-    throw error;
-  }
-  if (info.get_file_type() !== Gio.FileType.REGULAR || info.get_size() > storedEndpointLimit) {
+  const directory = endpointDirectory();
+  const directoryInfo = configInfo(directory);
+  if (!directoryInfo) return "";
+  if (!isPrivate(directoryInfo, Gio.FileType.DIRECTORY)) throw new Error("Invalid endpoint directory");
+  const file = directory.get_child(app + ".endpoint");
+  const info = configInfo(file);
+  if (!info) return "";
+  if (!isPrivate(info, Gio.FileType.REGULAR) || info.get_size() > storedEndpointLimit) {
     throw new Error("Invalid endpoint file");
   }
   const stream = file.read(null);
@@ -53,12 +70,13 @@ export function loadEndpoint(app: ClientApp): string {
 
 export function saveEndpoint(app: ClientApp, value: string): void {
   const endpoint = parseEndpoint(value);
-  const file = endpointFile(app);
-  const directory = file.get_parent();
-  if (GLib.mkdir_with_parents(directory.get_path(), 0o700) !== 0 ||
-      directory.query_file_type(Gio.FileQueryInfoFlags.NOFOLLOW_SYMLINKS, null) !== Gio.FileType.DIRECTORY) {
+  const directory = endpointDirectory();
+  if (GLib.mkdir_with_parents(directory.get_path(), 0o700) !== 0) throw new Error("Endpoint directory unavailable");
+  const info = configInfo(directory);
+  if (!info || !isPrivate(info, Gio.FileType.DIRECTORY)) {
     throw new Error("Endpoint directory unavailable");
   }
+  const file = directory.get_child(app + ".endpoint");
   const [saved] = file.replace_contents(endpoint + "\n", null, false,
     Gio.FileCreateFlags.PRIVATE | Gio.FileCreateFlags.REPLACE_DESTINATION, null);
   if (!saved) throw new Error("Endpoint could not be written");

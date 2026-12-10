@@ -21,7 +21,7 @@ npm run elctl -- system.snapshot
 npm run elctl -- apps.list
 ```
 
-For the native desktop prototype in an isolated Debian Linux VM, install `gjs gir1.2-gtk-3.0 gir1.2-gtklayershell-0.1 sway swaybg librsvg2-common foot`. From a Sway terminal, with runtime running:
+For the native desktop prototype in an isolated Debian Linux VM, install `gjs gir1.2-gtk-3.0 gir1.2-gtklayershell-0.1 gir1.2-soup-3.0 glib-networking sway swaybg librsvg2-common foot`. From a Sway terminal, with runtime running:
 
 ```sh
 bash scripts/run-desktop.sh
@@ -31,7 +31,7 @@ bash scripts/run-desktop.sh --preview
 
 Use `sway -c desktop/sway/config` only in a disposable session (not over an existing session); Super+Return opens foot, Super+Left/Right changes workspaces, Super+Shift+E exits that development session. The config does not auto-start the EL shell.
 
-For automated smoke tests on Linux install xvfb and xauth as well; run `bash scripts/test-desktop.sh preview` and `bash scripts/test-desktop.sh wayland`. These create a temporary runtime directory and terminate only their own processes.
+For automated smoke tests on Linux also install `xvfb xauth openssl`. Run `bash scripts/test-desktop.sh preview` and `bash scripts/test-desktop.sh wayland`. These create a temporary runtime directory and terminate only their own processes. The preview also runs the [local intelligence fixture](../architecture/intelligence-connectivity.md).
 
 Stop the runtime with Ctrl+C. After a crash, verify no live service owns a stale socket before manually removing it. No auto-delete.
 
