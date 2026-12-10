@@ -1,0 +1,48 @@
+name: Website native captures
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'website/tests/capture-native.py'
+      - '.github/workflows/website-capture-ci.yml'
+permissions:
+  contents: read
+jobs:
+  capture:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: showcase
+      - uses: actions/checkout@v4
+        with:
+          ref: 8838316441972e5be384fe39698c542b49099eb5
+          path: native
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install isolated capture tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends qemu-system-x86 python3-pil tesseract-ocr
+      - name: Build unchanged native source
+        working-directory: native
+        env:
+          EL_OS_SMOKE: '0'
+        run: |
+          bash distribution/live/build-iso.sh
+          (cd build/live-output && sha256sum -c SHA256SUMS)
+      - name: Capture Browser and Terminal from the real guest
+        run: |
+          /usr/bin/python3 showcase/website/tests/capture-native.py \
+            native/build/live-output/EL-OS-Genesis-amd64.iso capture-evidence \
+            "$(git -C native rev-parse HEAD)"
+      - name: Upload captures and diagnostic evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: website-native-capture-evidence
+          path: capture-evidence/
+          if-no-files-found: warn
+          retention-days: 14
