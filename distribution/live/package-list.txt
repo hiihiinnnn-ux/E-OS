@@ -32,6 +32,7 @@ wireplumber
 pavucontrol
 upower
 polkitd
+pkexec
 lxpolkit
 pciutils
 usbutils

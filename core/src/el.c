@@ -10,7 +10,7 @@ int main(int argc, char **argv) {
         return 2;
     }
     if (strcmp(argv[1], "--version") == 0) {
-        puts("EL-OS 0.0.1-dev (Genesis)");
+        puts("EL-OS 0.0.2 (Genesis)");
         return 0;
     }
     if (strcmp(argv[1], "--system") == 0) {

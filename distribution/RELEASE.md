@@ -1,0 +1,3 @@
+# Genesis v0.0.2 release candidate
+
+After PR #23 and Update Manager have merged and passed checks, create `release/genesis-v0.0.2` at the verified main revision. The workflow builds the installer ISO, checks the actual embedded update manager and version, verifies BIOS/UEFI live boots and two installed-disk boots per firmware, and creates a draft with ISO, checksums, project source and review evidence. Do not overwrite older releases. Public distribution requires the corresponding-source, firmware, installer and notices review. Project source alone is insufficient for upstream obligations. Signed in-place EL packages remain a separate milestone. No public publication is automated.

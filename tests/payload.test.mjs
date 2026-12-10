@@ -20,6 +20,9 @@ test("compiled payload retains native adapter and valid protocol", async t => {
   assert.match(readFileSync(join(dir,"build/desktop/app-icons.js"),"utf8"),/loadAppIcon/);
   assert.equal(readFileSync(join(dir,"assets/icons/ai.png")).subarray(0,8).toString("hex"),"89504e470d0a1a0a");
   for (const id of ["engine","monitor","settings","browser","files","installer","tasks","devices"]) assert.match(readFileSync(join(dir,"assets/icons/"+id+".svg"),"utf8"),/<svg/);
+  assert.match(readFileSync(join(dir,"build/desktop/update-manager.js"),"utf8"),/createUpdateManager/);
+  assert.match(readFileSync(join(dir,"build/desktop/update-protocol.js"),"utf8"),/api\.github\.com/);
+  assert.match(readFileSync(join(dir,"assets/icons/updates.svg"),"utf8"),/<svg/);
   const src=readFileSync(join(dir,"runtime/src/server.js"),"utf8");
   assert.ok(!/from\s+["'][^"']+\.ts["']/.test(src));
   assert.match(readFileSync(join(dir,"desktop/sway/config"),"utf8"),/exec \/usr\/local\/bin\/el-desktop/);
