@@ -1,0 +1,112 @@
+{
+  "schema": 1,
+  "checkedAt": "2026-12-10T11:54:31Z",
+  "releases": [
+    {
+      "tag_name": "v0.0.1-genesis",
+      "name": "EL-OS Genesis v0.0.1",
+      "html_url": "https://github.com/hiihiinnnn-ux/E-OS/releases/tag/v0.0.1-genesis",
+      "published_at": "2026-12-10T08:27:36Z",
+      "draft": false,
+      "prerelease": true,
+      "assets": [
+        {
+          "name": "EL-OS-Genesis-amd64.iso",
+          "state": "uploaded",
+          "size": 1788149760,
+          "browser_download_url": "https://github.com/hiihiinnnn-ux/E-OS/releases/download/v0.0.1-genesis/EL-OS-Genesis-amd64.iso"
+        },
+        {
+          "name": "EL-OS-project-source.tar.gz",
+          "state": "uploaded",
+          "size": 52258,
+          "browser_download_url": "https://github.com/hiihiinnnn-ux/E-OS/releases/download/v0.0.1-genesis/EL-OS-project-source.tar.gz"
+        },
+        {
+          "name": "Genesis-review-evidence.zip",
+          "state": "uploaded",
+          "size": 3782230,
+          "browser_download_url": "https://github.com/hiihiinnnn-ux/E-OS/releases/download/v0.0.1-genesis/Genesis-review-evidence.zip"
+        },
+        {
+          "name": "SHA256SUMS",
+          "state": "uploaded",
+          "size": 90,
+          "browser_download_url": "https://github.com/hiihiinnnn-ux/E-OS/releases/download/v0.0.1-genesis/SHA256SUMS"
+        }
+      ]
+    }
+  ],
+  "milestones": [
+    {
+      "number": 13,
+      "title": "Endpoint preferences",
+      "summary": "Separate local endpoint settings for EL AI and EL Engine.",
+      "mergedAt": "2026-12-10T08:29:12Z",
+      "url": "https://github.com/hiihiinnnn-ux/E-OS/pull/13"
+    },
+    {
+      "number": 14,
+      "title": "EL Files",
+      "summary": "Native local browsing, filtering, text preview, folder creation and rename.",
+      "mergedAt": "2026-12-10T09:17:02Z",
+      "url": "https://github.com/hiihiinnnn-ux/E-OS/pull/14"
+    },
+    {
+      "number": 15,
+      "title": "Intelligence connectivity",
+      "summary": "Native streaming with a local test service; production adapters remain disabled.",
+      "mergedAt": "2026-12-10T09:32:50Z",
+      "url": "https://github.com/hiihiinnnn-ux/E-OS/pull/15"
+    },
+    {
+      "number": 16,
+      "title": "Quick Settings",
+      "summary": "Real network, Bluetooth, sound and battery service controls.",
+      "mergedAt": "2026-12-10T09:54:01Z",
+      "url": "https://github.com/hiihiinnnn-ux/E-OS/pull/16"
+    },
+    {
+      "number": 18,
+      "title": "Installation laboratory",
+      "summary": "Disposable virtual disk installation and reboot tests; physical devices remain unverified.",
+      "mergedAt": "2026-12-10T10:49:17Z",
+      "url": "https://github.com/hiihiinnnn-ux/E-OS/pull/18"
+    },
+    {
+      "number": 19,
+      "title": "Ollama integration",
+      "summary": "Opt-in local model discovery and streaming chat.",
+      "mergedAt": "2026-12-10T10:29:02Z",
+      "url": "https://github.com/hiihiinnnn-ux/E-OS/pull/19"
+    },
+    {
+      "number": 21,
+      "title": "System applications",
+      "summary": "Native Task Manager, Device Manager and additional Settings pages.",
+      "mergedAt": "2026-12-10T10:51:00Z",
+      "url": "https://github.com/hiihiinnnn-ux/E-OS/pull/21"
+    },
+    {
+      "number": 23,
+      "title": "Application icons",
+      "summary": "Native icon registry and refined silver/graphite icons including EL AI artwork.",
+      "mergedAt": "2026-12-10T11:50:21Z",
+      "url": "https://github.com/hiihiinnnn-ux/E-OS/pull/23"
+    },
+    {
+      "number": 24,
+      "title": "EL-I identity",
+      "summary": "New desktop name, design documentation and compositor research updates.",
+      "mergedAt": "2026-12-10T11:34:39Z",
+      "url": "https://github.com/hiihiinnnn-ux/E-OS/pull/24"
+    },
+    {
+      "number": 25,
+      "title": "EL Update Manager",
+      "summary": "Release checks and administrator-reviewed Debian package updates. Signed in-place EL application updates remain pending.",
+      "mergedAt": "2026-12-10T11:52:52Z",
+      "url": "https://github.com/hiihiinnnn-ux/E-OS/pull/25"
+    }
+  ]
+}
