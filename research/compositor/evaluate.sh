@@ -49,7 +49,7 @@ run_case() {
 printf 'output * mode 800x600\nxwayland disable\n' > "$XDG_RUNTIME_DIR/sway.conf"
 printf '[core]\nplugins = gtk-shell\nxwayland = false\n\n[output:Virtual-1]\nmode = 800x600\n' > "$XDG_RUNTIME_DIR/wayfire-off.ini"
 sed 's/plugins = gtk-shell/plugins = gtk-shell blur/' "$XDG_RUNTIME_DIR/wayfire-off.ini" > "$XDG_RUNTIME_DIR/wayfire-on.ini"
-printf '\n[blur]\nblur_by_default = app_id is "el-glass-probe"\nmethod = kawase\n' >> "$XDG_RUNTIME_DIR/wayfire-on.ini"
+printf '\n[blur]\nblur_by_default = app_id is "el-i-probe"\nmethod = kawase\n' >> "$XDG_RUNTIME_DIR/wayfire-on.ini"
 
 run_case sway sway -d -c "$XDG_RUNTIME_DIR/sway.conf" && echo 'sway: captured' || echo 'sway: unavailable'
 stop_case

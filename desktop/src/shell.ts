@@ -6,7 +6,7 @@ import GdkPixbuf from "gi://GdkPixbuf?version=2.0";
 import GLib from "gi://GLib";
 import Gio from "gi://Gio";
 import LayerShell from "gi://GtkLayerShell?version=0.1";
-import {elGlass} from "./tokens.js";
+import {elI} from "./tokens.js";
 import {createServicePage, servicePages} from "./settings.js";
 import {createIntelligenceView} from "./intelligence-view.js";
 import {createTaskManager,createDeviceManager} from "./system-apps.js";
@@ -26,7 +26,7 @@ if (!preview && !LayerShell.is_supported()) throw new Error("A layer-shell Wayla
 const root = GLib.getenv("EL_OS_ROOT");
 const node = GLib.find_program_in_path("node");
 if (!root || !node) throw new Error("Launch via scripts/run-desktop.sh with Node.js 24.");
-const colors = elGlass.colors;
+const colors = elI.colors;
 // One shared branding asset: the exact README SVG, never a second drawing.
 const wallpaper = root+"/assets/branding/banner.svg";
 const wallpaperUri = Gio.File.new_for_path(wallpaper).get_uri();
@@ -56,7 +56,7 @@ const style = new Gtk.CssProvider();
 style.load_from_data(`
 window { background-color: ${colors.canvas}; color: ${colors.text}; }
 window.el-layer { background-color: transparent; }
-.el-card { background-color: ${colors.surface}; color: ${colors.text}; border: 1px solid #454545; border-radius: ${elGlass.radius.window}px; padding: 14px; }
+.el-card { background-color: ${colors.surface}; color: ${colors.text}; border: 1px solid #454545; border-radius: ${elI.radius.window}px; padding: 14px; }
 .el-taskbar { background-color: ${colors.surface}; color: ${colors.text}; border-top: 1px solid #454545; padding: 7px 12px; }
 .el-taskbar button { padding: 6px 10px; border-radius: 9px; border: 1px solid transparent; background-color: transparent; }
 .el-taskbar button:hover { background-color: #393939; }
@@ -67,7 +67,7 @@ window.el-layer { background-color: transparent; }
 .el-wallpaper { background-color: ${colors.canvas}; ${wallpaperReady ? 'background-image: url("'+wallpaperUri+'"); background-repeat: no-repeat; background-position: center; background-size: contain;' : ""} }
 .el-heading { font-size: 25px; font-weight: bold; }
 .el-muted { color: ${colors.muted}; }
-button { background-image: none; background-color: ${colors.raised}; color: ${colors.text}; border: 1px solid #4c4c4c; border-radius: ${elGlass.radius.control}px; padding: 8px 14px; transition: background-color ${elGlass.motion.fastMs}ms ease-out; }
+button { background-image: none; background-color: ${colors.raised}; color: ${colors.text}; border: 1px solid #4c4c4c; border-radius: ${elI.radius.control}px; padding: 8px 14px; transition: background-color ${elI.motion.fastMs}ms ease-out; }
 button:hover { background-color: #454545; }
 button:focus { border-color: #dedede; }
 #intelligence-endpoint, #intelligence-token, #intelligence-composer, #intelligence-transcript text, #intelligence-inventory text {
@@ -177,15 +177,15 @@ function openApp(id: App) {
     refreshMetrics();
   } else {
     const stack = new Gtk.Stack({transition_type:Gtk.StackTransitionType.CROSSFADE,
-      transition_duration:reduceMotion ? 0 : elGlass.motion.normalMs});
+      transition_duration:reduceMotion ? 0 : elI.motion.normalMs});
     stacks.push(stack);
     const appearance = box(true);
-    appearance.pack_start(card("EL Glass / Monochrome","Opaque gray fallback active. Native compositor blur has not been validated."),false,false,0);
+    appearance.pack_start(card("EL-I / Monochrome","Opaque gray fallback active. Native compositor blur has not been validated."),false,false,0);
     const motion = new Gtk.CheckButton({label:"Reduce motion",active:reduceMotion});
     motion.connect("toggled",() => {
       reduceMotion = motion.get_active();
       Gtk.Settings.get_default().gtk_enable_animations = !reduceMotion;
-      for (const s of stacks) s.set_transition_duration(reduceMotion ? 0 : elGlass.motion.normalMs);
+      for (const s of stacks) s.set_transition_duration(reduceMotion ? 0 : elI.motion.normalMs);
     });
     appearance.pack_start(motion,false,false,0);
     stack.add_titled(appearance,"appearance","Appearance");

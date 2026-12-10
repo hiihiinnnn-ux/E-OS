@@ -42,6 +42,13 @@ def measure(folder, name):
     }
     log = (folder / f"{name}.frames.log").read_text(encoding="utf-8")
     for line in log.splitlines():
+        if line.startswith("DUPLICATE_TIMESTAMPS "):
+            duplicates = int(line.removeprefix("DUPLICATE_TIMESTAMPS "))
+            if duplicates < 0:
+                raise ValueError(f"{name}: invalid duplicate timestamp count")
+            result["duplicate_clock_callbacks"] = duplicates
+        if line.startswith("FRAME_CLOCK_ERROR "):
+            raise ValueError(f"{name}: frame clock error")
         if line.startswith("FRAMES "):
             samples = sorted(json.loads(line.removeprefix("FRAMES ")))
             if len(samples) != 90 or any(not math.isfinite(x) or x <= 0 for x in samples):

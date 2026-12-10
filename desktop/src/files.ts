@@ -4,7 +4,7 @@ import Gtk from "gi://Gtk?version=3.0";
 import Gdk from "gi://Gdk?version=3.0";
 import Gio from "gi://Gio";
 import GLib from "gi://GLib";
-import {elGlass} from "./tokens.js";
+import {elI} from "./tokens.js";
 declare const ARGV:string[];
 declare function print(message:string):void;
 const smoke=ARGV.length===1&&ARGV[0]==="--smoke";
@@ -48,7 +48,7 @@ function rename(folder:any,old:string,name:string){
   source.move(folder.get_child(safeName(name)),Gio.FileCopyFlags.NOFOLLOW_SYMLINKS,null,null);
 }
 Gtk.init(null);
-const c=elGlass.colors,css=new Gtk.CssProvider();
+const c=elI.colors,css=new Gtk.CssProvider();
 css.load_from_data("window {background:"+c.canvas+";color:"+c.text+"} entry,button,list, row {background:"+c.surface+";color:"+c.text+"} button {padding:6px 10px;border:1px solid #555;border-radius:8px} row:selected {background:#4a4a4a} row {padding:6px} .muted {color:"+c.muted+"}");
 Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(),css,Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION);
 const win=new Gtk.Window({title:"EL Files — EL-OS",default_width:920,default_height:590});

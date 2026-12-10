@@ -3,6 +3,7 @@ import Cairo from "cairo";
 import Gdk from "gi://Gdk?version=3.0";
 import Gtk from "gi://Gtk?version=3.0";
 import Layer from "gi://GtkLayerShell?version=0.1";
+import {createFrameSamples} from "./frame-samples.js";
 
 declare function print(line: string): void;
 Gtk.init(null);
@@ -25,7 +26,7 @@ function surface(namespace: string, layer: number) {
   return window;
 }
 
-const background = surface("el-glass-probe-background", Layer.Layer.BACKGROUND);
+const background = surface("el-i-probe-background", Layer.Layer.BACKGROUND);
 Layer.set_anchor(background, Layer.Edge.RIGHT, true);
 Layer.set_anchor(background, Layer.Edge.BOTTOM, true);
 background.connect("draw", (widget: any, context: any) => {
@@ -40,7 +41,7 @@ background.connect("draw", (widget: any, context: any) => {
   return true;
 });
 
-const pane = surface("el-glass-probe", Layer.Layer.TOP);
+const pane = surface("el-i-probe", Layer.Layer.TOP);
 pane.set_default_size(320, 240);
 Layer.set_margin(pane, Layer.Edge.TOP, 100);
 Layer.set_margin(pane, Layer.Edge.LEFT, 100);
@@ -54,15 +55,15 @@ pane.connect("draw", (_widget: unknown, context: any) => {
   return true;
 });
 
-let previous = 0;
-const intervals: number[] = [];
+const frames=createFrameSamples();
+let announced=false;
 pane.add_tick_callback((_widget: unknown, clock: any) => {
-  const now = clock.get_frame_time();
-  if (previous) intervals.push((now - previous) / 1000);
-  previous = now;
-  if (intervals.length === 10) print("READY");
-  if (intervals.length === 100) {
-    print("FRAMES " + JSON.stringify(intervals.slice(10)));
+  try{frames.observe(clock.get_frame_time());}
+  catch(error){print("FRAME_CLOCK_ERROR "+String(error));Gtk.main_quit();return false;}
+  if(frames.ready&&!announced){announced=true;print("READY");}
+  if(frames.complete){
+    print("DUPLICATE_TIMESTAMPS "+frames.duplicates);
+    print("FRAMES "+JSON.stringify(frames.samples()));
     return false;
   }
   pane.queue_draw();

@@ -15,6 +15,7 @@ node --input-type=module -e '
   import {readFileSync, writeFileSync} from "node:fs";
   writeFileSync(process.argv[2], stripTypeScriptTypes(readFileSync(process.argv[1], "utf8")));
 ' "$lab/probe.ts" "$tmp/probe.js"
+node --input-type=module -e 'import {stripTypeScriptTypes} from "node:module"; import {readFileSync,writeFileSync} from "node:fs"; writeFileSync(process.argv[2],stripTypeScriptTypes(readFileSync(process.argv[1],"utf8")));' "$lab/frame-samples.ts" "$tmp/frame-samples.js"
 docker build --tag elos-compositor-lab "$tmp"
 docker run --rm --network none -v "$tmp:/out" elos-compositor-lab bash -euo pipefail -c '
   mkdir -p /guest/{proc,sys,dev,run,tmp,evidence}
