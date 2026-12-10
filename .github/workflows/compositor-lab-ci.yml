@@ -24,6 +24,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
+      - name: Verify frame clock sampling
+        run: node --test research/compositor/frame-samples.test.ts
       - name: Install the guest runner
         run: |
           sudo apt-get update

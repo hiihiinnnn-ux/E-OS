@@ -39,3 +39,5 @@ Sway 1.10.1, Wayfire 0.9.0 and GJS 1.82.3 rendered the test layer at 800 × 600.
 Wayfire with blur reduced contrast inside the layer by about 84 percent relative to Wayfire without blur. This establishes layer-shell blur in the fixture and records its timing cost in one software-rendered VM run. The EL-OS session still uses opaque Sway surfaces.
 
 Direct GTK3/GJS is the measured client. [AGS](https://aylur.github.io/ags/guide/install.html) and [Astal](https://aylur.github.io/astal/guide/installation) provide upstream source-build paths. Their build and runtime compatibility on the Debian guest remain open.
+
+Frame timing uses distinct GDK frame-clock timestamps. Duplicate timestamp callbacks are counted and reported separately, not treated as zero-duration frames. The probe still requires ten warm-up intervals and 90 strictly positive samples. Backward or invalid timestamps, insufficient samples, or missing captures fail the lab. These are callback intervals, not measured display refresh rates.
