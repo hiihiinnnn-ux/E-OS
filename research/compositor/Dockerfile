@@ -9,5 +9,5 @@ RUN printf '#!/bin/sh\nexit 101\n' > /usr/sbin/policy-rc.d \
     && apt-get clean \
     && useradd --create-home --groups video el-lab \
     && dpkg-query -W sway wayfire seatd gjs gir1.2-gtklayershell-0.1 libgl1-mesa-dri > /lab-packages.tsv
-COPY guest-init.sh evaluate.sh probe.js /opt/el-lab/
+COPY guest-init.sh evaluate.sh probe.js frame-samples.js /opt/el-lab/
 RUN chmod 755 /opt/el-lab/guest-init.sh /opt/el-lab/evaluate.sh

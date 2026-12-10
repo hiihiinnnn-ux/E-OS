@@ -11,3 +11,12 @@ jobs:
         with:
           node-version: '24'
       - run: make test test-runtime
+
+      - name: Verify current EL-I naming
+        run: |
+          test -f docs/design/el-i.md
+          test ! -e docs/design/el-$(printf '%s' glass).md
+          if git grep -inE 'el[[:space:]_-]*''glass' -- ':!*.png' ':!*.jpg'; then
+            echo 'Obsolete desktop branding found' >&2
+            exit 1
+          fi

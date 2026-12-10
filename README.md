@@ -6,7 +6,7 @@
 
 Built with C and TypeScript, EL-OS aims to bring intelligent computing, developer tools and user-controlled automation into a coherent native desktop.
 
-[Architecture](docs/architecture/overview.md) · [EL Glass](docs/design/el-glass.md) · [Roadmap](ROADMAP.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
+[Architecture](docs/architecture/overview.md) · [EL-I](docs/design/el-i.md) · [Roadmap](ROADMAP.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
 
 > **Development status: Genesis / pre-alpha.** Internal BIOS and UEFI graphical boot, WebKit rendering, Settings inventory and virtual GPU binding verified in [CI](https://github.com/hiihiinnnn-ux/E-OS/actions/runs/48355872549). Normal Live ISO preview is being independently validated. No public ISO or production-ready desktop has been released. See [local build and VM instructions](distribution/README.md).
 
@@ -15,7 +15,7 @@ Built with C and TypeScript, EL-OS aims to bring intelligent computing, develope
 - Native distribution, not a browser-based OS simulation.
 - C for native system utilities and TypeScript for the desktop, runtime and applications.
 - EL AI and EL Engine as first-class applications, with explicit permissions and no embedded credentials.
-- EL Glass: monochrome, translucent, responsive, accessible and gesture-aware.
+- EL-I: monochrome, translucent, responsive, accessible and gesture-aware.
 - Independent kernel research in a separate experimental track.
 
 ## Architecture

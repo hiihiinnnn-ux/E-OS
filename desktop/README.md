@@ -1,6 +1,6 @@
 # EL Desktop
 
-Native TypeScript/GTK3 prototype using GJS and GTK Layer Shell. The build strips TypeScript syntax with Node 24 and reuses EL Glass tokens; it does not embed a browser. A Wayland compositor supporting layer-shell is required for the full-width bottom taskbar; `--preview` opens a regular GTK window instead.
+Native TypeScript/GTK3 prototype using GJS and GTK Layer Shell. The build strips TypeScript syntax with Node 24 and reuses EL-I tokens; it does not embed a browser. A Wayland compositor supporting layer-shell is required for the full-width bottom taskbar; `--preview` opens a regular GTK window instead.
 
 Implemented: default wallpaper from the original README banner SVG via swaybg (fit, no crop), bottom taskbar with Start menu, pinned apps, open/focused indicators and clock, native EL AI / EL Engine offline foundation windows, live read-only system metrics via EL Runtime, settings tabs with session-only reduced-motion control, Sway workspace keyboard and horizontal swipe bindings. The Sway config is a development session only; no host installation or auto-start.
 
