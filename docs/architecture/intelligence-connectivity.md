@@ -1,6 +1,22 @@
 # Native intelligence connectivity
 
-EL AI and EL Engine use GTK3, GJS and libsoup 3. Each window starts offline. Save changes the current Linux user's endpoint preference. Connect uses the visible endpoint and test access token. The token stays in memory for that window's session. Editing the endpoint, disconnecting, closing the window or encountering a request failure cancels active work and discards the session. Starting a new connection also clears the chat, including any history from the previous service.
+EL AI and EL Engine use GTK3, GJS and libsoup 3. Each window starts offline. Saving changes the current Linux user's endpoint preference. Preferences are separate for each app and adapter. Editing the endpoint, switching adapters, disconnecting, closing the window or encountering a request failure cancels active work and discards the session. Starting a new connection also clears the chat.
+
+## Local Ollama
+
+In the native window, choose **Ollama (local)**, enter the origin of an already-running local Ollama service, and select **Connect**. For example, use `http://127.0.0.1:11434`. A literal IPv4 or IPv6 loopback address is required. HTTPS, when used, verifies the server certificate against the system trust store. The connection bypasses proxies, refuses redirects, and sends no authorization header or cookie.
+
+EL Engine displays a read-only inventory with **Refresh models**. Names, sizes in bytes, format, family, parameter count, quantization and digest appear when the server supplies valid values. EL AI requires the user to choose a model and confirm that cloud features are disabled before sending a prompt. The confirmation is specific to the connection and is cleared on disconnect. See [Ollama's local-only settings](https://docs.ollama.com/faq#how-do-i-disable-ollamas-cloud-features).
+
+| User action | Documented request |
+| --- | --- |
+| Connect or refresh | [`GET /api/tags`](https://docs.ollama.com/api/tags) |
+| Send | Recheck the selected tag and its digest when available with `GET /api/tags`, then [`POST /api/chat`](https://docs.ollama.com/api/chat) with `model`, `messages`, and `stream: true` |
+| Stop | Cancel the current HTTP request and discard any partial reply from future conversation history |
+
+The catalog filters entries with remote-model metadata, cloud tags, and ambiguous duplicate IDs. A loopback URL does not attest to how a server handles its own outbound traffic. Use a trusted local server with Ollama's cloud features disabled. EL-OS does not read or modify the server configuration, install or start Ollama, or make model pull, delete, or other management requests.
+
+Chat uses the same [NDJSON framing](https://docs.ollama.com/api/streaming), requires a terminal `done: true` frame, and renders assistant text as plain GTK text. Thinking and tool-call fields are ignored. The catalog is limited to 512 KiB and 1,024 records. Chat retains the existing 128 KiB stream, 8 KiB frame and 16,000-character reply bounds. Catalog requests have a 15-second deadline. Ollama chat allows up to 180 seconds with a 60-second socket I/O timeout so a local model can load. Saving, selecting a model, and opening an app send no prompts. Switching models clears the previous conversation.
 
 ## Local test protocol v1
 
@@ -12,7 +28,7 @@ node scripts/mock-intelligence.mjs /path/to/new-private-directory
 
 The fixture binds an ephemeral port on `127.0.0.1`. It displays its endpoint and writes a generated synthetic token to the mode-`0600` file `access-token` in the new directory. Open that file privately and enter the token in the native app. Use fixture text only. Stopping the fixture ends its sessions.
 
-The adapter accepts literal loopback IPs and requires `/el-os-test/v1` as the URL path. HTTP is available for the loopback fixture. HTTPS uses the system trust store. Connections reject redirects and bypass proxies. Requests use an explicit `Authorization: Bearer <test-token>` header scoped to the chosen endpoint. The client uses a separate libsoup session for every connection, with no cookie jar or HTTP authentication cache. Error messages omit remote response bodies, URLs and credentials.
+The adapter accepts literal loopback IPs and requires `/el-os-test/v1` as the URL path. HTTP is available for the loopback fixture. HTTPS uses the system trust store. Connections reject redirects and bypass proxies. Requests use an explicit `Authorization: Bearer <test-token>` header scoped to the chosen endpoint. The token stays in memory for the session. The client uses a separate libsoup session for every connection, with no cookie jar or HTTP authentication cache. Error messages omit remote response bodies, URLs and credentials.
 
 | Operation | Request | Expected response |
 | --- | --- | --- |
@@ -32,3 +48,5 @@ Production adapters are disabled. Enabling one requires a documented native-clie
 ## Verification
 
 `bash scripts/test-desktop.sh preview` runs the native GTK tests and a loopback-only HTTP/TLS fixture. It checks explicit connection, authentication rejection, bounded responses, redirect refusal, TLS trust failure, timeout, incomplete streams, cancellation, endpoint isolation, offline request accounting, keyboard submit, clearing a conversation and service status. Wayland smoke and BIOS/UEFI guest CI cover packaging and the normal offline desktop. The fixture generates no billable inference.
+
+The same test also runs a separate mock Ollama API fixture. It checks model metadata, refresh, selection, chat history, cloud model filtering, stale digest rejection, cancellation and request accounting. The Ollama reply and model data are synthetic. Real inference requires an existing isolated, local-only Ollama instance with an installed model.

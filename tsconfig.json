@@ -19,6 +19,7 @@
     "apps/**/manifest.ts",
     "desktop/src/catalog.ts",
     "desktop/src/intelligence-protocol.ts",
+    "desktop/src/ollama-protocol.ts",
     "tests/**/*.test.ts"
   ]
 }
