@@ -58,7 +58,6 @@ def measure(folder, name):
 def main():
     folder = Path(sys.argv[1])
     results = {name: measure(folder, name) for name in ("sway", "wayfire-off", "wayfire-on")}
-    baseline, off, on = results.values()
     result = "comparison unavailable"
     if all(case["status"] == "captured" for case in results.values()):
         control, normal, effect = (case["stripe_contrast"]["ratio"] for case in results.values())
@@ -68,8 +67,8 @@ def main():
     report = json.dumps({"layer_shell_blur": result, "cases": results}, indent=2)
     (folder / "results.json").write_text(report + "\n", encoding="utf-8")
     print(report)
-    if baseline["status"] != "captured" or "frame_callback_ms" not in baseline:
-        raise SystemExit("Sway baseline is incomplete")
+    if any(case["status"] != "captured" or "frame_callback_ms" not in case for case in results.values()):
+        raise SystemExit("Compositor comparison is incomplete")
 
 
 if __name__ == "__main__":

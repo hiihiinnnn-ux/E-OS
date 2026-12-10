@@ -39,7 +39,12 @@ args=(
   -drive "if=virtio,format=raw,file=$tmp/evidence.ext4"
 )
 timeout 240s qemu-system-x86_64 "${args[@]}" || result=$?
-(cd "$out/evidence" && debugfs -R 'rdump / .' "$tmp/evidence.ext4")
+(
+  cd "$out/evidence"
+  for file in packages.tsv seatd.log {sway,wayfire-off,wayfire-on}.{compositor.log,frames.log,ppm}; do
+    debugfs -R "dump /$file $file" "$tmp/evidence.ext4"
+  done
+)
 if [[ $result -ne 0 ]] || ! grep -q '^EL_COMPOSITOR_LAB_COMPLETE' "$serial"; then
   tail -70 "$serial"
   for log in "$out/evidence/"*.compositor.log "$out/evidence/"*.frames.log; do
