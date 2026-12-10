@@ -8,6 +8,7 @@ import Gio from "gi://Gio";
 import LayerShell from "gi://GtkLayerShell?version=0.1";
 import {elGlass} from "./tokens.js";
 import {createServicePage, servicePages} from "./settings.js";
+import {createQuickSettings} from "./quick-settings.js";
 import {loadEndpoint, parseEndpoint, saveEndpoint} from "./client-endpoints.js";
 import type {ClientApp} from "./client-endpoints.js";
 
@@ -330,9 +331,9 @@ for (const id of ["ai","engine","monitor","settings"] as App[]) {
 const browserButton=button("Browser",()=>launchBrowser());
 taskbar.pack_start(browserButton,false,false,0);
 const clock = new Gtk.Label({label:"",xalign:1});
-const session = label("Genesis","el-muted");
+const quick=createQuickSettings(()=>openApp("settings"));
 taskbar.pack_end(clock,false,false,4);
-taskbar.pack_end(session,false,false,8);
+taskbar.pack_end(quick.button,false,false,4);
 function updateClock() {
   clock.set_text(GLib.DateTime.new_now_local().format("%H:%M  ·  %d %b"));
   return GLib.SOURCE_CONTINUE;
@@ -366,7 +367,7 @@ if (preview) {
 }
 function taskbarReady(requireRunning = true) {
   return wallpaperReady && surfaces.length === 1 && taskbar.get_mapped() &&
-    launcher.get_mapped() && browserButton.get_mapped() && clock.get_mapped() && taskbar.get_allocated_width() > 400 &&
+    launcher.get_mapped() && browserButton.get_mapped() && quick.button.get_mapped() && clock.get_mapped() && taskbar.get_allocated_width() > 400 &&
     buttons.size === 4 && [...buttons.values()].every(b => b.get_mapped() && b.get_style_context().has_class("el-running") === requireRunning);
 }
 // Observe the normal live session without opening applications or changing settings.

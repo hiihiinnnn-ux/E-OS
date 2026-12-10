@@ -8,4 +8,5 @@ for (const [source, dest] of [["desktop/src/shell.ts","shell.js"],["desktop/src/
   writeFileSync(new URL(dest,out), stripTypeScriptTypes(readFileSync(new URL(source,root),"utf8")));
 }
 writeFileSync(new URL("files.js",out),stripTypeScriptTypes(readFileSync(new URL("desktop/src/files.ts",root),"utf8")));
+writeFileSync(new URL("quick-settings.js",out),stripTypeScriptTypes(readFileSync(new URL("desktop/src/quick-settings.ts",root),"utf8")));
 console.log("Native desktop modules:", fileURLToPath(out));
