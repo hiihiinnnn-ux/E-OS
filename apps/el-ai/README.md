@@ -1,2 +1,2 @@
 # EL AI
-Planned first-class assistant client. Use user-scoped authentication and never embed service credentials. No client implemented yet.
+The native assistant window opens from EL Start or the taskbar. Save an optional service endpoint for your Linux user, or save a blank field to clear it. The window runs offline while sign-in and inference are pending.
