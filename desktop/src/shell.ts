@@ -8,8 +8,7 @@ import Gio from "gi://Gio";
 import LayerShell from "gi://GtkLayerShell?version=0.1";
 import {elGlass} from "./tokens.js";
 import {createServicePage, servicePages} from "./settings.js";
-import {loadEndpoint, parseEndpoint, saveEndpoint} from "./client-endpoints.js";
-import type {ClientApp} from "./client-endpoints.js";
+import {createIntelligenceView} from "./intelligence-view.js";
 
 declare const ARGV: string[];
 declare function print(message: string): void;
@@ -69,6 +68,9 @@ window.el-layer { background-color: transparent; }
 button { background-image: none; background-color: ${colors.raised}; color: ${colors.text}; border: 1px solid #4c4c4c; border-radius: ${elGlass.radius.control}px; padding: 8px 14px; transition: background-color ${elGlass.motion.fastMs}ms ease-out; }
 button:hover { background-color: #454545; }
 button:focus { border-color: #dedede; }
+#intelligence-endpoint, #intelligence-token, #intelligence-composer, #intelligence-transcript text {
+  background-color: ${colors.canvas}; color: ${colors.text};
+}
 `);
 Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(),style,Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION);
 const titles: Record<App,string> = {ai:"EL AI",engine:"EL Engine",monitor:"System Monitor",settings:"Settings"};
@@ -100,36 +102,6 @@ function card(heading: string, body: string) {
   item.pack_start(label(heading),false,false,0);
   item.pack_start(label(body,"el-muted"),false,false,0);
   return item;
-}
-function endpointPreferences(app: ClientApp) {
-  const panel = card("Offline", "You can save a service endpoint for future use. Sign-in and inference are pending.");
-  const entry = new Gtk.Entry({placeholder_text:"https://service.example/v1",input_purpose:Gtk.InputPurpose.URL});
-  const caption = new Gtk.Label({label:"_Service endpoint",use_underline:true,mnemonic_widget:entry,xalign:0});
-  const status = label("Leave the endpoint blank and save to remove it.","el-muted");
-  try {
-    entry.set_text(loadEndpoint(app));
-  } catch {
-    status.set_text("The saved endpoint could not be read.");
-  }
-  const save = button("Save endpoint",() => {
-    let endpoint: string;
-    try {
-      endpoint = parseEndpoint(entry.get_text());
-    } catch {
-      status.set_text("Enter an HTTPS URL or a loopback HTTP URL. Omit credentials, queries, and fragments.");
-      return;
-    }
-    try {
-      saveEndpoint(app,endpoint);
-      entry.set_text(endpoint);
-      status.set_text(endpoint ? "Endpoint saved. The app is offline." : "Endpoint removed. The app is offline.");
-    } catch {
-      status.set_text("The endpoint could not be saved.");
-    }
-  });
-  entry.connect("activate",() => save.clicked());
-  for (const widget of [caption,entry,save,status]) panel.pack_start(widget,false,false,0);
-  return panel;
 }
 function refreshMetrics() {
   if (!monitorLabel || monitorBusy) return;
@@ -186,17 +158,13 @@ function openApp(id: App) {
     }
     return;
   }
-  const win = new Gtk.Window({title:titles[id]+" — EL-OS",default_width:id==="settings"?760:540,default_height:id==="settings"?520:350});
+  const win = new Gtk.Window({title:titles[id]+" — EL-OS",default_width:id==="settings"?760:540,default_height:id==="settings"?520:id==="ai"?500:350});
   const content = box(true,14);
   content.set_border_width(22);
   content.pack_start(label(titles[id],"el-heading"),false,false,0);
   content.pack_start(label("EL-OS / Genesis","el-muted"),false,false,0);
-  if (id === "ai") {
-    content.pack_start(endpointPreferences(id),false,false,0);
-    const entry = new Gtk.Entry({placeholder_text:"Ask anything… (offline preview)",sensitive:false});
-    content.pack_start(entry,false,false,0);
-  } else if (id === "engine") {
-    content.pack_start(endpointPreferences(id),false,false,0);
+  if (id === "ai" || id === "engine") {
+    content.pack_start(createIntelligenceView(id),true,true,0);
   } else if (id === "monitor") {
     monitorLabel = label("Connecting to EL Runtime…","el-muted");
     const panel = box(true,12);

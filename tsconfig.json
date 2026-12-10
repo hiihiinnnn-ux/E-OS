@@ -18,6 +18,7 @@
     "packages/**/*.ts",
     "apps/**/manifest.ts",
     "desktop/src/catalog.ts",
+    "desktop/src/intelligence-protocol.ts",
     "tests/**/*.test.ts"
   ]
 }

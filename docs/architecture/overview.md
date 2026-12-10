@@ -25,7 +25,7 @@ The private runtime directory must be owned by the current UID and have no group
 
 ## Desktop / intelligence
 
-TypeScript/GTK/AGS shell evaluation on Wayland, initially Sway with opaque fallback. EL Glass is the source of design truth; compositor blur and gestures must be verified. EL AI and EL Engine are planned client applications, not bundled production backend code. They require user-scoped authentication, configurable endpoints, explicit consent, offline states, and no administrative credentials. Do not modify production services. Future write/privileged IPC needs separate authorization design and threat review.
+TypeScript/GTK/AGS shell evaluation on Wayland starts with Sway and the opaque EL Glass fallback. The GTK EL AI and EL Engine windows have separate endpoint preferences, explicit connection controls and [a native loopback test protocol](intelligence-connectivity.md) for authenticated service information and streaming chat. Production adapters require a user-scoped contract and remain disabled. Future privileged IPC needs separate authorization design and threat review.
 
 ## Kernel track
 
