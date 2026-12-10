@@ -1,0 +1,29 @@
+name: EL-OS website CI
+on:
+  push:
+    paths: ['website/**', '.github/workflows/website-ci.yml']
+  pull_request:
+    paths: ['website/**', '.github/workflows/website-ci.yml']
+permissions:
+  contents: read
+jobs:
+  static:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: node --check website/app.js
+      - run: cmp website/banner.svg assets/branding/banner.svg
+      - run: |
+          python3 - <<'PY'
+          from html.parser import HTMLParser
+          from pathlib import Path
+          class Check(HTMLParser):
+              def handle_starttag(self, tag, attrs):
+                  a=dict(attrs)
+                  for key in ('src','href'):
+                      v=a.get(key,'')
+                      if v and not v.startswith(('https://','#')):
+                          assert (Path('website')/v).is_file(), v
+          p=Check()
+          p.feed(Path('website/index.html').read_text())
+          PY
