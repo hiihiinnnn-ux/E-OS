@@ -1,0 +1,3 @@
+EL AI uses the project owner's supplied artwork (2026-12-10), center-cropped and downsampled to a 64×64 PNG for small native icons. No logo redraw. Other monochrome SVG icons are project originals. Registry maps fixed IDs to packaged assets; missing files fall back to the GTK executable icon. No arbitrary file path or remote icon loading. Owner must confirm artwork redistribution rights before public binary distribution.
+
+EL-I icon family: rounded graphite tiles, subtle edge highlights, silver gradients, consistent 64×64 vector art and high-contrast recognizable silhouettes. The supplied EL AI PNG is preserved byte-for-byte. No external icon packs, raster effects or remote dependencies.

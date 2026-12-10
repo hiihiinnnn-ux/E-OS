@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <defs><linearGradient id="tile" x1="0" y1="0" x2="0.8" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#50525a"/><stop offset=".46" stop-color="#303239"/><stop offset="1" stop-color="#181a1f"/></linearGradient><linearGradient id="silver" x1="0" y1="0" x2=".75" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#ffffff"/><stop offset=".46" stop-color="#e2e4e9"/><stop offset="1" stop-color="#92969f"/></linearGradient></defs>
+  <rect x="2" y="3" width="60" height="60" rx="14" fill="#111217"/>
+  <rect x="2.5" y="1.5" width="59" height="59" rx="14" fill="url(#tile)" stroke="#666972" stroke-width=".8"/>
+  <rect x="4.5" y="3.5" width="55" height="55" rx="12" fill="none" stroke="#ffffff" stroke-opacity=".08"/>
+  <rect x="10" y="13" width="44" height="34" rx="6" fill="url(#silver)"/><rect x="13" y="16" width="38" height="28" rx="3" fill="#22252a"/><path d="M17 32h8l4-10 6 18 4-8h8" stroke="#f0f0f0" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M29 47h6v6h9v2H20v-2h9z" fill="url(#silver)"/>
+</svg>
