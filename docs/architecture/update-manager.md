@@ -1,0 +1,7 @@
+# EL Update Manager — Genesis 0.0.2
+
+Native Start menu application. Explicit HTTPS GitHub release check (fixed repository, TLS default validation, no redirects, bounded response and deadline, exact release/asset URLs, semantic version ordering, cancellation). Only published release records with ISO and checksum assets are shown. Release notes are plain text; link copying is user-controlled. A SHA-256 link is not a signature or automatic integrity check. No unattended downloads or execution of GitHub content.
+
+Debian updates: local APT simulation, no removals, explicit administrator terminal via pkexec and fixed root-owned helper. The helper refuses live sessions, unsupported root filesystems, noninteractive use and arbitrary arguments; clears environment; uses configured signed APT sources, disallows unauthenticated repositories, no automatic confirmation or reboot. User must review actual terminal plan, and authentication is required. GUI does not infer success from opening terminal. Real package upgrades in an installed disposable VM and policy authorization still need validation; no host package changes in CI. EL-specific updates to /opt/el-os are not yet supported in-place: next milestone is signed versioned packages, pinned signing key, atomic transaction/rollback and upgrade tests. Never install arbitrary release assets as root.
+
+Version 0.0.2 marks the next experimental source revision, not a public release claim. Existing v0.0.1 is unchanged. New ISO requires boot, installed-disk, source and notice review before distribution.

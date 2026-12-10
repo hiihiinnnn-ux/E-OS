@@ -1,0 +1,19 @@
+#!/bin/sh
+# Explicit administrator authorization via pkexec. Fixed APT commands only.
+set -eu
+[ "$#" -eq 1 ] || exit 2
+case "$1" in refresh|upgrade) ;; *) exit 2;; esac
+[ "$(id -u)" = 0 ] || { echo "Administrator authorization required"; exit 1; }
+[ -f /etc/el-os-release ] && [ "$(stat -c %u /etc/el-os-release)" = 0 ] || exit 1
+case " $(cat /proc/cmdline) " in *" boot=live "*) echo "Live mode: updates refused"; exit 1;; esac
+[ ! -d /run/live/medium ] || exit 1
+case "$(findmnt -n -o FSTYPE /)" in ext4|btrfs|xfs) ;; *) echo "Unsupported installed root filesystem"; exit 1;; esac
+[ -t 0 ] && [ -t 1 ] || { echo "Interactive terminal required"; exit 1; }
+# APT verifies configured signed archives. No allow-unauthenticated, no automatic yes,
+# no package removals, no new trust roots, and no automatic reboot.
+if [ "$1" = refresh ]; then
+  exec /usr/bin/env -i PATH=/usr/sbin:/usr/bin:/sbin:/bin HOME=/root LC_ALL=C TERM=xterm-256color \
+    /usr/bin/apt-get -o Acquire::AllowInsecureRepositories=false -o Acquire::AllowDowngradeToInsecureRepositories=false -o APT::Get::AllowUnauthenticated=false update
+fi
+exec /usr/bin/env -i PATH=/usr/sbin:/usr/bin:/sbin:/bin HOME=/root LC_ALL=C TERM=xterm-256color \
+  /usr/bin/apt-get -o Acquire::AllowInsecureRepositories=false -o Acquire::AllowDowngradeToInsecureRepositories=false -o APT::Get::AllowUnauthenticated=false -o APT::Get::Assume-Yes=false --no-remove upgrade

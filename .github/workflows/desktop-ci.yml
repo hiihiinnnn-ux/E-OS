@@ -23,3 +23,9 @@ jobs:
         run: GDK_BACKEND=x11 G_DEBUG=fatal-criticals xvfb-run -a timeout 30s gjs -m tests/quick-settings.test.js
       - name: Test native Task Manager and Device Manager
         run: GDK_BACKEND=x11 G_DEBUG=fatal-criticals xvfb-run -a timeout 30s gjs -m tests/system-apps.test.js
+      - name: Test update manager without touching host packages or network
+        run: |
+          node --test tests/update-protocol.test.ts
+          sh -n distribution/live/overlay/usr/local/bin/el-update-apt
+          if sh distribution/live/overlay/usr/local/bin/el-update-apt invalid; then exit 1; fi
+          GDK_BACKEND=x11 G_DEBUG=fatal-criticals xvfb-run -a timeout 30s gjs -m tests/update-manager.test.js

@@ -17,6 +17,8 @@ test("compiled payload retains native adapter and valid protocol", async t => {
   assert.match(readFileSync(join(dir,"build/desktop/ollama-protocol.js"),"utf8"),/\/api\/tags/);
   assert.match(readFileSync(join(dir,"build/desktop/quick-settings.js"),"utf8"),/createQuickSettings/);
   assert.match(readFileSync(join(dir,"build/desktop/system-apps.js"),"utf8"),/createTaskManager/);
+  assert.match(readFileSync(join(dir,"build/desktop/update-manager.js"),"utf8"),/createUpdateManager/);
+  assert.match(readFileSync(join(dir,"build/desktop/update-protocol.js"),"utf8"),/api\.github\.com/);
   const src=readFileSync(join(dir,"runtime/src/server.js"),"utf8");
   assert.ok(!/from\s+["'][^"']+\.ts["']/.test(src));
   assert.match(readFileSync(join(dir,"desktop/sway/config"),"utf8"),/exec \/usr\/local\/bin\/el-desktop/);

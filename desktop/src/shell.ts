@@ -11,6 +11,7 @@ import {createServicePage, servicePages} from "./settings.js";
 import {createIntelligenceView} from "./intelligence-view.js";
 import {createTaskManager,createDeviceManager} from "./system-apps.js";
 import {createQuickSettings} from "./quick-settings.js";
+import {createUpdateManager} from "./update-manager.js";
 
 declare const ARGV: string[];
 declare function print(message: string): void;
@@ -245,6 +246,17 @@ function launchSystemApp(kind:"tasks"|"devices"){
   body.pack_start(app.body,true,true,0);win.add(body);systemWindows.set(kind,win);
   win.connect("destroy",()=>systemWindows.delete(kind));win.show_all();win.present();void app.refresh();
 }
+let updateWindow:any=null;
+function showUpdateManager(){
+  if(updateWindow){updateWindow.present();return;}
+  const win=new Gtk.Window({title:"EL Update Manager — EL-OS",default_width:760,default_height:740});
+  updateWindow=win;win.connect("destroy",()=>{updateWindow=null;});
+  const sc=new Gtk.ScrolledWindow({hexpand:true,vexpand:true});
+  const body=box(true,12);body.set_border_width(22);
+  body.pack_start(label("EL Update Manager","el-heading"),false,false,0);
+  body.pack_start(createUpdateManager(root).body,true,true,0);
+  sc.add(body);win.add(sc);win.show_all();win.present();
+}
 let installerWindow: any=null;
 function showInstaller(){
   if(installerWindow){installerWindow.present();return;}
@@ -297,6 +309,8 @@ filesMenu.connect("activate",launchFiles);menu.append(filesMenu);
 for(const [name,kind] of [["Task Manager","tasks"],["Device Manager","devices"]] as const){
   const item=new Gtk.MenuItem({label:name});item.connect("activate",()=>launchSystemApp(kind));menu.append(item);
 }
+const updateMenu=new Gtk.MenuItem({label:"EL Update Manager"});
+updateMenu.connect("activate",showUpdateManager);menu.append(updateMenu);
 const installerMenu=new Gtk.MenuItem({label:"Install EL-OS…"});
 installerMenu.connect("activate",showInstaller);menu.append(installerMenu);
 menu.show_all();
