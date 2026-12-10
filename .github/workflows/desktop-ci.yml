@@ -17,3 +17,5 @@ jobs:
           sudo apt-get install -y --no-install-recommends gjs gir1.2-gtk-3.0 gir1.2-gtklayershell-0.1 xvfb xauth sway swaybg librsvg2-common foot dbus-x11
       - run: bash scripts/test-desktop.sh preview
       - run: bash scripts/test-desktop.sh wayland
+      - name: Test native EL Files with isolated local fixtures
+        run: bash scripts/test-files.sh
