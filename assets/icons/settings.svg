@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <defs><linearGradient id="tile" x1="0" y1="0" x2="0.8" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#50525a"/><stop offset=".46" stop-color="#303239"/><stop offset="1" stop-color="#181a1f"/></linearGradient><linearGradient id="silver" x1="0" y1="0" x2=".75" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#ffffff"/><stop offset=".46" stop-color="#e2e4e9"/><stop offset="1" stop-color="#92969f"/></linearGradient></defs>
+  <rect x="2" y="3" width="60" height="60" rx="14" fill="#111217"/>
+  <rect x="2.5" y="1.5" width="59" height="59" rx="14" fill="url(#tile)" stroke="#666972" stroke-width=".8"/>
+  <rect x="4.5" y="3.5" width="55" height="55" rx="12" fill="none" stroke="#ffffff" stroke-opacity=".08"/>
+  <path d="m28 10 8 0 2 6 5 2 6-3 6 6-3 6 2 5 6 2v8l-6 2-2 5 3 6-6 6-6-3-5 2-2 6h-8l-2-6-5-2-6 3-6-6 3-6-2-5-6-2v-8l6-2 2-5-3-6 6-6 6 3 5-2z" transform="translate(7 3) scale(.78)" fill="url(#silver)" stroke="#dcdde1" stroke-width=".8"/><circle cx="32" cy="32.6" r="11.2" fill="#26282d" stroke="#777a80" stroke-width="1.5"/><circle cx="32" cy="32.6" r="6.5" fill="none" stroke="#bfc1c6" stroke-width="2"/>
+</svg>

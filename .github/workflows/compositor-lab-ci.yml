@@ -24,6 +24,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
+      - name: Verify frame clock sampling
+        run: node --test research/compositor/frame-samples.test.ts
       - name: Install the guest runner
         run: |
           sudo apt-get update
@@ -34,7 +36,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: el-glass-compositor-evidence
+          name: el-i-compositor-evidence
           path: build/compositor-lab/run.*/evidence/
           if-no-files-found: error
           retention-days: 7

@@ -6,12 +6,13 @@ import GdkPixbuf from "gi://GdkPixbuf?version=2.0";
 import GLib from "gi://GLib";
 import Gio from "gi://Gio";
 import LayerShell from "gi://GtkLayerShell?version=0.1";
-import {elGlass} from "./tokens.js";
+import {elI} from "./tokens.js";
 import {createServicePage, servicePages} from "./settings.js";
 import {createIntelligenceView} from "./intelligence-view.js";
 import {createTaskManager,createDeviceManager} from "./system-apps.js";
 import {createQuickSettings} from "./quick-settings.js";
 import {createUpdateManager} from "./update-manager.js";
+import {appMenuItem,setAppButtonIcon,setAppWindowIcon,loadAppIcon} from "./app-icons.js";
 
 declare const ARGV: string[];
 declare function print(message: string): void;
@@ -27,7 +28,7 @@ if (!preview && !LayerShell.is_supported()) throw new Error("A layer-shell Wayla
 const root = GLib.getenv("EL_OS_ROOT");
 const node = GLib.find_program_in_path("node");
 if (!root || !node) throw new Error("Launch via scripts/run-desktop.sh with Node.js 24.");
-const colors = elGlass.colors;
+const colors = elI.colors;
 // One shared branding asset: the exact README SVG, never a second drawing.
 const wallpaper = root+"/assets/branding/banner.svg";
 const wallpaperUri = Gio.File.new_for_path(wallpaper).get_uri();
@@ -57,7 +58,7 @@ const style = new Gtk.CssProvider();
 style.load_from_data(`
 window { background-color: ${colors.canvas}; color: ${colors.text}; }
 window.el-layer { background-color: transparent; }
-.el-card { background-color: ${colors.surface}; color: ${colors.text}; border: 1px solid #454545; border-radius: ${elGlass.radius.window}px; padding: 14px; }
+.el-card { background-color: ${colors.surface}; color: ${colors.text}; border: 1px solid #454545; border-radius: ${elI.radius.window}px; padding: 14px; }
 .el-taskbar { background-color: ${colors.surface}; color: ${colors.text}; border-top: 1px solid #454545; padding: 7px 12px; }
 .el-taskbar button { padding: 6px 10px; border-radius: 9px; border: 1px solid transparent; background-color: transparent; }
 .el-taskbar button:hover { background-color: #393939; }
@@ -68,7 +69,7 @@ window.el-layer { background-color: transparent; }
 .el-wallpaper { background-color: ${colors.canvas}; ${wallpaperReady ? 'background-image: url("'+wallpaperUri+'"); background-repeat: no-repeat; background-position: center; background-size: contain;' : ""} }
 .el-heading { font-size: 25px; font-weight: bold; }
 .el-muted { color: ${colors.muted}; }
-button { background-image: none; background-color: ${colors.raised}; color: ${colors.text}; border: 1px solid #4c4c4c; border-radius: ${elGlass.radius.control}px; padding: 8px 14px; transition: background-color ${elGlass.motion.fastMs}ms ease-out; }
+button { background-image: none; background-color: ${colors.raised}; color: ${colors.text}; border: 1px solid #4c4c4c; border-radius: ${elI.radius.control}px; padding: 8px 14px; transition: background-color ${elI.motion.fastMs}ms ease-out; }
 button:hover { background-color: #454545; }
 button:focus { border-color: #dedede; }
 #intelligence-endpoint, #intelligence-token, #intelligence-composer, #intelligence-transcript text, #intelligence-inventory text {
@@ -162,6 +163,7 @@ function openApp(id: App) {
     return;
   }
   const win = new Gtk.Window({title:titles[id]+" — EL-OS",default_width:id==="settings"?760:540,default_height:id==="settings"?520:id==="ai"?500:350});
+  setAppWindowIcon(win,root,id);
   const content = box(true,14);
   content.set_border_width(22);
   content.pack_start(label(titles[id],"el-heading"),false,false,0);
@@ -178,15 +180,15 @@ function openApp(id: App) {
     refreshMetrics();
   } else {
     const stack = new Gtk.Stack({transition_type:Gtk.StackTransitionType.CROSSFADE,
-      transition_duration:reduceMotion ? 0 : elGlass.motion.normalMs});
+      transition_duration:reduceMotion ? 0 : elI.motion.normalMs});
     stacks.push(stack);
     const appearance = box(true);
-    appearance.pack_start(card("EL Glass / Monochrome","Opaque gray fallback active. Native compositor blur has not been validated."),false,false,0);
+    appearance.pack_start(card("EL-I / Monochrome","Opaque gray fallback active. Native compositor blur has not been validated."),false,false,0);
     const motion = new Gtk.CheckButton({label:"Reduce motion",active:reduceMotion});
     motion.connect("toggled",() => {
       reduceMotion = motion.get_active();
       Gtk.Settings.get_default().gtk_enable_animations = !reduceMotion;
-      for (const s of stacks) s.set_transition_duration(reduceMotion ? 0 : elGlass.motion.normalMs);
+      for (const s of stacks) s.set_transition_duration(reduceMotion ? 0 : elI.motion.normalMs);
     });
     appearance.pack_start(motion,false,false,0);
     stack.add_titled(appearance,"appearance","Appearance");
@@ -240,6 +242,7 @@ const systemWindows=new Map<string,any>();
 function launchSystemApp(kind:"tasks"|"devices"){
   const existing=systemWindows.get(kind);if(existing){existing.present();return;}
   const win=new Gtk.Window({title:(kind==="tasks"?"Task Manager":"Device Manager")+" — EL-OS",default_width:800,default_height:540});
+  setAppWindowIcon(win,root,kind);
   const body=box(true,12);body.set_border_width(22);
   body.pack_start(label(kind==="tasks"?"Task Manager":"Device Manager","el-heading"),false,false,0);
   const app=kind==="tasks"?createTaskManager([node,GLib.getenv("EL_OS_RUNTIME_CLI")||root+"/runtime/src/cli.ts"]):createDeviceManager();
@@ -250,6 +253,7 @@ let updateWindow:any=null;
 function showUpdateManager(){
   if(updateWindow){updateWindow.present();return;}
   const win=new Gtk.Window({title:"EL Update Manager — EL-OS",default_width:760,default_height:740});
+  setAppWindowIcon(win,root,"updates");
   updateWindow=win;win.connect("destroy",()=>{updateWindow=null;});
   const sc=new Gtk.ScrolledWindow({hexpand:true,vexpand:true});
   const body=box(true,12);body.set_border_width(22);
@@ -261,6 +265,7 @@ let installerWindow: any=null;
 function showInstaller(){
   if(installerWindow){installerWindow.present();return;}
   const win=new Gtk.Window({title:"Install EL-OS — Installation guide",default_width:760,default_height:580});
+  setAppWindowIcon(win,root,"installer");
   installerWindow=win;win.connect("destroy",()=>{installerWindow=null;});
   const body=box(true,12);body.set_border_width(22);
   body.pack_start(label("Install EL-OS","el-heading"),false,false,0);
@@ -298,20 +303,21 @@ launcher.get_style_context().add_class("el-start");
 launcher.set_tooltip_text("Open application menu");
 const menu = new Gtk.Menu();
 for (const id of ["ai","engine","monitor","settings"] as App[]) {
-  const item = new Gtk.MenuItem({label:titles[id]});
+  const item = appMenuItem(root,id,titles[id]);
   item.connect("activate",() => openApp(id));
   menu.append(item);
 }
-const browserMenu=new Gtk.MenuItem({label:"EL Browser"});
+const browserMenu=appMenuItem(root,"browser","EL Browser");
 browserMenu.connect("activate",()=>launchBrowser());menu.append(browserMenu);
-const filesMenu=new Gtk.MenuItem({label:"EL Files"});
+const filesMenu=appMenuItem(root,"files","EL Files");
 filesMenu.connect("activate",launchFiles);menu.append(filesMenu);
 for(const [name,kind] of [["Task Manager","tasks"],["Device Manager","devices"]] as const){
-  const item=new Gtk.MenuItem({label:name});item.connect("activate",()=>launchSystemApp(kind));menu.append(item);
+  const item=appMenuItem(root,kind,name);
+  item.connect("activate",()=>launchSystemApp(kind));menu.append(item);
 }
-const updateMenu=new Gtk.MenuItem({label:"EL Update Manager"});
+const updateMenu=appMenuItem(root,"updates","EL Update Manager");
 updateMenu.connect("activate",showUpdateManager);menu.append(updateMenu);
-const installerMenu=new Gtk.MenuItem({label:"Install EL-OS…"});
+const installerMenu=appMenuItem(root,"installer","Install EL-OS…");
 installerMenu.connect("activate",showInstaller);menu.append(installerMenu);
 menu.show_all();
 launcher.set_popup(menu);
@@ -320,11 +326,13 @@ const separator = new Gtk.Separator({orientation:Gtk.Orientation.VERTICAL});
 taskbar.pack_start(separator,false,false,2);
 for (const id of ["ai","engine","monitor","settings"] as App[]) {
   const item = button(titles[id],() => openApp(id));
+  setAppButtonIcon(item,root,id);
   buttons.set(id,item);
   syncAppButton(id);
   taskbar.pack_start(item,false,false,0);
 }
 const browserButton=button("Browser",()=>launchBrowser());
+setAppButtonIcon(browserButton,root,"browser");
 taskbar.pack_start(browserButton,false,false,0);
 const clock = new Gtk.Label({label:"",xalign:1});
 const quick=createQuickSettings(()=>openApp("settings"));
@@ -364,7 +372,7 @@ if (preview) {
 function taskbarReady(requireRunning = true) {
   return wallpaperReady && surfaces.length === 1 && taskbar.get_mapped() &&
     launcher.get_mapped() && browserButton.get_mapped() && quick.button.get_mapped() && clock.get_mapped() && taskbar.get_allocated_width() > 400 &&
-    buttons.size === 4 && [...buttons.values()].every(b => b.get_mapped() && b.get_style_context().has_class("el-running") === requireRunning);
+    buttons.size === 4 && loadAppIcon(root,"ai",22)!==null && [...buttons.values()].every(b => b.get_image()?.get_mapped() && b.get_mapped() && b.get_style_context().has_class("el-running") === requireRunning);
 }
 // Observe the normal live session without opening applications or changing settings.
 if (!preview && !smoke && !guestSmoke && GLib.getenv("EL_OS_ROOT")==="/opt/el-os") {

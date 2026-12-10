@@ -1,5 +1,5 @@
-/** EL Glass design tokens; compositor effects are capability-dependent. */
-export const elGlass = {
+/** EL-I design tokens; compositor effects are capability-dependent. */
+export const elI = {
   colors: { canvas: "#141414", surface: "#242424", raised: "#303030", text: "#F1F1F1", muted: "#B8B8B8", glass: "rgba(38,38,38,0.78)", border: "rgba(255,255,255,0.14)" },
   radius: { window: 20, control: 12 },
   blurPx: 24,

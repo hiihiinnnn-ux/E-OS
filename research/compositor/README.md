@@ -1,4 +1,4 @@
-# EL Glass compositor lab
+# EL-I compositor lab
 
 This Genesis experiment runs Debian 13 Sway and Wayfire on the same virtual display. The GTK3/GJS client maps a striped background and puts a translucent layer-shell surface over it. The window paints a flat monochrome tint. Any change in stripe contrast between the Wayfire runs comes from the compositor configuration. The EL-OS desktop continues to use its opaque Sway theme.
 
@@ -39,3 +39,5 @@ Sway 1.10.1, Wayfire 0.9.0 and GJS 1.82.3 rendered the test layer at 800 × 600.
 Wayfire with blur reduced contrast inside the layer by about 84 percent relative to Wayfire without blur. This establishes layer-shell blur in the fixture and records its timing cost in one software-rendered VM run. The EL-OS session still uses opaque Sway surfaces.
 
 Direct GTK3/GJS is the measured client. [AGS](https://aylur.github.io/ags/guide/install.html) and [Astal](https://aylur.github.io/astal/guide/installation) provide upstream source-build paths. Their build and runtime compatibility on the Debian guest remain open.
+
+Frame timing uses distinct GDK frame-clock timestamps. Duplicate timestamp callbacks are counted and reported separately, not treated as zero-duration frames. The probe still requires ten warm-up intervals and 90 strictly positive samples. Backward or invalid timestamps, insufficient samples, or missing captures fail the lab. These are callback intervals, not measured display refresh rates.
