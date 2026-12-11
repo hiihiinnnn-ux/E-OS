@@ -13,9 +13,7 @@ if (new Gio.Credentials().get_unix_user() === 0) throw Error("Refusing root term
 if (ARGV.length && (ARGV.length !== 2 || ARGV[0] !== "--cwd")) throw Error("Usage: EL Terminal [--cwd DIRECTORY]");
 Gtk.init(null);
 const css = new Gtk.CssProvider();
-css.load_from_data(`window, notebook, header, entry, button, label { background-color: ${elI.colors.surface}; color: ${elI.colors.text}; }
-button { border: 1px solid #555; border-radius: 7px; background-image: none; padding: 5px 9px; }
-button:hover, tab:checked { background-color: #424242; } button:focus { border-color: #eee; }`);
+css.load_from_data(`window { background-color: ${elI.colors.surface}; color: ${elI.colors.text}; }`);
 Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), css, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION);
 
 const window = new Gtk.Window({title: "EL Terminal — EL-OS", default_width: 840, default_height: 510});

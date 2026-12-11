@@ -11,7 +11,16 @@ type Pane = {widget: any; terminal: any; cwd: string; pid: number; running: bool
 type Tab = {widget: any; title: any; panes: Pane[]; active: Pane};
 
 export function createTerminalPanel(initialDirectory: string, argv: string[] = ["/bin/bash", "-i"]) {
+  initialDirectory = developerPath(initialDirectory, true);
   const body = new Gtk.Box({orientation: Gtk.Orientation.VERTICAL, spacing: 6});
+  body.get_style_context().add_class("el-terminal");
+  const css = new Gtk.CssProvider();
+  css.load_from_data(`.el-terminal, .el-terminal notebook, .el-terminal header, .el-terminal entry, .el-terminal button, .el-terminal trough {
+    background-color: ${elI.colors.surface}; color: ${elI.colors.text}; }
+    .el-terminal button { border: 1px solid #555; border-radius: 7px; background-image: none; padding: 5px 9px; }
+    .el-terminal button:hover, .el-terminal tab:checked { background-color: #424242; }
+    .el-terminal button:focus { border-color: #eee; }`);
+  Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), css, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION);
   const commands = new Gtk.Box({spacing: 4});
   const notebook = new Gtk.Notebook({scrollable: true, hexpand: true, vexpand: true});
   const cwdLabel = new Gtk.Label({xalign: 0, ellipsize: 1});
@@ -94,7 +103,7 @@ export function createTerminalPanel(initialDirectory: string, argv: string[] = [
     const cwd = developerPath(directory, true);
     const pane = newPane(cwd, args);
     const widget = new Gtk.Box({orientation: Gtk.Orientation.VERTICAL});
-    const title = new Gtk.Label({label: GLib.path_get_basename(cwd), ellipsize: 3, max_width_chars: 24});
+    const title = new Gtk.Label({label: GLib.path_get_basename(cwd), ellipsize: 3, width_chars: 12, max_width_chars: 24});
     const tab = {widget, title, panes: [pane], active: pane};
     tabs.push(tab);
     attach(tab, pane);
@@ -117,7 +126,11 @@ export function createTerminalPanel(initialDirectory: string, argv: string[] = [
     const paned = new Gtk.Paned({orientation: Gtk.Orientation.HORIZONTAL, wide_handle: true});
     paned.pack1(first, true, false);
     paned.pack2(pane.widget, true, false);
-    paned.set_position(Math.max(1, Math.floor(tab.widget.get_allocated_width() / 2)));
+    const allocation = paned.connect("size-allocate", (_paned: any, rect: any) => {
+      if (rect.width < 100) return;
+      paned.disconnect(allocation);
+      paned.set_position(Math.floor(rect.width / 2));
+    });
     tab.widget.pack_start(paned, true, true, 0);
     tab.panes.push(pane);
     attach(tab, pane);
@@ -166,8 +179,9 @@ export function createTerminalPanel(initialDirectory: string, argv: string[] = [
     status.set_text(terminal.search_find_next() ? "Match selected" : "No matches");
   }
 
-  function action(label: string, fn: () => void) {
+  function action(label: string, fn: () => void, accessibleName = label) {
     const button = new Gtk.Button({label});
+    button.get_accessible().set_name(accessibleName);
     button.connect("clicked", () => {
       try { fn(); } catch (error) { status.set_text(String(error)); }
     });
@@ -179,13 +193,17 @@ export function createTerminalPanel(initialDirectory: string, argv: string[] = [
   action("Close tab", closeTab);
   action("Copy", () => current()?.active.terminal.copy_clipboard_format(Vte.Format.TEXT));
   action("Paste", () => current()?.active.terminal.paste_clipboard());
-  action("A−", () => font(-0.1));
-  action("A+", () => font(0.1));
+  action("A−", () => font(-0.1), "Decrease font size");
+  action("A+", () => font(0.1), "Increase font size");
   action("Reset font", () => font(0));
   search.connect("activate", find);
   notebook.connect("switch-page", (_notebook: any, page: any) => updateDirectory(tabs.find(tab => tab.widget === page)));
   const timer = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, 1, () => { updateDirectory(); return GLib.SOURCE_CONTINUE; });
-  body.connect("destroy", () => { destroyed = true; GLib.source_remove(timer); });
+  body.connect("destroy", () => {
+    destroyed = true;
+    GLib.source_remove(timer);
+    Gtk.StyleContext.remove_provider_for_screen(Gdk.Screen.get_default(), css);
+  });
   body.pack_start(commands, false, false, 0);
   body.pack_start(search, false, false, 0);
   body.pack_start(cwdLabel, false, false, 0);
@@ -205,6 +223,7 @@ export function createTerminalPanel(initialDirectory: string, argv: string[] = [
           case Gdk.KEY_f: search.grab_focus(); return true;
           case Gdk.KEY_t: addTab(workingDirectory(current()!.active)); return true;
           case Gdk.KEY_w: closeTab(); return true;
+          case Gdk.KEY_plus: font(0.1); return true;
         }
       }
       if (modifiers === ctrl) {

@@ -33,7 +33,7 @@ const read = name => new TextDecoder().decode(GLib.file_get_contents(file(name))
 const feed = (terminal, value) => terminal.feed_child(new TextEncoder().encode(value));
 const exists = name => GLib.file_test(file(name), GLib.FileTest.EXISTS);
 const capture = GLib.getenv("EL_TERMINAL_TEST_PNG");
-let stage = 0, ticks = 0, passed = false;
+let stage = 0, ticks = 0, passed = false, second, split;
 GLib.timeout_add(GLib.PRIORITY_DEFAULT, 80, () => {
   try {
     assert(++ticks < 200, "PTY test timed out at stage " + stage);
@@ -64,11 +64,17 @@ GLib.timeout_add(GLib.PRIORITY_DEFAULT, 80, () => {
       contents.close(null);
       const text = new TextDecoder().decode(contents.steal_as_bytes().get_data());
       assert(text.includes("Native UTF-8: بغداد ✓"), "Actual VTE output lost Unicode or ANSI rendering");
-      const second = panel.addTab(cwd, ["/bin/bash", "--noprofile", "--norc", "-i"]);
-      const split = panel.split();
+      second = panel.addTab(cwd, ["/bin/bash", "--noprofile", "--norc", "-i"]);
+      split = panel.split();
       assert(second !== term && split !== second, "Tabs and split did not create distinct terminals");
       stage++;
-    } else if (stage === 6 && ticks > 12) {
+    } else if (stage === 6 && second.get_pty() && split.get_pty()) {
+      assert(second.get_column_count() > 30 && split.get_column_count() > 30, "Split panes did not divide available width");
+      feed(second, 'git --version; printf "\\033[32mPTY active\\033[0m\\n"; pwd > left-pane\n');
+      feed(split, 'printf "Separate Bash PTY\\n"; pwd > right-pane\n');
+      stage++;
+    } else if (stage === 7 && exists("left-pane") && exists("right-pane")) {
+      assert(read("left-pane") === cwd && read("right-pane") === cwd, "Separate panes did not inherit working directory");
       if (capture) {
         const pixbuf = Gdk.pixbuf_get_from_window(window.get_window(), 0, 0, window.get_allocated_width(), window.get_allocated_height());
         assert(pixbuf, "Could not read native window pixels");

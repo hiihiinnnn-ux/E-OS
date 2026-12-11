@@ -108,12 +108,13 @@ export function installShortcutService(apps: Application[], commands: Record<str
       const app = rows.find(entry => entry.row === row)?.app;
       if (app) { view.window.destroy(); app.launch(); }
     }
-    list.set_filter_func((row: any) => rows.find(entry => entry.row === row)!.app.name.toLowerCase().includes(search.get_text().trim().toLowerCase()));
-    search.connect("search-changed", () => list.invalidate_filter());
-    search.connect("activate", () => activate(rows.find(entry => entry.row.get_child_visible())?.row));
+    const matches = (app: Application) => app.name.toLowerCase().includes(search.get_text().trim().toLowerCase());
+    list.set_filter_func((row: any) => matches(rows.find(entry => entry.row === row)!.app));
+    search.connect("changed", () => list.invalidate_filter());
+    search.connect("activate", () => activate(rows.find(entry => matches(entry.app))?.row));
     search.connect("key-press-event", (_widget: any, event: any) => {
       const [, key] = event.get_keyval();
-      const first = rows.find(entry => entry.row.get_child_visible())?.row;
+      const first = rows.find(entry => matches(entry.app))?.row;
       if (key !== Gdk.KEY_Down || !first) return false;
       list.select_row(first);
       first.grab_focus();

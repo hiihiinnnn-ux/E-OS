@@ -18,6 +18,7 @@ cleanup() {
   status=$?
   if [[ $status != 0 ]]; then
     tail -n 120 "$fixture/desktop.log" 2>/dev/null || true
+    grep -E 'set_title|wl_keyboard.*key\(|Gjs|Gtk-CRITICAL|ext_session_lock' "$fixture/desktop.log" 2>/dev/null | tail -n 70 || true
     tail -n 70 "$fixture/sway.log" 2>/dev/null || true
   fi
   if [[ -n "$shell_pid" ]]; then kill "$shell_pid" 2>/dev/null || true; fi
@@ -78,8 +79,7 @@ wait_focus 'Application Launcher — EL-OS'
 wtype -k Escape
 logo s
 wait_focus 'Application Search — EL-OS'
-wtype 'Settings'
-wtype -k Return
+wtype -s 150 'settings' -s 250 -k Return
 wait_focus 'Settings — EL-OS'
 logo e
 wait_focus 'EL Files — EL-OS'
@@ -114,8 +114,7 @@ done
 
 logo r
 wait_focus 'Run — EL-OS'
-wtype "touch '$HOME/Run proof'"
-wtype -k Return
+wtype -s 150 "touch '$HOME/Run proof'" -k Return
 assert_gone 'Run — EL-OS'
 [[ -f "$HOME/Run proof" ]]
 logo v
@@ -123,8 +122,7 @@ wait_focus 'Clipboard History — EL-OS'
 wtype -k Escape
 logo Return
 wait_focus 'EL Terminal — EL-OS'
-wtype 'command -v bash; git --version; printf "Native Wayland terminal\n"; pwd > "$HOME/pty-proof"'
-wtype -k Return
+wtype -s 150 'command -v bash; git --version; printf "Native Wayland terminal\n"; pwd > "$HOME/pty-proof"' -k Return
 for _ in {1..40}; do
   if [[ -s "$HOME/pty-proof" ]]; then break; fi
   sleep .1
