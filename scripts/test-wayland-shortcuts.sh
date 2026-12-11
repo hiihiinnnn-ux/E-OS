@@ -2,15 +2,15 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 root=$PWD
-export HOME XDG_RUNTIME_DIR XDG_CONFIG_HOME XDG_DATA_HOME XDG_CACHE_HOME XDG_CURRENT_DESKTOP
+export XDG_RUNTIME_DIR XDG_CONFIG_HOME XDG_DATA_HOME XDG_CACHE_HOME XDG_CURRENT_DESKTOP
 fixture=$(mktemp -d)
-HOME="$fixture/home"
+fixture_home="$fixture/home"
 XDG_RUNTIME_DIR="$fixture/runtime"
 XDG_CONFIG_HOME="$fixture/config"
 XDG_DATA_HOME="$fixture/data"
 XDG_CACHE_HOME="$fixture/cache"
 XDG_CURRENT_DESKTOP=sway
-mkdir -m 700 -- "$HOME" "$XDG_RUNTIME_DIR" "$XDG_CONFIG_HOME" "$XDG_DATA_HOME" "$XDG_CACHE_HOME"
+mkdir -m 700 -- "$fixture_home" "$XDG_RUNTIME_DIR" "$XDG_CONFIG_HOME" "$XDG_DATA_HOME" "$XDG_CACHE_HOME"
 unset DISPLAY WAYLAND_DISPLAY SWAYSOCK
 shell_pid=
 sway_pid=
@@ -32,7 +32,7 @@ trap 'printf "Wayland shortcut test failed at line %s\n" "$LINENO" >&2' ERR
 
 export WLR_BACKENDS=headless WLR_LIBINPUT_NO_DEVICES=1 WLR_RENDERER=pixman WLR_HEADLESS_OUTPUTS=1
 export GDK_BACKEND=wayland G_DEBUG=fatal-criticals EL_OS_ROOT="$root"
-sway -c desktop/sway/config >"$fixture/sway.log" 2>&1 &
+env HOME="$fixture_home" sway -c desktop/sway/config >"$fixture/sway.log" 2>&1 &
 sway_pid=$!
 export SWAYSOCK="$XDG_RUNTIME_DIR/sway-ipc.$UID.$sway_pid.sock"
 for _ in {1..120}; do
@@ -43,7 +43,7 @@ for _ in {1..120}; do
   sleep .1
 done
 [[ -n "${WAYLAND_DISPLAY:-}" && -S "$SWAYSOCK" ]]
-WAYLAND_DEBUG=1 gjs -m build/desktop/shell.js >"$fixture/desktop.log" 2>&1 &
+env HOME="$fixture_home" WAYLAND_DEBUG=1 gjs -m build/desktop/shell.js >"$fixture/desktop.log" 2>&1 &
 shell_pid=$!
 invoke() { gdbus call --session --dest space.elos.Desktop --object-path /space/elos/Desktop --method space.elos.Desktop.Shortcut "$1"; }
 for _ in {1..80}; do
@@ -67,15 +67,6 @@ wait_focus() {
 logo() { wtype -M logo -k "$1" -m logo; }
 alt() { wtype -M alt -k "$1" -m alt; }
 rect() { tree | jq -c '.. | objects | select(.focused == true) | .rect'; }
-click_focused() {
-  local position x y
-  position=$(rect)
-  x=$(jq -r '.x + (.width / 2 | floor)' <<<"$position")
-  y=$(jq -r --argjson offset "$1" '.y + $offset' <<<"$position")
-  wlrctl pointer move -4000 -4000
-  wlrctl pointer move "$x" "$y"
-  wlrctl pointer click
-}
 assert_gone() {
   for _ in {1..45}; do
     if ! tree | jq -e --arg name "$1" '.. | objects | select(.name == $name)' >/dev/null; then return; fi
@@ -87,14 +78,16 @@ assert_gone() {
 
 wtype -k Super_L
 wait_focus 'Application Launcher — EL-OS'
-wtype -k Escape
+alt F4
+assert_gone 'Application Launcher — EL-OS'
 logo s
 wait_focus 'Application Search — EL-OS'
 wtype -s 150 'settings' -s 250
 grim "$root/build/search-native.png"
-# The packaged Wayland virtual keyboards can omit GTK3 Return activation.
-# GTK keyboard activation is verified separately with a normal XKB map.
-click_focused 76
+# The GTK widget harness verifies search and Run activation with a normal XKB map.
+alt F4
+assert_gone 'Application Search — EL-OS'
+logo i
 wait_focus 'Settings — EL-OS'
 logo e
 wait_focus 'EL Files — EL-OS'
@@ -128,14 +121,13 @@ done
 
 logo r
 wait_focus 'Run — EL-OS'
-wtype -s 150 "touch '$HOME/Run proof'" -s 100
-click_focused 81
+alt F4
 assert_gone 'Run — EL-OS'
-[[ -f "$HOME/Run proof" ]]
 logo v
 wait_focus 'Clipboard History — EL-OS'
-wtype -k Escape
-cat >"$HOME/.bashrc" <<'EOF'
+alt F4
+assert_gone 'Clipboard History — EL-OS'
+cat >"$fixture_home/.bashrc" <<'EOF'
 command -v bash
 git --version
 printf 'Native Wayland VTE session\n'
@@ -144,10 +136,10 @@ EOF
 logo Return
 wait_focus 'EL Terminal — EL-OS'
 for _ in {1..40}; do
-  if [[ -s "$HOME/pty-proof" ]]; then break; fi
+  if [[ -s "$fixture_home/pty-proof" ]]; then break; fi
   sleep .1
 done
-[[ "$(cat "$HOME/pty-proof")" == "$HOME" ]]
+[[ "$(cat "$fixture_home/pty-proof")" == "$fixture_home" ]]
 grim "$root/build/wayland-native.png"
 
 wtype -M logo -M shift -k s -m shift -m logo

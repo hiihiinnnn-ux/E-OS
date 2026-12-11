@@ -10,8 +10,7 @@ ln -s "$EL_TERMINAL_TEST_ROOT/EL project بغداد" "$EL_TERMINAL_TEST_ROOT/lin
 export EL_TERMINAL_TEST_PNG="$PWD/build/terminal-native.png"
 GDK_BACKEND=x11 G_DEBUG=fatal-criticals xvfb-run -a -s '-screen 0 1400x900x24' timeout 25s gjs -m tests/terminal.test.js
 export EL_KEYBOARD_TEST_ROOT="$EL_TERMINAL_TEST_ROOT"
-export HOME="$EL_TERMINAL_TEST_ROOT"
-GDK_BACKEND=x11 G_DEBUG=fatal-criticals dbus-run-session -- xvfb-run -a timeout 25s bash -euo pipefail -c '
+env HOME="$EL_TERMINAL_TEST_ROOT" GDK_BACKEND=x11 G_DEBUG=fatal-criticals dbus-run-session -- xvfb-run -a timeout 25s bash -euo pipefail -c '
   gjs -m tests/keyboard-widgets.test.js &
   pid=$!
   trap "kill $pid 2>/dev/null || true; wait $pid 2>/dev/null || true" EXIT

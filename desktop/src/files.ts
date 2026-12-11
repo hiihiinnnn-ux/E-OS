@@ -282,14 +282,10 @@ function openTerminalWindow(cwd:string){
 }
 function editFile(item:Entry){
   const path=developerPath(folder.get_child(item.name).get_path(),false);
-  const visual=GLib.getenv("VISUAL")?.trim(), editor=visual||GLib.getenv("EDITOR");
+  const editor=GLib.getenv("VISUAL")?.trim()||GLib.getenv("EDITOR");
   if(!editor)throw Error("Set VISUAL or EDITOR in your session environment to choose an editor");
   const argv=[...commandArguments(editor),path];
-  const cwd=projectDirectory();
-  if(!visual){showTerminal(cwd,argv);return;}
-  const launcher=new Gio.SubprocessLauncher({flags:Gio.SubprocessFlags.NONE});
-  launcher.set_cwd(cwd);
-  launcher.spawnv(argv);
+  showTerminal(projectDirectory(),argv);
 }
 function launchAgent(tool:"codex"|"claude",item?:Entry){
   const cwd=projectDirectory(item);
