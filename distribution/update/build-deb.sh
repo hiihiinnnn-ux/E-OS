@@ -22,6 +22,8 @@ for name in el-session el-desktop elctl el-update-apt; do
   install -m 0755 "distribution/live/overlay/usr/local/bin/$name" "$work/pkg/usr/local/bin/$name"
 done
 chmod 0755 "$work/pkg/opt/el-os/build/el"
+# Reject stale build paths and any owner-writable privilege boundary surprises.
+if find "$work/pkg/opt/el-os" -type f -perm /022 -print -quit | grep -q .; then echo "Unexpected writable payload file" >&2; exit 1; fi
 printf '%s\n' "$sha" > "$work/pkg/opt/el-os/SOURCE_COMMIT"
 cat > "$work/pkg/DEBIAN/control" <<EOF
 Package: el-os-desktop

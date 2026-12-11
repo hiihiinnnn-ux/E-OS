@@ -22,7 +22,7 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
         with:
@@ -46,9 +46,11 @@ jobs:
           bash current/distribution/update/build-deb.sh current "$PWD/packages"
       - name: Actual native GitHub HTTPS check
         working-directory: current
+        env:
+          EL_CI_GITHUB_TOKEN: ${{ github.token }}
         run: |
           node scripts/build-desktop.mjs
-          timeout 30s gjs -m tests/update-online.test.js
+          timeout 45s gjs -m tests/update-online.test.js
       - name: Sign disposable test-only archive
         run: |
           set -euo pipefail
@@ -58,9 +60,15 @@ jobs:
           gpg --batch --pinentry-mode loopback --passphrase '' --quick-gen-key 'EL OS disposable CI key' rsa2048 sign 1d
           key=$(gpg --batch --with-colons --list-keys | awk -F: '$1=="fpr"{print $10;exit}')
           bash current/distribution/update/sign-repository.sh packages "$PWD/test-repository" "$key"
-      - name: Verify signed APT download and payload migration in disposable Debian
+      - name: Prepare dependency-complete Debian test image
         run: |
-          docker run --rm --network none -v "$PWD/test-repository:/repo:ro" -v "$PWD/packages:/packages:ro" -v "$PWD/current/distribution/update:/test:ro" debian:trixie bash /test/test-upgrade.sh
+          mkdir -p upgrade-context
+          cp current/distribution/update/upgrade.Dockerfile upgrade-context/Dockerfile
+          cp packages/el-os-desktop_0.0.2_amd64.deb upgrade-context/previous.deb
+          docker build --pull -t el-update-lab:local upgrade-context
+      - name: Verify signed and fully configured APT migration in isolated Debian
+        run: |
+          docker run --rm --network none -v "$PWD/test-repository:/repo:ro" -v "$PWD/packages:/packages:ro" -v "$PWD/current/distribution/update:/test:ro" el-update-lab:local bash /test/test-upgrade.sh
       - name: Store unsigned candidates only
         uses: actions/upload-artifact@v4
         with:

@@ -32,12 +32,15 @@ function send(session:any,message:any,cancel:any):Promise<any>{
 function read(stream:any,cancel:any):Promise<Uint8Array>{
   return new Promise((resolve,reject)=>stream.read_bytes_async(4096,GLib.PRIORITY_DEFAULT,cancel,(_s:unknown,r:any)=>{try{resolve(stream.read_bytes_finish(r).get_data()??new Uint8Array());}catch(e){reject(e);}}));
 }
-export async function fetchReleases(cancel:any){
+export async function fetchReleases(cancel:any,ciAuthorization?:string){
   const session=new Soup.Session({timeout:10,idle_timeout:10});
   const message=Soup.Message.new("GET",RELEASES_API);
   message.add_flags(Soup.MessageFlags.NO_REDIRECT|Soup.MessageFlags.DO_NOT_USE_AUTH_CACHE);
   message.get_request_headers().replace("Accept","application/vnd.github+json");
   message.get_request_headers().replace("User-Agent","EL-OS-Update-Manager");
+  // Only the explicit CI probe passes a temporary read-only credential. Normal
+  // application callers never read a token or attach authentication.
+  if(ciAuthorization){if(!/^[A-Za-z0-9_]{16,256}$/.test(ciAuthorization))throw Error("Invalid CI credential");message.get_request_headers().replace("Authorization","Bearer "+ciAuthorization);}
   let stream:any=null,timedOut=false;
   const deadline=GLib.timeout_add(GLib.PRIORITY_DEFAULT,15000,()=>{timedOut=true;cancel.cancel();return GLib.SOURCE_REMOVE;});
   try{
