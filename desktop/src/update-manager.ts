@@ -40,7 +40,7 @@ export async function fetchReleases(cancel:any,ciAuthorization?:string){
   message.get_request_headers().replace("User-Agent","EL-OS-Update-Manager");
   // Only the explicit CI probe passes a temporary read-only credential. Normal
   // application callers never read a token or attach authentication.
-  if(ciAuthorization){if(!/^[A-Za-z0-9_]{16,256}$/.test(ciAuthorization))throw Error("Invalid CI credential");message.get_request_headers().replace("Authorization","Bearer "+ciAuthorization);}
+  if(ciAuthorization){if(!/^[\x21-\x7e]{1,4096}$/.test(ciAuthorization))throw Error("Invalid CI credential");message.get_request_headers().replace("Authorization","Bearer "+ciAuthorization);}
   let stream:any=null,timedOut=false;
   const deadline=GLib.timeout_add(GLib.PRIORITY_DEFAULT,15000,()=>{timedOut=true;cancel.cancel();return GLib.SOURCE_REMOVE;});
   try{
