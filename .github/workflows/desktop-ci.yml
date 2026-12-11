@@ -14,11 +14,22 @@ jobs:
       - name: Install native desktop test dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends gjs gir1.2-gtk-3.0 gir1.2-gtklayershell-0.1 gir1.2-soup-3.0 glib-networking openssl xvfb xauth sway swaybg librsvg2-common foot dbus-x11
+          sudo apt-get install -y --no-install-recommends gjs gir1.2-gtk-3.0 gir1.2-gtklayershell-0.1 gir1.2-soup-3.0 glib-networking openssl xvfb xauth xdotool sway swaybg swaylock grim slurp wtype gir1.2-vte-2.91 librsvg2-common foot dbus-x11
       - run: bash scripts/test-desktop.sh preview
       - run: bash scripts/test-desktop.sh wayland
       - name: Test native EL Files with isolated local fixtures
         run: bash scripts/test-files.sh
+      - name: Verify shortcuts and native terminal PTY
+        run: |
+          node --test tests/shortcut-config.test.ts
+          bash scripts/test-native-developer.sh
+      - name: Exercise actual Wayland keyboard bindings and session locking
+        run: dbus-run-session -- timeout 75s bash scripts/test-wayland-shortcuts.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-developer-desktop
+          path: build/*-native.png
       - name: Test Quick Settings controls without touching host radios
         run: GDK_BACKEND=x11 G_DEBUG=fatal-criticals xvfb-run -a timeout 30s gjs -m tests/quick-settings.test.js
       - name: Verify native application icons and fallbacks

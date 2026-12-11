@@ -1,11 +1,13 @@
 /* SPDX-License-Identifier: Apache-2.0 */
-/* Native, unprivileged local file manager. No shell commands or executable launch. */
+/* Native, unprivileged local file manager. Developer actions use argument vectors. */
 import Gtk from "gi://Gtk?version=3.0";
 import Gdk from "gi://Gdk?version=3.0";
 import Gio from "gi://Gio";
 import GLib from "gi://GLib";
 import {elI} from "./tokens.js";
 import {setAppWindowIcon} from "./app-icons.js";
+import {commandArguments,developerPath,executable} from "./developer-paths.js";
+import {createTerminalPanel} from "./terminal-panel.js";
 declare const ARGV:string[];
 declare function print(message:string):void;
 const smoke=ARGV.length===1&&ARGV[0]==="--smoke";
@@ -59,7 +61,7 @@ const header=new Gtk.Box({spacing:6});
 const address=new Gtk.Entry({hexpand:true,placeholder_text:"Absolute local path"});
 const filter=new Gtk.SearchEntry({placeholder_text:"Filter current folder"});
 const status=new Gtk.Label({label:"Ready",xalign:0,wrap:true});
-const listing=new Gtk.ListBox({selection_mode:Gtk.SelectionMode.SINGLE,activate_on_single_click:false});
+const listing=new Gtk.ListBox({selection_mode:Gtk.SelectionMode.MULTIPLE,activate_on_single_click:false});
 const scroll=new Gtk.ScrolledWindow({hexpand:true,vexpand:true});scroll.add(listing);
 const sidebar=new Gtk.Box({orientation:Gtk.Orientation.VERTICAL,spacing:6});
 const content=new Gtk.Box({spacing:12});
@@ -72,7 +74,8 @@ const rows=new Map<any,Entry>();
 function button(parent:any,title:string,action:()=>void){
   const b=new Gtk.Button({label:title});b.connect("clicked",action);parent.pack_start(b,false,false,0);return b;
 }
-function selected(){return rows.get(listing.get_selected_row());}
+function selection():Entry[]{return listing.get_selected_rows().map((row:any)=>rows.get(row)).filter(Boolean);}
+function selected(){const items=selection();return items.length===1?items[0]:undefined;}
 function render(){
   for(const row of listing.get_children())row.destroy();
   rows.clear();
@@ -136,6 +139,186 @@ function dialogName(title:string,initial:string,apply:(value:string)=>void){
     dialog.destroy();
   });dialog.show_all();
 }
+const terminalHost=new Gtk.Box({orientation:Gtk.Orientation.VERTICAL});
+terminalHost.set_no_show_all(true);
+let terminal: ReturnType<typeof createTerminalPanel>|undefined;
+type ClipboardItem={file:any;identity:string};
+let clipboard:{items:ClipboardItem[];cut:boolean}|undefined;
+let pasting=false;
+let undoMoves:{source:any;target:any;identity:string}[]=[];
+const moveFlags=Gio.FileCopyFlags.NOFOLLOW_SYMLINKS|Gio.FileCopyFlags.NO_FALLBACK_FOR_MOVE;
+function checked(fn:()=>void){
+  try{fn();}catch(error){status.set_text(String(error).slice(0,300));}
+}
+function identity(file:any){
+  return file.query_info("id::file",NOFOLLOW,null).get_attribute_string("id::file");
+}
+function moveRecord(source:any,target:any){
+  const id=identity(source);
+  if(!id)throw Error("Unable to verify item identity");
+  source.move(target,moveFlags,null,null);
+  return {source,target,identity:id};
+}
+function undo(){
+  if(!undoMoves.length)throw Error("There is no recent move or rename to undo");
+  while(undoMoves.length){
+    const {source,target,identity:id}=undoMoves[undoMoves.length-1];
+    writableFolder(source.get_parent());writableFolder(target.get_parent());
+    if(identity(target)!==id)throw Error("The moved item changed. Undo stopped.");
+    target.move(source,moveFlags,null,null);
+    undoMoves.pop();
+  }
+  refresh();
+}
+function renameSelected(){
+  const item=selected(), parent=folder;
+  if(!item)return;
+  dialogName("Rename selected item",item.name,name=>{
+    writableFolder(parent);
+    const source=parent.get_child(item.name);
+    developerPath(source.get_path(),item.type===Gio.FileType.DIRECTORY);
+    if(name===item.name)return;
+    undoMoves=[moveRecord(source,parent.get_child(safeName(name)))];
+  });
+}
+function keepSelection(cut:boolean){
+  const items=selection();
+  if(!items.length)throw Error("Select a file or folder first");
+  if(cut)writableFolder(folder);
+  const copied=items.map(item=>{
+    if(item.link||(!cut&&item.type!==Gio.FileType.REGULAR))throw Error("Copy supports regular files. Symbolic links are excluded.");
+    const file=folder.get_child(item.name);
+    developerPath(file.get_path(),item.type===Gio.FileType.DIRECTORY);
+    const id=identity(file);if(!id)throw Error("Unable to verify item identity");
+    return {file,identity:id};
+  });
+  clipboard={items:copied,cut};
+  status.set_text(copied.length+(cut?" item(s) marked to move":" file(s) copied in EL Files"));
+}
+function copyFile(source:any,target:any):Promise<void>{
+  return new Promise((resolve,reject)=>{
+    source.copy_async(target,Gio.FileCopyFlags.NOFOLLOW_SYMLINKS,GLib.PRIORITY_DEFAULT,null,null,(_file:any,result:any)=>{
+      try{source.copy_finish(result);resolve();}catch(error){reject(error);}
+    });
+  });
+}
+async function pasteFiles(){
+  if(!clipboard)throw Error("Copy or cut an item in EL Files first");
+  if(pasting)return;
+  const destination=folder, copied=clipboard;
+  writableFolder(destination);
+  const {items,cut}=copied;
+  for(const item of items){
+    const source=item.file;
+    const type=source.query_file_type(NOFOLLOW,null);
+    const directory=cut&&type===Gio.FileType.DIRECTORY;
+    developerPath(source.get_path(),directory);
+    if(identity(source)!==item.identity)throw Error("A clipboard item changed. Select it again.");
+    if(cut)writableFolder(source.get_parent());
+    if(destination.equal(source.get_parent())||destination.equal(source)||destination.has_prefix(source))throw Error("Choose a different destination folder");
+    if(destination.get_child(source.get_basename()).query_exists(null))throw Error("An item with that name already exists at the destination");
+  }
+  if(cut)undoMoves=[];
+  let completed=0;
+  pasting=true;
+  try{
+    for(const {file:source,identity:id} of items){
+      const target=destination.get_child(source.get_basename());
+      writableFolder(destination);
+      if(identity(source)!==id)throw Error("A clipboard item changed. Select it again.");
+      if(cut)undoMoves.push(moveRecord(source,target));
+      else await copyFile(source,target);
+      completed++;
+    }
+  }finally{
+    pasting=false;
+    if(cut&&clipboard===copied)clipboard=completed<items.length?{items:items.slice(completed),cut}:undefined;
+    if(!closed&&folder.equal(destination))refresh();
+  }
+}
+function paste(){void pasteFiles().catch(error=>{if(!closed)status.set_text(String(error).slice(0,300));});}
+function confirm(text:string,action:string,apply:()=>void){
+  const dialog=new Gtk.MessageDialog({transient_for:win,modal:true,buttons:Gtk.ButtonsType.CANCEL,
+    message_type:Gtk.MessageType.QUESTION,text});
+  dialog.add_button(action,Gtk.ResponseType.ACCEPT);
+  dialog.connect("response",(_dialog:any,response:number)=>{
+    dialog.destroy();
+    if(response===Gtk.ResponseType.ACCEPT)checked(apply);
+  });
+  dialog.show_all();
+}
+function trash(){
+  const parent=folder,items=selection();
+  if(!items.length)return;
+  writableFolder(parent);
+  confirm("Move "+items.length+" selected item(s) to Trash?","Move to Trash",()=>{
+    writableFolder(parent);
+    for(const item of items){
+      const path=parent.get_child(item.name);
+      developerPath(path.get_path(),item.type===Gio.FileType.DIRECTORY);
+    }
+    try{for(const item of items)parent.get_child(item.name).trash(null);}finally{refresh();}
+  });
+}
+function projectDirectory(item?:Entry){
+  if(item?.link)throw Error("Symbolic links are not opened by developer actions");
+  return developerPath(item?.type===Gio.FileType.DIRECTORY?folder.get_child(item.name).get_path():folder.get_path(),true);
+}
+function showTerminal(cwd:string,args?:string[]){
+  developerPath(cwd,true);
+  if(terminal){terminalHost.show();terminal.addTab(cwd,args);}
+  else{
+    terminal=createTerminalPanel(cwd,args);
+    terminalHost.add(terminal.body);
+    terminal.body.show_all();
+    terminalHost.show();
+    terminal.initial.grab_focus();
+  }
+}
+function openTerminalWindow(cwd:string){
+  const gjs=executable("gjs");
+  const module=GLib.filename_from_uri(import.meta.url)[0];
+  Gio.Subprocess.new([gjs,"-m",GLib.build_filenamev([GLib.path_get_dirname(module),"terminal.js"]),"--cwd",cwd],Gio.SubprocessFlags.NONE);
+}
+function editFile(item:Entry){
+  const path=developerPath(folder.get_child(item.name).get_path(),false);
+  const editor=GLib.getenv("VISUAL")?.trim()||GLib.getenv("EDITOR");
+  if(!editor)throw Error("Set VISUAL or EDITOR in your session environment to choose an editor");
+  const argv=[...commandArguments(editor),path];
+  showTerminal(projectDirectory(),argv);
+}
+function launchAgent(tool:"codex"|"claude",item?:Entry){
+  const cwd=projectDirectory(item);
+  let program:string;
+  try{program=executable(tool);}catch{throw Error(tool+" is not installed on your session PATH. Install it from the vendor's official documentation.");}
+  confirm("Open "+tool+" in "+cwd+"? Only continue if you trust this folder and its configuration.","Launch "+tool,()=>{
+    showTerminal(developerPath(cwd,true),[program]);
+  });
+}
+function contextMenu(event:any=null){
+  const item=selected();
+  const menu=new Gtk.Menu();
+  function add(title:string,fn:()=>void){
+    const entry=new Gtk.MenuItem({label:title});entry.connect("activate",()=>checked(fn));menu.append(entry);
+  }
+  add("Open in EL Terminal",()=>openTerminalWindow(projectDirectory(item)));
+  add("Open terminal panel",()=>showTerminal(projectDirectory(item)));
+  add("Open project folder",()=>navigate(projectDirectory(item)));
+  if(item&&!item.link&&item.type===Gio.FileType.REGULAR)add("Open in configured editor",()=>editFile(item));
+  add("Launch Codex CLI here",()=>launchAgent("codex",item));
+  add("Launch Claude Code here",()=>launchAgent("claude",item));
+  if(selection().length){
+    add("Copy in EL Files",()=>keepSelection(false));
+    add("Cut in EL Files",()=>keepSelection(true));
+    add("Move to Trash",trash);
+  }
+  if(clipboard)add("Paste into current folder",paste);
+  menu.attach_to_widget(listing,null);
+  menu.connect("selection-done",()=>menu.destroy());
+  menu.show_all();
+  if(event)menu.popup_at_pointer(event);
+  else menu.popup_at_widget(listing,Gdk.Gravity.CENTER,Gdk.Gravity.CENTER,null);
+}
 function open(item:Entry){
   if(item.link){status.set_text("Symbolic links are not opened in this preview");return;}
   const file=folder.get_child(item.name);
@@ -164,8 +347,14 @@ header.pack_start(address,true,true,0);address.connect("activate",()=>navigate(a
 button(header,"Go",()=>navigate(address.get_text()));button(header,"Refresh",refresh);
 const tools=new Gtk.Box({spacing:8});tools.pack_start(filter,true,true,0);
 button(tools,"New folder",()=>dialogName("Create folder","New folder",name=>makeFolder(folder,name)));
-button(tools,"Rename",()=>{const item=selected();if(item)dialogName("Rename selected item",item.name,name=>rename(folder,item.name,name));});
+button(tools,"Rename",renameSelected);
 button(tools,"Open",()=>{const item=selected();if(item)open(item);});
+button(sidebar,"Developer actions",()=>contextMenu());
+button(sidebar,"Terminal panel",()=>checked(()=>{
+  if(terminalHost.get_visible())terminalHost.hide();
+  else if(terminal)terminalHost.show();
+  else showTerminal(projectDirectory(selected()));
+}));
 button(sidebar,"Home",()=>navigate(home));
 for(const [title,key] of [["Documents",GLib.UserDirectory.DIRECTORY_DOCUMENTS],["Downloads",GLib.UserDirectory.DIRECTORY_DOWNLOAD],["Desktop",GLib.UserDirectory.DIRECTORY_DESKTOP]] as const){
   const path=smoke?null:GLib.get_user_special_dir(key);if(path)button(sidebar,title,()=>navigate(path));
@@ -173,8 +362,45 @@ for(const [title,key] of [["Documents",GLib.UserDirectory.DIRECTORY_DOCUMENTS],[
 if(!smoke)button(sidebar,"File system",()=>navigate("/"));
 filter.connect("search-changed",render);
 listing.connect("row-activated",(_l:unknown,row:any)=>{const item=rows.get(row);if(item)open(item);});
-body.pack_start(header,false,false,0);body.pack_start(tools,false,false,0);body.pack_start(content,true,true,0);body.pack_start(status,false,false,0);
-win.add(body);win.connect("destroy",()=>{closed=true;cancel?.cancel();Gtk.main_quit();});win.show_all();
+listing.add_events(Gdk.EventMask.BUTTON_PRESS_MASK);
+listing.connect("button-press-event",(_list:any,event:any)=>{
+  const [,which]=event.get_button();
+  if(which!==3)return false;
+  const [ , , y]=event.get_coords();
+  const row=listing.get_row_at_y(Math.floor(y));
+  if(!row?.is_selected()){listing.unselect_all();if(row)listing.select_row(row);}
+  contextMenu(event);return true;
+});
+listing.connect("popup-menu",()=>{contextMenu();return true;});
+listing.connect("key-press-event",(_list:any,event:any)=>{
+  const [,key]=event.get_keyval(),[,state]=event.get_state();
+  const modifiers=state&Gtk.accelerator_get_default_mod_mask();
+  if(modifiers===Gdk.ModifierType.CONTROL_MASK){
+    switch(key){
+      case Gdk.KEY_a:listing.select_all();return true;
+      case Gdk.KEY_c:checked(()=>keepSelection(false));return true;
+      case Gdk.KEY_x:checked(()=>keepSelection(true));return true;
+      case Gdk.KEY_v:checked(paste);return true;
+      case Gdk.KEY_z:checked(undo);return true;
+    }
+  }
+  if(modifiers===0){
+    if(key===Gdk.KEY_F2){renameSelected();return true;}
+    if(key===Gdk.KEY_F5){refresh();return true;}
+    if(key===Gdk.KEY_Delete){checked(trash);return true;}
+  }
+  return false;
+});
+const split=new Gtk.Paned({orientation:Gtk.Orientation.VERTICAL,wide_handle:true});
+split.pack1(content,true,false);split.pack2(terminalHost,true,false);
+body.pack_start(header,false,false,0);body.pack_start(tools,false,false,0);body.pack_start(split,true,true,0);body.pack_start(status,false,false,0);
+win.add(body);
+win.connect("delete-event",()=>{
+  if(!terminal?.hasRunningSessions)return false;
+  confirm("Close EL Files and end its terminal sessions?","Close EL Files",()=>{win.set_focus(null);win.destroy();});
+  return true;
+});
+win.connect("destroy",()=>{closed=true;cancel?.cancel();Gtk.main_quit();});win.show_all();
 navigate(home,false);
 let passed=false;
 if(smoke){
@@ -187,23 +413,32 @@ if(smoke){
         if(!entries.some(e=>e.name==="example.txt"&&e.type===Gio.FileType.REGULAR)||!entries.some(e=>e.name==="link"&&e.link))throw Error("Fixture listing failed");
         filter.set_text("example");render();if(rows.size!==1)throw Error("Filter failed");
         filter.set_text("");render();
-        makeFolder(folder,"created");rename(folder,"example.txt","renamed.txt");
+        makeFolder(folder,"EL project بغداد");rename(folder,"example.txt","renamed.txt");
         let rejected=false;try{rename(folder,"renamed.txt","occupied.txt");}catch{rejected=true;}
         if(!rejected)throw Error("Overwrite allowed");
         rejected=false;try{makeFolder(folder,"../escape");}catch{rejected=true;}
         if(!rejected)throw Error("Traversal name accepted");
         rejected=false;try{makeFolder(folder.get_child("link"),"escape");}catch{rejected=true;}
         if(!rejected)throw Error("Symlink mutation allowed");
+        rejected=false;try{projectDirectory(entries.find(e=>e.link));}catch{rejected=true;}
+        if(!rejected)throw Error("Symlink developer launch allowed");
         phase++;refresh();return GLib.SOURCE_CONTINUE;
       }
       if(phase===1){
-        if(!entries.some(e=>e.name==="created")||!entries.some(e=>e.name==="renamed.txt"))throw Error("Mutation not reflected");
+        if(!entries.some(e=>e.name==="EL project بغداد")||!entries.some(e=>e.name==="renamed.txt"))throw Error("Mutation not reflected");
         const [,bytes]=folder.get_child("renamed.txt").load_contents(null);
         if(new TextDecoder().decode(bytes)!=="EL fixture\n")throw Error("File contents changed");
-        navigate(folder.get_child("created").get_path());phase++;return GLib.SOURCE_CONTINUE;
+        const dir=entries.find(e=>e.name==="EL project بغداد")!;
+        const cwd=projectDirectory(dir);
+        const proof=GLib.build_filenamev([runtime,"files-cwd"]);
+        showTerminal(cwd,["/bin/bash","--noprofile","--norc","-c",'pwd > "$1"',"el-files-test",proof]);
+        navigate(cwd);phase++;return GLib.SOURCE_CONTINUE;
       }
-      if(folder.get_basename()!=="created"||entries.length!==0)throw Error("Navigation failed");
-      passed=true;print("EL_FILES_SMOKE_PASS");Gtk.main_quit();return GLib.SOURCE_REMOVE;
+      if(folder.get_basename()!=="EL project بغداد"||entries.length!==0)throw Error("Navigation failed");
+      const proof=GLib.build_filenamev([runtime,"files-cwd"]);
+      if(!GLib.file_test(proof,GLib.FileTest.EXISTS))return GLib.SOURCE_CONTINUE;
+      if(new TextDecoder().decode(GLib.file_get_contents(proof)[1]).trim()!==folder.get_path())throw Error("EL Files launched in the wrong directory");
+      passed=true;print("EL_FILES_SMOKE_PASS");win.set_focus(null);win.destroy();return GLib.SOURCE_REMOVE;
     }catch(error){print(String(error));Gtk.main_quit();return GLib.SOURCE_REMOVE;}
   });
 }

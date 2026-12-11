@@ -2,7 +2,7 @@
 import Gtk from "gi://Gtk?version=3.0";
 import GLib from "gi://GLib";
 import GdkPixbuf from "gi://GdkPixbuf?version=2.0";
-const registry=Object.freeze({ai:"ai.png",engine:"engine.svg",monitor:"monitor.svg",settings:"settings.svg",browser:"browser.svg",files:"files.svg",installer:"installer.svg",tasks:"tasks.svg",devices:"devices.svg",updates:"updates.svg"});
+const registry=Object.freeze({ai:"ai.png",engine:"engine.svg",monitor:"monitor.svg",settings:"settings.svg",browser:"browser.svg",files:"files.svg",terminal:"terminal.svg",installer:"installer.svg",tasks:"tasks.svg",devices:"devices.svg",updates:"updates.svg"});
 export const iconIds=Object.freeze(Object.keys(registry));
 export function loadAppIcon(root:string|null,id:string,size:number){
   if(!root||!Object.hasOwn(registry,id)||!Number.isInteger(size)||size<12||size>128)return null;
