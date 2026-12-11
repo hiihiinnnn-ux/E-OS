@@ -86,7 +86,9 @@ export function installShortcutService(apps: Application[], commands: Record<str
 
   function message(text: string) {
     const view = windowWith("EL Desktop — Shortcut", 440, 100);
-    view.body.add(label(text));
+    const detail = label(text);
+    detail.set_max_width_chars(55);
+    view.body.add(detail);
     view.body.add(button("Close", () => view.window.destroy()));
     view.window.show_all();
     view.window.present();
@@ -169,7 +171,7 @@ export function installShortcutService(apps: Application[], commands: Record<str
     const view = windowWith("Clipboard History — EL-OS", 490, 330);
     clipboardWindow = view.window;
     clipboardWindow.connect("destroy", () => { clipboardWindow = null; captureVersion++; });
-    const clipboard = Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD);
+    const clipboard = Gtk.Clipboard.get_default(Gdk.Display.get_default());
     const optIn = new Gtk.CheckButton({label: "Enable clipboard history for this session", active: clipboardEnabled});
     const status = label("Save individual text items explicitly. History is kept in memory and cleared when disabled or locked.");
     const entries = column(4);

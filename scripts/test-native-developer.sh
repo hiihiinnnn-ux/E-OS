@@ -37,6 +37,12 @@ env HOME="$EL_TERMINAL_TEST_ROOT" GDK_BACKEND=x11 G_DEBUG=fatal-criticals dbus-r
     sleep .1
   done
   [[ -f "$EL_KEYBOARD_TEST_ROOT/run-proof" ]]
+  invoke clipboard
+  for attempt in {1..35}; do
+    if [[ -f "$EL_KEYBOARD_TEST_ROOT/clipboard-proof" ]]; then break; fi
+    sleep .1
+  done
+  [[ "$(cat "$EL_KEYBOARD_TEST_ROOT/clipboard-proof")" == cleared ]]
   echo EL_GTK_KEYBOARD_ACTIVATION_PASS
 '
 
