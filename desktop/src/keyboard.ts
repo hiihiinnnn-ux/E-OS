@@ -109,11 +109,16 @@ export function installShortcutService(apps: Application[], commands: Record<str
       if (app) { view.window.destroy(); app.launch(); }
     }
     const matches = (app: Application) => app.name.toLowerCase().includes(search.get_text().trim().toLowerCase());
+    const openMatch = () => activate(rows.find(entry => matches(entry.app))?.row);
     list.set_filter_func((row: any) => matches(rows.find(entry => entry.row === row)!.app));
     search.connect("changed", () => list.invalidate_filter());
-    search.connect("activate", () => activate(rows.find(entry => matches(entry.app))?.row));
+    search.connect("activate", openMatch);
     search.connect("key-press-event", (_widget: any, event: any) => {
       const [, key] = event.get_keyval();
+      if (key === Gdk.KEY_Return || key === Gdk.KEY_KP_Enter) {
+        openMatch();
+        return true;
+      }
       const first = rows.find(entry => matches(entry.app))?.row;
       if (key !== Gdk.KEY_Down || !first) return false;
       list.select_row(first);
@@ -125,8 +130,10 @@ export function installShortcutService(apps: Application[], commands: Record<str
     scroll.add(list);
     view.body.pack_start(search, false, false, 0);
     view.body.pack_start(scroll, true, true, 0);
+    view.body.pack_start(button("Open first match", openMatch), false, false, 0);
     launcher.show_all();
     launcher.present();
+    launcher.set_focus(search);
     search.grab_focus();
   }
 

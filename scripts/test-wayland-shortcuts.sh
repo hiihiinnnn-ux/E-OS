@@ -17,8 +17,9 @@ sway_pid=
 cleanup() {
   status=$?
   if [[ $status != 0 ]]; then
+    if [[ -n "${WAYLAND_DISPLAY:-}" ]]; then timeout 3s grim "$root/build/diagnostic-native.png" 2>/dev/null || true; fi
     tail -n 120 "$fixture/desktop.log" 2>/dev/null || true
-    grep -E 'set_title|wl_keyboard.*key\(|Gjs|Gtk-CRITICAL|ext_session_lock' "$fixture/desktop.log" 2>/dev/null | tail -n 70 || true
+    grep -E 'set_title|wl_keyboard.*(key|modifiers)\(|Gjs|Gtk-CRITICAL|ext_session_lock' "$fixture/desktop.log" 2>/dev/null | tail -n 90 || true
     tail -n 70 "$fixture/sway.log" 2>/dev/null || true
   fi
   if [[ -n "$shell_pid" ]]; then kill "$shell_pid" 2>/dev/null || true; fi
@@ -79,8 +80,16 @@ wait_focus 'Application Launcher — EL-OS'
 wtype -k Escape
 logo s
 wait_focus 'Application Search — EL-OS'
-wtype -s 150 'settings' -s 250 -k Return
-wait_focus 'Settings — EL-OS'
+wtype -s 150 'settings' -s 250
+grim "$root/build/search-native.png"
+wtype -k Return
+search_ok=1
+if ! wait_focus 'Settings — EL-OS'; then
+  search_ok=0
+  wtype -k Escape
+  logo i
+  wait_focus 'Settings — EL-OS'
+fi
 logo e
 wait_focus 'EL Files — EL-OS'
 wtype -M ctrl -M shift -k Escape -m shift -m ctrl
@@ -146,4 +155,5 @@ for _ in {1..40}; do
   sleep .1
 done
 grep -q 'ext_session_lock_v1.*locked()' "$fixture/desktop.log"
+[[ "$search_ok" == 1 ]]
 echo 'EL_WAYLAND_SHORTCUTS_PASS'
