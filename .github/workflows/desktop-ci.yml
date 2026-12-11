@@ -23,6 +23,8 @@ jobs:
         run: |
           node --test tests/shortcut-config.test.ts
           bash scripts/test-native-developer.sh
+      - name: Exercise actual Wayland keyboard bindings and session locking
+        run: dbus-run-session -- timeout 75s bash scripts/test-wayland-shortcuts.sh
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -142,7 +142,9 @@ function dialogName(title:string,initial:string,apply:(value:string)=>void){
 const terminalHost=new Gtk.Box({orientation:Gtk.Orientation.VERTICAL});
 terminalHost.set_no_show_all(true);
 let terminal: ReturnType<typeof createTerminalPanel>|undefined;
-let clipboard:{files:any[];cut:boolean}|undefined;
+type ClipboardItem={file:any;identity:string};
+let clipboard:{items:ClipboardItem[];cut:boolean}|undefined;
+let pasting=false;
 let undoMoves:{source:any;target:any;identity:string}[]=[];
 const moveFlags=Gio.FileCopyFlags.NOFOLLOW_SYMLINKS|Gio.FileCopyFlags.NO_FALLBACK_FOR_MOVE;
 function checked(fn:()=>void){
@@ -155,7 +157,7 @@ function moveRecord(source:any,target:any){
   const id=identity(source);
   if(!id)throw Error("Unable to verify item identity");
   source.move(target,moveFlags,null,null);
-  undoMoves.push({source,target,identity:id});
+  return {source,target,identity:id};
 }
 function undo(){
   if(!undoMoves.length)throw Error("There is no recent move or rename to undo");
@@ -176,49 +178,65 @@ function renameSelected(){
     const source=parent.get_child(item.name);
     developerPath(source.get_path(),item.type===Gio.FileType.DIRECTORY);
     if(name===item.name)return;
-    undoMoves=[];
-    moveRecord(source,parent.get_child(safeName(name)));
+    undoMoves=[moveRecord(source,parent.get_child(safeName(name)))];
   });
 }
 function keepSelection(cut:boolean){
   const items=selection();
   if(!items.length)throw Error("Select a file or folder first");
   if(cut)writableFolder(folder);
-  const files=items.map(item=>{
+  const copied=items.map(item=>{
     if(item.link||(!cut&&item.type!==Gio.FileType.REGULAR))throw Error("Copy supports regular files. Symbolic links are excluded.");
     const file=folder.get_child(item.name);
     developerPath(file.get_path(),item.type===Gio.FileType.DIRECTORY);
-    return file;
+    const id=identity(file);if(!id)throw Error("Unable to verify item identity");
+    return {file,identity:id};
   });
-  clipboard={files,cut};
-  status.set_text(files.length+(cut?" item(s) marked to move":" file(s) copied in EL Files"));
+  clipboard={items:copied,cut};
+  status.set_text(copied.length+(cut?" item(s) marked to move":" file(s) copied in EL Files"));
 }
-function paste(){
+function copyFile(source:any,target:any):Promise<void>{
+  return new Promise((resolve,reject)=>{
+    source.copy_async(target,Gio.FileCopyFlags.NOFOLLOW_SYMLINKS,GLib.PRIORITY_DEFAULT,null,null,(_file:any,result:any)=>{
+      try{source.copy_finish(result);resolve();}catch(error){reject(error);}
+    });
+  });
+}
+async function pasteFiles(){
   if(!clipboard)throw Error("Copy or cut an item in EL Files first");
-  writableFolder(folder);
-  const {files,cut}=clipboard;
-  for(const source of files){
+  if(pasting)return;
+  const destination=folder, copied=clipboard;
+  writableFolder(destination);
+  const {items,cut}=copied;
+  for(const item of items){
+    const source=item.file;
     const type=source.query_file_type(NOFOLLOW,null);
     const directory=cut&&type===Gio.FileType.DIRECTORY;
     developerPath(source.get_path(),directory);
+    if(identity(source)!==item.identity)throw Error("A clipboard item changed. Select it again.");
     if(cut)writableFolder(source.get_parent());
-    if(folder.equal(source.get_parent())||folder.equal(source)||folder.has_prefix(source))throw Error("Choose a different destination folder");
-    if(folder.get_child(source.get_basename()).query_exists(null))throw Error("An item with that name already exists at the destination");
+    if(destination.equal(source.get_parent())||destination.equal(source)||destination.has_prefix(source))throw Error("Choose a different destination folder");
+    if(destination.get_child(source.get_basename()).query_exists(null))throw Error("An item with that name already exists at the destination");
   }
   if(cut)undoMoves=[];
   let completed=0;
+  pasting=true;
   try{
-    for(const source of files){
-      const target=folder.get_child(source.get_basename());
-      if(cut)moveRecord(source,target);
-      else source.copy(target,Gio.FileCopyFlags.NOFOLLOW_SYMLINKS,null,null);
+    for(const {file:source,identity:id} of items){
+      const target=destination.get_child(source.get_basename());
+      writableFolder(destination);
+      if(identity(source)!==id)throw Error("A clipboard item changed. Select it again.");
+      if(cut)undoMoves.push(moveRecord(source,target));
+      else await copyFile(source,target);
       completed++;
     }
   }finally{
-    if(cut)clipboard=completed<files.length?{files:files.slice(completed),cut}:undefined;
-    refresh();
+    pasting=false;
+    if(cut&&clipboard===copied)clipboard=completed<items.length?{items:items.slice(completed),cut}:undefined;
+    if(!closed&&folder.equal(destination))refresh();
   }
 }
+function paste(){void pasteFiles().catch(error=>{if(!closed)status.set_text(String(error).slice(0,300));});}
 function confirm(text:string,action:string,apply:()=>void){
   const dialog=new Gtk.MessageDialog({transient_for:win,modal:true,buttons:Gtk.ButtonsType.CANCEL,
     message_type:Gtk.MessageType.QUESTION,text});
@@ -248,7 +266,7 @@ function projectDirectory(item?:Entry){
 }
 function showTerminal(cwd:string,args?:string[]){
   developerPath(cwd,true);
-  if(terminal)terminal.addTab(cwd,args);
+  if(terminal){terminalHost.show();terminal.addTab(cwd,args);}
   else{
     terminal=createTerminalPanel(cwd,args);
     terminalHost.add(terminal.body);
@@ -380,7 +398,13 @@ listing.connect("key-press-event",(_list:any,event:any)=>{
 const split=new Gtk.Paned({orientation:Gtk.Orientation.VERTICAL,wide_handle:true});
 split.pack1(content,true,false);split.pack2(terminalHost,true,false);
 body.pack_start(header,false,false,0);body.pack_start(tools,false,false,0);body.pack_start(split,true,true,0);body.pack_start(status,false,false,0);
-win.add(body);win.connect("destroy",()=>{closed=true;cancel?.cancel();Gtk.main_quit();});win.show_all();
+win.add(body);
+win.connect("delete-event",()=>{
+  if(!terminal?.hasRunningSessions)return false;
+  confirm("Close EL Files and end its terminal sessions?","Close EL Files",()=>win.destroy());
+  return true;
+});
+win.connect("destroy",()=>{closed=true;cancel?.cancel();Gtk.main_quit();});win.show_all();
 navigate(home,false);
 let passed=false;
 if(smoke){
@@ -393,7 +417,7 @@ if(smoke){
         if(!entries.some(e=>e.name==="example.txt"&&e.type===Gio.FileType.REGULAR)||!entries.some(e=>e.name==="link"&&e.link))throw Error("Fixture listing failed");
         filter.set_text("example");render();if(rows.size!==1)throw Error("Filter failed");
         filter.set_text("");render();
-        makeFolder(folder,"created");rename(folder,"example.txt","renamed.txt");
+        makeFolder(folder,"EL project بغداد");rename(folder,"example.txt","renamed.txt");
         let rejected=false;try{rename(folder,"renamed.txt","occupied.txt");}catch{rejected=true;}
         if(!rejected)throw Error("Overwrite allowed");
         rejected=false;try{makeFolder(folder,"../escape");}catch{rejected=true;}
@@ -405,12 +429,19 @@ if(smoke){
         phase++;refresh();return GLib.SOURCE_CONTINUE;
       }
       if(phase===1){
-        if(!entries.some(e=>e.name==="created")||!entries.some(e=>e.name==="renamed.txt"))throw Error("Mutation not reflected");
+        if(!entries.some(e=>e.name==="EL project بغداد")||!entries.some(e=>e.name==="renamed.txt"))throw Error("Mutation not reflected");
         const [,bytes]=folder.get_child("renamed.txt").load_contents(null);
         if(new TextDecoder().decode(bytes)!=="EL fixture\n")throw Error("File contents changed");
-        navigate(folder.get_child("created").get_path());phase++;return GLib.SOURCE_CONTINUE;
+        const dir=entries.find(e=>e.name==="EL project بغداد")!;
+        const cwd=projectDirectory(dir);
+        const proof=GLib.build_filenamev([runtime,"files-cwd"]);
+        showTerminal(cwd,["/bin/bash","--noprofile","--norc","-c",'pwd > "$1"',"el-files-test",proof]);
+        navigate(cwd);phase++;return GLib.SOURCE_CONTINUE;
       }
-      if(folder.get_basename()!=="created"||entries.length!==0)throw Error("Navigation failed");
+      if(folder.get_basename()!=="EL project بغداد"||entries.length!==0)throw Error("Navigation failed");
+      const proof=GLib.build_filenamev([runtime,"files-cwd"]);
+      if(!GLib.file_test(proof,GLib.FileTest.EXISTS))return GLib.SOURCE_CONTINUE;
+      if(new TextDecoder().decode(GLib.file_get_contents(proof)[1]).trim()!==folder.get_path())throw Error("EL Files launched in the wrong directory");
       passed=true;print("EL_FILES_SMOKE_PASS");Gtk.main_quit();return GLib.SOURCE_REMOVE;
     }catch(error){print(String(error));Gtk.main_quit();return GLib.SOURCE_REMOVE;}
   });

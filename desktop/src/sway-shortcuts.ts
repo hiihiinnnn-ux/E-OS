@@ -30,7 +30,7 @@ const validId = (id: number) => Number.isSafeInteger(id) && id > 0;
 const validRect = (rect: Rect) => [rect.x, rect.y, rect.width, rect.height].every(Number.isSafeInteger) && rect.width > 0 && rect.height > 0;
 
 export function createSwayShortcuts() {
-  let previous: {id: number; name: string} | undefined;
+  let previousWorkspace: number | undefined;
   let cycle: number[] = [];
   let cycleTime = 0;
   let cycleFocus = 0;
@@ -58,12 +58,12 @@ export function createSwayShortcuts() {
     if (action === "desktop") {
       if (!workspace) return;
       if (workspace.name === reserved) {
-        const earlier = previous && windows.find(win => win.workspace.id === previous!.id);
+        const earlier = windows.find(win => win.workspace.id === previousWorkspace);
         if (earlier) await swayMessage(`[con_id=${earlier.node.id}] focus`);
         else await swayMessage("workspace back_and_forth");
-        previous = undefined;
+        previousWorkspace = undefined;
       } else if (windows.some(win => win.workspace.id === workspace!.id) && !windows.some(win => win.workspace.name === reserved)) {
-        previous = {id: workspace.id, name: workspace.name};
+        previousWorkspace = workspace.id;
         await swayMessage("workspace --no-auto-back-and-forth " + reserved);
       }
       return;
@@ -94,7 +94,7 @@ export function createSwayShortcuts() {
       if (!original) return;
       if (original.floating) {
         const {x, y, width, height} = original.rect;
-        await swayMessage(`${criterion} resize set ${width} px ${height} px, move position ${x} px ${y} px`);
+        await swayMessage(`${criterion} resize set ${width} px ${height} px, move absolute position ${x} px ${y} px`);
       } else await swayMessage(criterion + " floating disable");
       restore.delete(node.id);
       return;
@@ -105,7 +105,7 @@ export function createSwayShortcuts() {
     const half = Math.floor(width / 2);
     const right = action === "right";
     const targetWidth = action === "maximize" ? width : right ? width - half : half;
-    await swayMessage(`${criterion} fullscreen disable, floating enable, resize set ${targetWidth} px ${height} px, move position ${x + (right ? half : 0)} px ${y} px`);
+    await swayMessage(`${criterion} fullscreen disable, floating enable, resize set ${targetWidth} px ${height} px, move absolute position ${x + (right ? half : 0)} px ${y} px`);
   }
 
   return (action: string) => {
