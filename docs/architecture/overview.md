@@ -4,8 +4,8 @@
 
 ```mermaid
 flowchart TD
-  AI["EL AI (planned)"] --> Desktop["EL Desktop / EL-I (planned shell)"]
-  Engine["EL Engine (planned)"] --> Desktop
+  AI["EL AI (native test client)"] --> Desktop["EL Desktop / EL-I (native prototype)"]
+  Engine["EL Engine (native test client)"] --> Desktop
   Desktop --> Client["EL Protocol / client"]
   CLI["elctl (implemented)"] --> Client
   Client -->|"Unix socket, JSON v1"| Runtime["EL Runtime (TypeScript)"]
@@ -15,7 +15,7 @@ flowchart TD
   Linux --> Hardware["Hardware"]
 ```
 
-Genesis target: Debian x86-64, GRUB, Debian live-build and QEMU. Existing implementation is a native read-only CLI, validated protocol, per-user runtime and client, app manifest registry, EL-I design tokens and tests. The native GTK/Wayland desktop and internal ISO have passed BIOS/UEFI graphical boot, including browser rendering and hardware inventory. Full AI functionality, normal preview validation and binary publication remain pending. Linux handles scheduling, drivers, memory and process isolation.
+Genesis target: Debian x86-64, GRUB, Debian live-build and QEMU. Existing implementation is a native read-only CLI, validated protocol, per-user runtime and client, app manifest registry, EL-I design tokens and tests. The native GTK/Wayland desktop and internal ISO have passed BIOS/UEFI graphical boot, including browser rendering and hardware inventory. Normal live preview and installed-disk BIOS/UEFI labs passed; experimental 0.0.2 assets are available and 0.0.3 remains development source. Production AI connectivity and production archive publication remain pending. Linux handles scheduling, drivers, memory and process isolation.
 
 ## Runtime contract
 

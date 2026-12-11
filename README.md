@@ -8,7 +8,7 @@ Built with C and TypeScript, EL-OS aims to bring intelligent computing, develope
 
 [Architecture](docs/architecture/overview.md) · [EL-I](docs/design/el-i.md) · [Roadmap](ROADMAP.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
 
-> **Development status: Genesis / pre-alpha.** Internal BIOS and UEFI graphical boot, WebKit rendering, Settings inventory and virtual GPU binding verified in [CI](https://github.com/hiihiinnnn-ux/E-OS/actions/runs/48355872549). Normal Live ISO preview is being independently validated. No public ISO or production-ready desktop has been released. See [local build and VM instructions](distribution/README.md).
+> **Development status: Genesis / pre-alpha.** The downloadable experimental pre-release is [0.0.2](https://github.com/hiihiinnnn-ux/E-OS/releases/tag/E-OS); `main` is 0.0.3 development source, not a published 0.0.3 ISO. [BIOS/UEFI normal live boot](https://github.com/hiihiinnnn-ux/E-OS/actions/runs/48769670955), [native desktop tests](https://github.com/hiihiinnnn-ux/E-OS/actions/runs/48769671090) and [installed signed upgrade lab](https://github.com/hiihiinnnn-ux/E-OS/actions/runs/48769670953) passed at commit `18884f2`. Upgrade tests used disposable keys; the production APT archive is not active. Physical hardware and upstream redistribution review remain open. Do not treat public availability of older experimental assets as approval for redistribution. See [local build and VM instructions](distribution/README.md) and [release gates](distribution/RELEASE.md).
 
 ## Vision
 

@@ -1,7 +1,41 @@
 {
   "schema": 1,
-  "checkedAt": "2026-12-10T11:54:31Z",
+  "checkedAt": "2026-12-11T19:16:30Z",
   "releases": [
+    {
+      "tag_name": "E-OS",
+      "name": "E-OS Genesis v0.0.2",
+      "html_url": "https://github.com/hiihiinnnn-ux/E-OS/releases/tag/E-OS",
+      "published_at": "2026-12-10T19:34:40Z",
+      "draft": false,
+      "prerelease": true,
+      "assets": [
+        {
+          "name": "EL-OS-Genesis-amd64.iso",
+          "state": "uploaded",
+          "size": 1788149760,
+          "browser_download_url": "https://github.com/hiihiinnnn-ux/E-OS/releases/download/E-OS/EL-OS-Genesis-amd64.iso"
+        },
+        {
+          "name": "EL-OS-project-source.tar.gz",
+          "state": "uploaded",
+          "size": 243004,
+          "browser_download_url": "https://github.com/hiihiinnnn-ux/E-OS/releases/download/E-OS/EL-OS-project-source.tar.gz"
+        },
+        {
+          "name": "Genesis-review-evidence.zip",
+          "state": "uploaded",
+          "size": 4149134,
+          "browser_download_url": "https://github.com/hiihiinnnn-ux/E-OS/releases/download/E-OS/Genesis-review-evidence.zip"
+        },
+        {
+          "name": "SHA256SUMS",
+          "state": "uploaded",
+          "size": 90,
+          "browser_download_url": "https://github.com/hiihiinnnn-ux/E-OS/releases/download/E-OS/SHA256SUMS"
+        }
+      ]
+    },
     {
       "tag_name": "v0.0.1-genesis",
       "name": "EL-OS Genesis v0.0.1",
@@ -107,6 +141,20 @@
       "summary": "Release checks and administrator-reviewed Debian package updates. Signed in-place EL application updates remain pending.",
       "mergedAt": "2026-12-10T11:52:52Z",
       "url": "https://github.com/hiihiinnnn-ux/E-OS/pull/25"
+    },
+    {
+      "number": 29,
+      "title": "Signed update lab",
+      "summary": "Genesis 0.0.3 signed in-place update verified with disposable keys in Debian and installed BIOS/UEFI VMs; production archive not active.",
+      "mergedAt": "2026-12-11T11:04:49Z",
+      "url": "https://github.com/hiihiinnnn-ux/E-OS/pull/29"
+    },
+    {
+      "number": 30,
+      "title": "Native developer tools",
+      "summary": "Native terminal PTY, developer file actions and Wayland keyboard shortcuts; source merged, not yet in the downloadable ISO.",
+      "mergedAt": "2026-12-11T10:27:23Z",
+      "url": "https://github.com/hiihiinnnn-ux/E-OS/pull/30"
     }
   ]
 }
