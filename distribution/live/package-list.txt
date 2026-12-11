@@ -9,10 +9,14 @@ dbus-user-session
 dbus-x11
 sway
 swaybg
+swaylock
+grim
+slurp
 librsvg2-common
 foot
 gjs
 gir1.2-gtk-3.0
+gir1.2-vte-2.91
 gir1.2-soup-3.0
 glib-networking
 gir1.2-gtklayershell-0.1

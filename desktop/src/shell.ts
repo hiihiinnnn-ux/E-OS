@@ -12,6 +12,7 @@ import {createIntelligenceView} from "./intelligence-view.js";
 import {createTaskManager,createDeviceManager} from "./system-apps.js";
 import {createQuickSettings} from "./quick-settings.js";
 import {createUpdateManager} from "./update-manager.js";
+import {createKeyboardPage,installShortcutService} from "./keyboard.js";
 import {appMenuItem,setAppButtonIcon,setAppWindowIcon,loadAppIcon} from "./app-icons.js";
 
 declare const ARGV: string[];
@@ -196,6 +197,7 @@ function openApp(id: App) {
       const verify=guestSmoke&&["Network","Hardware"].includes(name)?(page:string)=>settingsSmokePages.add(page):undefined;
       stack.add_titled(createServicePage(name,verify),name.toLowerCase(),name);
     }
+    stack.add_titled(createKeyboardPage(),"keyboard","Keyboard Shortcuts");
     stack.add_titled(card("About EL-OS","C + TypeScript · Linux\nDevelopment preview. Settings apply only to this session."),"about","About");
     const switcher = new Gtk.StackSidebar({stack});
     const split=box(false,12);split.pack_start(switcher,false,false,0);split.pack_start(stack,true,true,0);
@@ -229,7 +231,11 @@ function launchBrowser(test=false){
 }
 let filesProcess: any=null;
 function launchFiles(){
-  if(filesProcess)return;
+  if(filesProcess){
+    const swaymsg = !preview && GLib.find_program_in_path("swaymsg");
+    if (swaymsg) Gio.Subprocess.new([swaymsg,'[title="^EL Files — EL-OS$"] focus'],Gio.SubprocessFlags.STDOUT_SILENCE);
+    return;
+  }
   const gjs=GLib.find_program_in_path("gjs");
   if(!gjs){print("EL Files unavailable");return;}
   try{
@@ -237,6 +243,10 @@ function launchFiles(){
     filesProcess=child;
     child.wait_async(null,(_child:unknown,result:unknown)=>{try{child.wait_finish(result);}catch{}filesProcess=null;});
   }catch(error){print("EL Files launch failed: "+String(error));}
+}
+function launchTerminal(){
+  const gjs=GLib.find_program_in_path("gjs");
+  if(gjs) Gio.Subprocess.new([gjs,"-m",root+"/build/desktop/terminal.js"],Gio.SubprocessFlags.NONE);
 }
 const systemWindows=new Map<string,any>();
 function launchSystemApp(kind:"tasks"|"devices"){
@@ -311,6 +321,8 @@ const browserMenu=appMenuItem(root,"browser","EL Browser");
 browserMenu.connect("activate",()=>launchBrowser());menu.append(browserMenu);
 const filesMenu=appMenuItem(root,"files","EL Files");
 filesMenu.connect("activate",launchFiles);menu.append(filesMenu);
+const terminalMenu=appMenuItem(root,"terminal","EL Terminal");
+terminalMenu.connect("activate",launchTerminal);menu.append(terminalMenu);
 for(const [name,kind] of [["Task Manager","tasks"],["Device Manager","devices"]] as const){
   const item=appMenuItem(root,kind,name);
   item.connect("activate",()=>launchSystemApp(kind));menu.append(item);
@@ -321,6 +333,13 @@ const installerMenu=appMenuItem(root,"installer","Install EL-OS…");
 installerMenu.connect("activate",showInstaller);menu.append(installerMenu);
 menu.show_all();
 launcher.set_popup(menu);
+const stopShortcuts = preview || smoke || guestSmoke ? undefined : installShortcutService([
+  ...(["ai","engine","monitor","settings"] as App[]).map(id=>({name:titles[id],launch:()=>openApp(id)})),
+  {name:"EL Browser",launch:()=>launchBrowser()},{name:"EL Files",launch:launchFiles},
+  {name:"EL Terminal",launch:launchTerminal},{name:"Task Manager",launch:()=>launchSystemApp("tasks")},
+  {name:"Device Manager",launch:()=>launchSystemApp("devices")},
+  {name:"EL Update Manager",launch:showUpdateManager},{name:"Install EL-OS",launch:showInstaller},
+], {files:launchFiles,settings:()=>openApp("settings"),terminal:launchTerminal,tasks:()=>launchSystemApp("tasks")});
 taskbar.pack_start(launcher,false,false,0);
 const separator = new Gtk.Separator({orientation:Gtk.Orientation.VERTICAL});
 taskbar.pack_start(separator,false,false,2);
@@ -472,6 +491,7 @@ if (guestSmoke) {
   });
 }
 Gtk.main();
+stopShortcuts?.();
 shuttingDown = true;
 if (wallpaperProcess) wallpaperProcess.force_exit();
 if (browserProcess) browserProcess.force_exit();

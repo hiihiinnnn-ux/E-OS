@@ -26,6 +26,7 @@ for (const dir of ["runtime/src","packages/el-protocol/src","packages/el-ui/src"
 for (const name of [
   "shell", "browser", "settings", "files", "quick-settings", "system-apps", "app-icons",
   "client-endpoints", "intelligence", "intelligence-protocol", "intelligence-view", "ollama-protocol", "update-protocol", "update-manager",
+  "developer-paths", "terminal-panel", "terminal", "sway-shortcuts", "shortcut-config", "keyboard",
 ]) {
   write("build/desktop/" + name + ".js", stripTypeScriptTypes(readFileSync(join(root, "desktop/src/" + name + ".ts"), "utf8")));
 }
