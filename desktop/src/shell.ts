@@ -70,6 +70,13 @@ window.el-layer { background-color: transparent; }
 .el-wallpaper { background-color: ${colors.canvas}; ${wallpaperReady ? 'background-image: url("'+wallpaperUri+'"); background-repeat: no-repeat; background-position: center; background-size: contain;' : ""} }
 .el-heading { font-size: 25px; font-weight: bold; }
 .el-muted { color: ${colors.muted}; }
+.el-shortcut-window label, .el-keyboard label { color: ${colors.text}; }
+.el-shortcut-window entry, .el-shortcut-window list, .el-shortcut-window viewport, .el-keyboard viewport {
+  background-color: ${colors.surface}; color: ${colors.text};
+}
+.el-shortcut-window entry:focus { border-color: #b8b8b8; box-shadow: none; }
+.el-shortcut-window row { padding: 8px 10px; }
+.el-shortcut-window row:selected, .el-shortcut-window row:hover { background-color: #434343; color: ${colors.text}; }
 button { background-image: none; background-color: ${colors.raised}; color: ${colors.text}; border: 1px solid #4c4c4c; border-radius: ${elI.radius.control}px; padding: 8px 14px; transition: background-color ${elI.motion.fastMs}ms ease-out; }
 button:hover { background-color: #454545; }
 button:focus { border-color: #dedede; }

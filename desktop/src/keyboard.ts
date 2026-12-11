@@ -36,6 +36,7 @@ function button(title: string, fn: () => void) {
 }
 function windowWith(title: string, width: number, height: number) {
   const window = new Gtk.Window({title, default_width: width, default_height: height});
+  window.get_style_context().add_class("el-shortcut-window");
   const body = column();
   body.set_border_width(16);
   window.add(body);
@@ -68,6 +69,7 @@ export function createKeyboardPage() {
   panel.pack_start(status, false, false, 0);
   for (const [keys, description] of shortcuts) panel.pack_start(label(keys + "   ·   " + description), false, false, 0);
   const scroll = new Gtk.ScrolledWindow({hexpand: true, vexpand: true});
+  scroll.get_style_context().add_class("el-keyboard");
   scroll.add(panel);
   return scroll;
 }
@@ -130,7 +132,6 @@ export function installShortcutService(apps: Application[], commands: Record<str
     scroll.add(list);
     view.body.pack_start(search, false, false, 0);
     view.body.pack_start(scroll, true, true, 0);
-    view.body.pack_start(button("Open first match", openMatch), false, false, 0);
     launcher.show_all();
     launcher.present();
     launcher.set_focus(search);

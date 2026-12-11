@@ -15,10 +15,13 @@ export function createTerminalPanel(initialDirectory: string, argv: string[] = [
   const body = new Gtk.Box({orientation: Gtk.Orientation.VERTICAL, spacing: 6});
   body.get_style_context().add_class("el-terminal");
   const css = new Gtk.CssProvider();
-  css.load_from_data(`.el-terminal, .el-terminal notebook, .el-terminal header, .el-terminal entry, .el-terminal button, .el-terminal trough {
+  css.load_from_data(`.el-terminal, .el-terminal notebook, .el-terminal header, .el-terminal entry, .el-terminal button, .el-terminal trough, .el-terminal-font-menu {
     background-color: ${elI.colors.surface}; color: ${elI.colors.text}; }
+    .el-terminal label, .el-terminal-font-menu menuitem { color: ${elI.colors.text}; }
     .el-terminal button { border: 1px solid #555; border-radius: 7px; background-image: none; padding: 5px 9px; }
-    .el-terminal button:hover, .el-terminal tab:checked { background-color: #424242; }
+    .el-terminal tab { border-color: #555; box-shadow: none; }
+    .el-terminal button:hover, .el-terminal tab:checked, .el-terminal-font-menu menuitem:hover { background-color: #424242; }
+    .el-terminal tab:checked { box-shadow: inset 0 -2px #b8b8b8; }
     .el-terminal button:focus { border-color: #eee; }`);
   Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), css, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION);
   const commands = new Gtk.Box({spacing: 4});
@@ -179,9 +182,8 @@ export function createTerminalPanel(initialDirectory: string, argv: string[] = [
     status.set_text(terminal.search_find_next() ? "Match selected" : "No matches");
   }
 
-  function action(label: string, fn: () => void, accessibleName = label) {
+  function action(label: string, fn: () => void) {
     const button = new Gtk.Button({label});
-    button.get_accessible().set_name(accessibleName);
     button.connect("clicked", () => {
       try { fn(); } catch (error) { status.set_text(String(error)); }
     });
@@ -193,9 +195,17 @@ export function createTerminalPanel(initialDirectory: string, argv: string[] = [
   action("Close tab", closeTab);
   action("Copy", () => current()?.active.terminal.copy_clipboard_format(Vte.Format.TEXT));
   action("Paste", () => current()?.active.terminal.paste_clipboard());
-  action("A−", () => font(-0.1), "Decrease font size");
-  action("A+", () => font(0.1), "Increase font size");
-  action("Reset font", () => font(0));
+  const fontMenu = new Gtk.Menu();
+  fontMenu.get_style_context().add_class("el-terminal-font-menu");
+  for (const [label, delta] of [["Increase text size", 0.1], ["Decrease text size", -0.1], ["Reset text size", 0]] as const) {
+    const item = new Gtk.MenuItem({label});
+    item.connect("activate", () => font(delta));
+    fontMenu.append(item);
+  }
+  fontMenu.show_all();
+  const textSize = new Gtk.MenuButton({label: "Text size"});
+  textSize.set_popup(fontMenu);
+  commands.add(textSize);
   search.connect("activate", find);
   notebook.connect("switch-page", (_notebook: any, page: any) => updateDirectory(tabs.find(tab => tab.widget === page)));
   const timer = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, 1, () => { updateDirectory(); return GLib.SOURCE_CONTINUE; });

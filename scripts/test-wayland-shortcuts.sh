@@ -66,6 +66,7 @@ wait_focus() {
 }
 logo() { wtype -M logo -k "$1" -m logo; }
 alt() { wtype -M alt -k "$1" -m alt; }
+enter() { wtype -P Return -s 120 -p Return -s 100; }
 assert_gone() {
   for _ in {1..45}; do
     if ! tree | jq -e --arg name "$1" '.. | objects | select(.name == $name)' >/dev/null; then return; fi
@@ -82,7 +83,7 @@ logo s
 wait_focus 'Application Search — EL-OS'
 wtype -s 150 'settings' -s 250
 grim "$root/build/search-native.png"
-wtype -k Return
+enter
 search_ok=1
 if ! wait_focus 'Settings — EL-OS'; then
   search_ok=0
@@ -123,7 +124,8 @@ done
 
 logo r
 wait_focus 'Run — EL-OS'
-wtype -s 150 "touch '$HOME/Run proof'" -k Return
+wtype -s 150 "touch '$HOME/Run proof'" -s 100
+enter
 assert_gone 'Run — EL-OS'
 [[ -f "$HOME/Run proof" ]]
 logo v
@@ -131,7 +133,8 @@ wait_focus 'Clipboard History — EL-OS'
 wtype -k Escape
 logo Return
 wait_focus 'EL Terminal — EL-OS'
-wtype -s 150 'command -v bash; git --version; printf "Native Wayland terminal\n"; pwd > "$HOME/pty-proof"' -k Return
+wtype -s 150 'command -v bash; git --version; printf "Native Wayland terminal\n"; pwd > "$HOME/pty-proof"' -s 100
+enter
 for _ in {1..40}; do
   if [[ -s "$HOME/pty-proof" ]]; then break; fi
   sleep .1
