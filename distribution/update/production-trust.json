@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "identity": "EL-OS Release Signing",
+  "fingerprint": "824546F1AD3F6D0106024303777EE48B5F711E21",
+  "sha256": "586aace8711e24c7de55fcad914fc6b4c78f88a6f9abe3151f4d52be8fdf0810",
+  "keyring": "/usr/share/keyrings/el-os-archive-keyring.gpg",
+  "expires": "2028-12-10",
+  "channel": "https://el-os-pied.vercel.app/apt/",
+  "enabled": false
+}
