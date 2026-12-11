@@ -26,6 +26,7 @@ cleanup() {
   rm -rf -- "$fixture"
 }
 trap cleanup EXIT
+trap 'printf "Wayland shortcut test failed at line %s\n" "$LINENO" >&2' ERR
 
 export WLR_BACKENDS=headless WLR_LIBINPUT_NO_DEVICES=1 WLR_RENDERER=pixman WLR_HEADLESS_OUTPUTS=1
 export GDK_BACKEND=wayland G_DEBUG=fatal-criticals EL_OS_ROOT="$root"
@@ -44,11 +45,12 @@ WAYLAND_DEBUG=1 gjs -m build/desktop/shell.js >"$fixture/desktop.log" 2>&1 &
 shell_pid=$!
 invoke() { gdbus call --session --dest space.elos.Desktop --object-path /space/elos/Desktop --method space.elos.Desktop.Shortcut "$1"; }
 for _ in {1..80}; do
-  if invoke invalid 2>&1 | grep -q UnknownAction; then break; fi
+  failure=$(invoke invalid 2>&1 || true)
+  if [[ "$failure" == *UnknownAction* ]]; then break; fi
   kill -0 "$shell_pid"
   sleep .1
 done
-invoke invalid 2>&1 | grep -q UnknownAction
+[[ "$failure" == *UnknownAction* ]] || { printf '%s\n' "$failure"; exit 1; }
 
 tree() { swaymsg -r -t get_tree; }
 focused() { tree | jq -r '.. | objects | select(.focused == true) | .name'; }
