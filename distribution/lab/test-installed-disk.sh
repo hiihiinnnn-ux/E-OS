@@ -77,7 +77,15 @@ fail(){
   exit 1
 }
 start install "${base[@]}" "${firmware[@]}" "${disk[@]}" -drive "file=$iso,media=cdrom,format=raw,readonly=on" -kernel "$work/kernel" -initrd "$work/initrd.gz" -append 'auto=true priority=critical console=tty0 console=ttyS0,115200n8 DEBIAN_FRONTEND=newt'
-wait_exit 1500 || fail install
+# The signed-upgrade lab installs the published ISO under TCG with an extra
+# archive in its initrd. Slow hosted runners can reach installer cleanup only
+# after 25 minutes. Leave the ordinary disk lab budget unchanged.
+install_limit=1500
+if [[ $# == 4 ]]; then install_limit=2100; fi
+if ! wait_exit "$install_limit"; then
+  echo "Installer did not exit successfully within ${install_limit}s (firmware=$mode)" >&2
+  fail install
+fi
 grep -aFq EL_LAB_INSTALL_LATE_PASS "$out/install.serial.log" || fail install
 for phase in first second; do
   # No ISO, installer kernel, initrd or other disk is attached here.
