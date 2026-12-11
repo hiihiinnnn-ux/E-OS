@@ -32,22 +32,25 @@ function send(session:any,message:any,cancel:any):Promise<any>{
 function read(stream:any,cancel:any):Promise<Uint8Array>{
   return new Promise((resolve,reject)=>stream.read_bytes_async(4096,GLib.PRIORITY_DEFAULT,cancel,(_s:unknown,r:any)=>{try{resolve(stream.read_bytes_finish(r).get_data()??new Uint8Array());}catch(e){reject(e);}}));
 }
-async function fetchReleases(cancel:any){
+export async function fetchReleases(cancel:any){
   const session=new Soup.Session({timeout:10,idle_timeout:10});
   const message=Soup.Message.new("GET",RELEASES_API);
   message.add_flags(Soup.MessageFlags.NO_REDIRECT|Soup.MessageFlags.DO_NOT_USE_AUTH_CACHE);
   message.get_request_headers().replace("Accept","application/vnd.github+json");
   message.get_request_headers().replace("User-Agent","EL-OS-Update-Manager");
-  let stream:any=null;
-  const deadline=GLib.timeout_add(GLib.PRIORITY_DEFAULT,15000,()=>{cancel.cancel();return GLib.SOURCE_REMOVE;});
+  let stream:any=null,timedOut=false;
+  const deadline=GLib.timeout_add(GLib.PRIORITY_DEFAULT,15000,()=>{timedOut=true;cancel.cancel();return GLib.SOURCE_REMOVE;});
   try{
     stream=await send(session,message,cancel);
-    if(message.get_status()!==200)throw Error("Release service unavailable");
+    const http=message.get_status();
+    if(http===403||http===429)throw Error("Release service rate limited");
+    if(http!==200)throw Error("Release service unavailable");
     const buffer=new Uint8Array(262144);
     let offset=0;
     for(;;){const chunk=await read(stream,cancel);if(!chunk.length)break;if(offset+chunk.length>buffer.length)throw Error("Response too large");buffer.set(chunk,offset);offset+=chunk.length;}
     return new TextDecoder("utf-8",{fatal:true}).decode(buffer.subarray(0,offset));
-  }finally{
+  }catch(e){if(timedOut)throw Error("Release check timed out");throw e;}
+  finally{
     if(GLib.MainContext.default().find_source_by_id(deadline))GLib.source_remove(deadline);
     if(stream)try{stream.close(null);}catch{}
     session.abort();
@@ -80,26 +83,29 @@ export function createUpdateManager(root:string,options:{fetch?:Fetch;plan?:Plan
   const scroll=new Gtk.ScrolledWindow({vexpand:true,hexpand:true,min_content_height:130});scroll.add(notes);
   const check=new Gtk.Button({label:"Check for EL-OS releases"});
   const stop=new Gtk.Button({label:"Cancel check",sensitive:false});
+  const auto=new Gtk.CheckButton({label:"Check automatically every 30 minutes while this window is open"});
+  const lastChecked=label("Last successful check: not yet checked.");
   const copy=new Gtk.Button({label:"Copy release page link",sensitive:false});
   const sum=new Gtk.Button({label:"Copy SHA-256 manifest link",sensitive:false});
   const inspect=new Gtk.Button({label:"Inspect Debian package updates"});
   const refresh=new Gtk.Button({label:"Refresh Debian indexes (administrator)",sensitive:installed});
   const upgrade=new Gtk.Button({label:"Review and apply Debian updates (administrator)",sensitive:false});
-  let selected:ReturnType<typeof parseReleaseList>[number]|null=null,alive=true,busy=false,aptBusy=false,eligible=false,cancel:any=null;
+  let selected:ReturnType<typeof parseReleaseList>[number]|null=null,alive=true,busy=false,aptBusy=false,eligible=false,cancel:any=null,autoTimer=0,userCancelled=false;
   async function checkReleases(){
     if(busy||!alive)return;
     busy=true;selected=null;copy.set_sensitive(false);sum.set_sensitive(false);check.set_sensitive(false);stop.set_sensitive(true);notes.get_buffer().set_text("",-1);
-    cancel=new Gio.Cancellable();status.set_text("Checking published GitHub releases…");
+    userCancelled=false;cancel=new Gio.Cancellable();status.set_text("Checking published GitHub releases…");
     try{
       const releases=parseReleaseList(await (options.fetch??fetchReleases)(cancel));
       if(!alive||cancel.is_cancelled())return;
+      lastChecked.set_text("Last successful check: "+GLib.DateTime.new_now_local().format("%Y-%m-%d %H:%M:%S %Z"));
       selected=releases[0]??null;
       if(!selected){status.set_text("No matching published ISO release found.");return;}
       const relation=current?compare(selected.version,current):null;
       status.set_text((relation===null?"Latest published release: ":relation>0?"Newer release available: ":relation===0?"Current release: ":"Development build is newer than published release: ")+"v"+selected.version+(selected.prerelease?" · pre-release":"")+" · "+GLib.format_size(selected.size));
       notes.get_buffer().set_text(selected.notes,-1);copy.set_sensitive(true);sum.set_sensitive(true);
-    }catch{if(alive)status.set_text(cancel.is_cancelled()?"Check cancelled.":"Release check failed. No update status inferred.");}
-    finally{if(alive){if(cancel.is_cancelled())status.set_text("Check cancelled.");check.set_sensitive(true);stop.set_sensitive(false);}busy=false;cancel=null;}
+    }catch(e){if(alive)status.set_text(userCancelled?"Check cancelled.":String(e).includes("timed out")?"Release check timed out. No update status inferred.":String(e).includes("rate limited")?"GitHub rate limited this check. Try again later.":"Release check failed. No update status inferred.");}
+    finally{if(alive){if(userCancelled)status.set_text("Check cancelled.");check.set_sensitive(true);stop.set_sensitive(false);}busy=false;cancel=null;}
   }
   async function inspectPackages(){
     if(aptBusy||!alive)return;aptBusy=true;eligible=false;inspect.set_sensitive(false);upgrade.set_sensitive(false);aptStatus.set_text("Reading local APT cache (simulation only)…");
@@ -114,18 +120,24 @@ export function createUpdateManager(root:string,options:{fetch?:Fetch;plan?:Plan
   function confirm(action:"refresh"|"upgrade"){
     if(!installed||(action==="upgrade"&&!eligible))return;
     const parent=body.get_toplevel();
-    const dialog=new Gtk.MessageDialog({transient_for:parent,modal:true,message_type:Gtk.MessageType.WARNING,buttons:Gtk.ButtonsType.OK_CANCEL,text:action==="refresh"?"Refresh signed Debian package indexes?":"Open administrator terminal to review Debian upgrades?",secondary_text:"This changes the installed Debian system, not EL-OS application files. Back up important files. APT will authenticate packages and ask for confirmation before upgrading. No automatic restart."});
+    const dialog=new Gtk.MessageDialog({transient_for:parent,modal:true,message_type:Gtk.MessageType.WARNING,buttons:Gtk.ButtonsType.OK_CANCEL,text:action==="refresh"?"Refresh signed Debian package indexes?":"Open administrator terminal to review Debian upgrades?",secondary_text:"This changes installed packages, including EL desktop packages if an administrator enrolled the signed channel. Back up important files. APT authenticates archives; review the plan. Log out and back in after an EL desktop upgrade. No automatic restart."});
     dialog.connect("response",(_d:unknown,response:number)=>{
       dialog.destroy();if(response!==Gtk.ResponseType.OK||!alive)return;
       try{(options.launch??launchApt)(action);eligible=false;upgrade.set_sensitive(false);aptStatus.set_text("Administrator terminal opened. Review its output; recheck packages after completion.");}
       catch{aptStatus.set_text("Could not open administrator terminal.");}
     });dialog.show_all();
   }
-  check.connect("clicked",()=>{void checkReleases();});stop.connect("clicked",()=>cancel?.cancel());
+  check.connect("clicked",()=>{void checkReleases();});stop.connect("clicked",()=>{userCancelled=true;cancel?.cancel();});
+  function stopAutomatic(){if(autoTimer){GLib.source_remove(autoTimer);autoTimer=0;}}
+  auto.connect("toggled",()=>{
+    stopAutomatic();if(!auto.get_active()||!alive)return;
+    void checkReleases();
+    autoTimer=GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT,1800,()=>{void checkReleases();return GLib.SOURCE_CONTINUE;});
+  });
   function clipboard(value:string){Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD).set_text(value,-1);}
   copy.connect("clicked",()=>{if(selected)clipboard(selected.link);});sum.connect("clicked",()=>{if(selected)clipboard(selected.checksum);});
   inspect.connect("clicked",()=>{void inspectPackages();});refresh.connect("clicked",()=>confirm("refresh"));upgrade.connect("clicked",()=>confirm("upgrade"));
-  for(const w of [versionLabel,label("EL-OS releases · manual check"),status,check,stop,scroll,copy,sum,label("ISO releases require separate installation. Signed in-place EL application packages are not available yet."),label("Debian system packages"),aptStatus,inspect,refresh,upgrade])body.pack_start(w,w===scroll,w===scroll,0);
-  body.connect("destroy",()=>{alive=false;cancel?.cancel();});
-  return {body,checkReleases,inspectPackages,status,aptStatus,check,stop,copy,sum,inspect,refresh,upgrade};
+  for(const w of [versionLabel,label("EL-OS releases · online"),status,lastChecked,check,stop,auto,scroll,copy,sum,label("ISO releases are separate from signed EL desktop packages. Package-channel enrollment is a one-time administrator operation. Do not install arbitrary release assets."),label("Debian & enrolled EL desktop packages"),aptStatus,inspect,refresh,upgrade])body.pack_start(w,w===scroll,w===scroll,0);
+  body.connect("destroy",()=>{alive=false;stopAutomatic();cancel?.cancel();});
+  return {body,checkReleases,inspectPackages,status,aptStatus,check,stop,auto,lastChecked,copy,sum,inspect,refresh,upgrade};
 }

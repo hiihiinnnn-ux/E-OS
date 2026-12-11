@@ -6,7 +6,7 @@ build/el: core/src/el.c core/src/system.c core/src/process.c core/include/el_sys
 	mkdir -p build
 	$(CC) $(CFLAGS) -Icore/include core/src/el.c core/src/system.c core/src/process.c -o $@
 test: all
-	./build/el --version | grep -Fx 'EL-OS 0.0.2 (Genesis)'
+	./build/el --version | grep -Fx 'EL-OS 0.0.3 (Genesis)'
 	./build/el --system | grep -q '^Kernel: Linux '
 	./build/el --snapshot-json | grep -q '^{"version":1,'
 	./build/el --processes-json | grep -q '^{"version":1,'

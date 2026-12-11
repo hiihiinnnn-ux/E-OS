@@ -1,0 +1,70 @@
+name: EL update channel CI
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'distribution/update/**'
+      - 'desktop/src/update-*.ts'
+      - 'tests/update-*.test.*'
+      - 'package.json'
+      - 'core/src/el.c'
+      - '.github/workflows/update-channel-ci.yml'
+  pull_request:
+    paths:
+      - 'distribution/update/**'
+      - 'desktop/src/update-*.ts'
+      - 'tests/update-*.test.*'
+      - 'package.json'
+      - 'core/src/el.c'
+      - '.github/workflows/update-channel-ci.yml'
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: current
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: e73497d70379b43cf73151fbb5804f41a913db2f
+          path: previous
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install packaging and native online test tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends dpkg-dev apt-utils gnupg gjs gir1.2-gtk-3.0 gir1.2-soup-3.0 glib-networking
+      - name: Build old and new exact project packages
+        run: |
+          bash current/distribution/update/build-deb.sh previous "$PWD/packages"
+          bash current/distribution/update/build-deb.sh current "$PWD/packages"
+      - name: Actual native GitHub HTTPS check
+        working-directory: current
+        run: |
+          node scripts/build-desktop.mjs
+          timeout 30s gjs -m tests/update-online.test.js
+      - name: Sign disposable test-only archive
+        run: |
+          set -euo pipefail
+          export GNUPGHOME=$(mktemp -d)
+          chmod 700 "$GNUPGHOME"
+          trap 'gpgconf --kill all; rm -rf "$GNUPGHOME"' EXIT
+          gpg --batch --pinentry-mode loopback --passphrase '' --quick-gen-key 'EL OS disposable CI key' rsa2048 sign 1d
+          key=$(gpg --batch --with-colons --list-keys | awk -F: '$1=="fpr"{print $10;exit}')
+          bash current/distribution/update/sign-repository.sh packages "$PWD/test-repository" "$key"
+      - name: Verify signed APT download and payload migration in disposable Debian
+        run: |
+          docker run --rm --network none -v "$PWD/test-repository:/repo:ro" -v "$PWD/packages:/packages:ro" -v "$PWD/current/distribution/update:/test:ro" debian:trixie bash /test/test-upgrade.sh
+      - name: Store unsigned candidates only
+        uses: actions/upload-artifact@v4
+        with:
+          name: el-desktop-update-candidate
+          path: packages/
+          retention-days: 14
+          if-no-files-found: error

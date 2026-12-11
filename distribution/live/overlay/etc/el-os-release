@@ -1,5 +1,5 @@
 NAME=EL-OS
-VERSION=0.0.2
+VERSION=0.0.3
 CODENAME=Genesis
 BASE=Debian-13
 STATUS=experimental
