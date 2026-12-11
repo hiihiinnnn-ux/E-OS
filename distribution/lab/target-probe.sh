@@ -49,5 +49,8 @@ else
   runuser -u el-lab -- sh -c 'umask 077; printf "%s\n" "$1" > "$HOME/.el-lab-persistence"' sh "$boot_id"
   echo EL_LAB_FIRST_BOOT_PASS
 fi
+if [ -x /usr/local/lib/el-lab/installed-upgrade ]; then
+  /usr/local/lib/el-lab/installed-upgrade "$boot_id" "$uid"
+fi
 sync
 echo EL_LAB_INSTALLED_DESKTOP_PASS
