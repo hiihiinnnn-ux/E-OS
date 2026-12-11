@@ -30,3 +30,7 @@ The package owns /opt/el-os, four fixed legacy /usr/local/bin entrypoints and /e
 Build with bash distribution/update/build-deb.sh <source-checkout> <output-directory>. Sign only a reviewed candidate with bash distribution/update/sign-repository.sh <package-directory> <fresh-repository-directory> <full-fingerprint>. Refresh signed metadata before the seven-day validity period expires. Keep prior versioned packages and matching sources.
 
 The dependency-complete CI test migrates legacy unowned files to a fully configured 0.0.2 package, installs 0.0.3 via authenticated APT, checks dpkg consistency, user-owned data, native runtime and GTK. This is a disposable Debian container, not an installed-disk VM or production deployment. CI's disposable key is never a production trust root.
+
+## Production staging
+
+The offline operator runs `bash distribution/update/stage-publication.sh <signed-directory> <clean-checkout> <independently-recorded-production-fingerprint>`. This checks signatures, fingerprint, expiry, package/index and source checksums, allowed paths and retention of prior immutable assets. It stages public artifacts in `website/apt/` for an ordinary reviewed PR and atomic Vercel deployment. No private signing key belongs in Git. Key rotation is a separate review. Confirm deployed HTTPS bytes and APT signature verification before enrolling clients. The installed-update lab downloads the pinned public 0.0.2 ISO and tests install, signed upgrade, reboot and user data for BIOS and UEFI. No lab keys are accepted in production.

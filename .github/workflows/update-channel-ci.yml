@@ -60,6 +60,18 @@ jobs:
           gpg --batch --pinentry-mode loopback --passphrase '' --quick-gen-key 'EL OS disposable CI key' rsa2048 sign 1d
           key=$(gpg --batch --with-colons --list-keys | awk -F: '$1=="fpr"{print $10;exit}')
           bash current/distribution/update/sign-repository.sh packages "$PWD/test-repository" "$key"
+      - name: Validate publication staging with disposable archive (no push)
+        run: |
+          set -euo pipefail
+          git clone --local current staging-fixture
+          key=$(gpg --batch --with-colons --show-keys test-repository/el-os-archive-keyring.gpg | awk -F: '$1=="fpr"{print $10;exit}')
+          bash current/distribution/update/stage-publication.sh test-repository staging-fixture "$key"
+          cp -a test-repository tampered-repository
+          printf 'tampered' >> tampered-repository/dists/genesis/main/binary-amd64/Packages
+          if python3 current/distribution/update/verify-publication.py tampered-repository staging-fixture/website/apt; then
+            echo "Tampered publication index accepted"; exit 1
+          fi
+          echo EL_PUBLICATION_STAGING_TEST_PASS
       - name: Prepare dependency-complete Debian test image
         run: |
           mkdir -p upgrade-context
