@@ -76,7 +76,6 @@ export function createTerminalPanel(initialDirectory: string, argv: string[] = [
     terminal.connect("child-exited", (_term: any, code: number) => {
       pane.running = false;
       if (!disposed) {
-        terminal.set_input_enabled(false);
         status.set_text("Session ended (wait status " + code + "). Open a new tab to continue.");
       }
     });
@@ -148,6 +147,7 @@ export function createTerminalPanel(initialDirectory: string, argv: string[] = [
     const tab = current();
     if (!tab) return;
     const close = () => {
+      body.get_toplevel().set_focus(null);
       tabs.splice(tabs.indexOf(tab), 1);
       tab.widget.destroy();
       if (!tabs.length && !destroyed) addTab(initialDirectory);

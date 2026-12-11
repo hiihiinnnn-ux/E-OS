@@ -36,7 +36,7 @@ window.connect("delete-event", () => {
   dialog.add_button("Close window", Gtk.ResponseType.ACCEPT);
   dialog.connect("response", (_dialog: any, response: number) => {
     dialog.destroy();
-    if (response === Gtk.ResponseType.ACCEPT) window.destroy();
+    if (response === Gtk.ResponseType.ACCEPT) { window.set_focus(null); window.destroy(); }
   });
   dialog.show_all();
   return true;

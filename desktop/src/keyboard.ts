@@ -247,7 +247,7 @@ export function installShortcutService(apps: Application[], commands: Record<str
     }
     history = []; clipboardEnabled = false; captureVersion++;
     clipboardWindow?.destroy();
-    locker = Gio.Subprocess.new([executable("swaylock"), "--color", "161616"], Gio.SubprocessFlags.NONE);
+    locker = Gio.Subprocess.new([executable("/usr/bin/swaylock"), "--color", "161616"], Gio.SubprocessFlags.NONE);
     locker.wait_async(null, (_child: any, result: any) => {
       const process = locker;
       locker = null;

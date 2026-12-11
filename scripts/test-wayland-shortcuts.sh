@@ -66,7 +66,9 @@ wait_focus() {
 }
 logo() { wtype -M logo -k "$1" -m logo; }
 alt() { wtype -M alt -k "$1" -m alt; }
-enter() { wtype -P Return -s 120 -p Return -s 100; }
+# Keep wtype for compositor chords. Its packaged keymap does not reliably
+# deliver Return to GTK3 clients, so use wlrctl's separate virtual keymap.
+enter() { wlrctl keyboard type $'\n'; }
 assert_gone() {
   for _ in {1..45}; do
     if ! tree | jq -e --arg name "$1" '.. | objects | select(.name == $name)' >/dev/null; then return; fi

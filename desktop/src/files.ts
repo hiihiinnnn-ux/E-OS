@@ -401,7 +401,7 @@ body.pack_start(header,false,false,0);body.pack_start(tools,false,false,0);body.
 win.add(body);
 win.connect("delete-event",()=>{
   if(!terminal?.hasRunningSessions)return false;
-  confirm("Close EL Files and end its terminal sessions?","Close EL Files",()=>win.destroy());
+  confirm("Close EL Files and end its terminal sessions?","Close EL Files",()=>{win.set_focus(null);win.destroy();});
   return true;
 });
 win.connect("destroy",()=>{closed=true;cancel?.cancel();Gtk.main_quit();});win.show_all();
@@ -442,7 +442,7 @@ if(smoke){
       const proof=GLib.build_filenamev([runtime,"files-cwd"]);
       if(!GLib.file_test(proof,GLib.FileTest.EXISTS))return GLib.SOURCE_CONTINUE;
       if(new TextDecoder().decode(GLib.file_get_contents(proof)[1]).trim()!==folder.get_path())throw Error("EL Files launched in the wrong directory");
-      passed=true;print("EL_FILES_SMOKE_PASS");Gtk.main_quit();return GLib.SOURCE_REMOVE;
+      passed=true;print("EL_FILES_SMOKE_PASS");win.set_focus(null);win.destroy();return GLib.SOURCE_REMOVE;
     }catch(error){print(String(error));Gtk.main_quit();return GLib.SOURCE_REMOVE;}
   });
 }
