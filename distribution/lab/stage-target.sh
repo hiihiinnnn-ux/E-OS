@@ -27,4 +27,11 @@ cat >/target/etc/systemd/system/getty@tty1.service.d/el-lab.conf <<'EOF'
 ExecStart=
 ExecStart=-/sbin/agetty --autologin el-lab --noclear %I $TERM
 EOF
+if [ -d /el-lab/update-repo ]; then
+  grep -Fx VERSION=0.0.2 /target/etc/el-os-release
+  cp -R /el-lab/update-repo /target/usr/local/lib/el-lab/update-repo
+  chmod -R a+rX /target/usr/local/lib/el-lab/update-repo
+  cp /el-lab/installed-upgrade.sh /target/usr/local/lib/el-lab/installed-upgrade
+  chmod 0755 /target/usr/local/lib/el-lab/installed-upgrade
+fi
 echo EL_LAB_INSTALL_LATE_PASS >/dev/ttyS0

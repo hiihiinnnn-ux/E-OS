@@ -1,0 +1,73 @@
+name: EL installed update lab
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'distribution/update/**'
+      - 'distribution/lab/**'
+      - '.github/workflows/installed-update-ci.yml'
+  push:
+    paths:
+      - 'distribution/update/**'
+      - 'distribution/lab/**'
+      - '.github/workflows/installed-update-ci.yml'
+permissions:
+  contents: read
+concurrency:
+  group: installed-update-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  installed-upgrade:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 65
+    strategy:
+      fail-fast: false
+      matrix:
+        firmware: [bios, uefi]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: current
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: e73497d70379b43cf73151fbb5804f41a913db2f
+          path: previous
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install disposable VM and package tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends qemu-system-x86 qemu-utils ovmf xorriso cpio openssl apt-utils gnupg dpkg-dev
+      - name: Download exact previously published 0.0.2 ISO
+        run: |
+          curl --fail --location --proto '=https' --proto-redir '=https' --retry 2 \
+            --max-time 600 --output previous.iso \
+            https://github.com/hiihiinnnn-ux/E-OS/releases/download/E-OS/EL-OS-Genesis-amd64.iso
+          echo 'a019b836865b1cc1ba3595cf9644c7414a648332061bc6ef4b24db6d4dc94c88  previous.iso' | sha256sum -c -
+      - name: Build exact old and new project packages
+        run: |
+          bash current/distribution/update/build-deb.sh previous "$PWD/packages"
+          bash current/distribution/update/build-deb.sh current "$PWD/packages"
+      - name: Generate signed local archive with disposable lab key
+        run: |
+          set -euo pipefail
+          export GNUPGHOME=$(mktemp -d)
+          chmod 700 "$GNUPGHOME"
+          trap 'gpgconf --kill all; rm -rf "$GNUPGHOME"' EXIT
+          gpg --batch --pinentry-mode loopback --passphrase '' --quick-gen-key 'EL OS installed lab only' rsa2048 sign 1d
+          key=$(gpg --batch --with-colons --list-keys | awk -F: '$1=="fpr"{print $10;exit}')
+          bash current/distribution/update/sign-repository.sh packages "$PWD/lab-repository" "$key"
+      - name: Install, signed upgrade, reboot, verify native desktop and user data
+        run: |
+          bash current/distribution/lab/test-installed-disk.sh "$PWD/previous.iso" "$PWD/upgrade-evidence" "${{ matrix.firmware }}" "$PWD/lab-repository"
+      - name: Store real installed-upgrade diagnostic evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: installed-upgrade-${{ matrix.firmware }}
+          path: upgrade-evidence/
+          if-no-files-found: warn
+          retention-days: 14

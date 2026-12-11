@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # No host disks, root, device passthrough, networking, or reused disk images.
 set -euo pipefail
-[[ $# == 3 ]] || { echo "Usage: $0 installer.iso evidence-directory bios|uefi"; exit 2; }
+[[ $# == 3 || $# == 4 ]] || { echo "Usage: $0 installer.iso evidence-directory bios|uefi [signed-test-repository]"; exit 2; }
 [[ $(id -u) != 0 ]] || { echo "Run as a regular user"; exit 1; }
 iso=$(realpath -- "$1")
 [[ -f "$iso" && ! -b "$iso" && "$iso" != *','* && "$iso" != *$'\n'* ]] || exit 2
@@ -26,6 +26,14 @@ test -w "$work/initrd.gz"
 mkdir -p "$work/overlay/el-lab"
 cp "$here/preseed.cfg" "$work/overlay/preseed.cfg"
 cp "$here/stage-target.sh" "$here/target-probe.sh" "$work/overlay/el-lab/"
+if [[ $# == 4 ]]; then
+  repo=$(realpath -- "$4")
+  [[ -d "$repo" && -s "$repo/dists/genesis/InRelease" && -s "$repo/el-os-archive-keyring.gpg" ]]
+  [[ -z $(find "$repo" -type l -print -quit) && -z $(find "$repo" ! -type f ! -type d -print -quit) ]]
+  [[ $(du -sb "$repo" | cut -f1) -lt 16777216 ]]
+  cp -a "$repo" "$work/overlay/el-lab/update-repo"
+  cp "$here/../update/installed-upgrade.sh" "$work/overlay/el-lab/"
+fi
 chmod 0755 "$work/overlay/el-lab/"*.sh
 hash=$(openssl rand -hex 32 | openssl passwd -6 -stdin)
 printf 'd-i passwd/user-password-crypted password %s\n' "$hash" >> "$work/overlay/preseed.cfg"
@@ -69,7 +77,15 @@ fail(){
   exit 1
 }
 start install "${base[@]}" "${firmware[@]}" "${disk[@]}" -drive "file=$iso,media=cdrom,format=raw,readonly=on" -kernel "$work/kernel" -initrd "$work/initrd.gz" -append 'auto=true priority=critical console=tty0 console=ttyS0,115200n8 DEBIAN_FRONTEND=newt'
-wait_exit 1500 || fail install
+# The signed-upgrade lab installs the published ISO under TCG with an extra
+# archive in its initrd. Slow hosted runners can reach installer cleanup only
+# after 25 minutes. Leave the ordinary disk lab budget unchanged.
+install_limit=1500
+if [[ $# == 4 ]]; then install_limit=2100; fi
+if ! wait_exit "$install_limit"; then
+  echo "Installer did not exit successfully within ${install_limit}s (firmware=$mode)" >&2
+  fail install
+fi
 grep -aFq EL_LAB_INSTALL_LATE_PASS "$out/install.serial.log" || fail install
 for phase in first second; do
   # No ISO, installer kernel, initrd or other disk is attached here.
@@ -90,9 +106,17 @@ for phase in first second; do
     previous=$(tr -d '\r' < "$out/second.serial.log" | sed -n 's/^EL_LAB_PREVIOUS_BOOT_ID=//p' | head -1)
     [[ -n "$first" && "$first" == "$previous" ]] || fail "$phase"
   fi
+  if [[ $# == 4 ]]; then
+    if [[ "$phase" == first ]]; then
+      grep -aFxq EL_LAB_APT_UPGRADE_APPLIED <(tr -d '\r' < "$out/$phase.serial.log") || fail "$phase"
+    else
+      grep -aFxq EL_LAB_APT_UPGRADE_REBOOT_PASS <(tr -d '\r' < "$out/$phase.serial.log") || fail "$phase"
+    fi
+  fi
   capture "$phase" || fail "$phase"
   python3 "$here/../live/verify-framebuffer.py" "$out/$phase.ppm" || fail "$phase"
   python3 "$here/powerdown.py" "$work/qmp.sock" || fail "$phase"
   wait_exit 90 || fail "$phase"
 done
 echo "EL_LAB_INSTALLED_DISK_PASS $mode" | tee "$out/result.txt"
+if [[ $# == 4 ]]; then echo "EL_LAB_INSTALLED_UPGRADE_PASS $mode" | tee -a "$out/result.txt"; fi
