@@ -18,6 +18,12 @@ make test test-runtime
 node --test tests/payload.test.mjs
 node scripts/build-payload.mjs "$work/pkg/opt/el-os"
 install -m 0644 distribution/live/overlay/etc/el-os-release "$work/pkg/etc/el-os-release"
+# Older source revisions have no production trust anchor. New revisions package
+# the exact owner-supplied public key; never activate an unverified archive.
+if [[ -f distribution/update/production-trust.json ]]; then
+  bash distribution/update/check-production-key.sh
+  install -D -m 0644 distribution/live/overlay/usr/share/keyrings/el-os-archive-keyring.gpg "$work/pkg/usr/share/keyrings/el-os-archive-keyring.gpg"
+fi
 for name in el-session el-desktop elctl el-update-apt; do
   install -m 0755 "distribution/live/overlay/usr/local/bin/$name" "$work/pkg/usr/local/bin/$name"
 done

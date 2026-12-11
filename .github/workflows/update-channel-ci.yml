@@ -40,10 +40,13 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends dpkg-dev apt-utils gnupg gjs gir1.2-gtk-3.0 gir1.2-soup-3.0 glib-networking
+      - name: Verify production public key (no private material)
+        run: bash current/distribution/update/check-production-key.sh
       - name: Build old and new exact project packages
         run: |
           bash current/distribution/update/build-deb.sh previous "$PWD/packages"
           bash current/distribution/update/build-deb.sh current "$PWD/packages"
+          dpkg-deb --fsys-tarfile packages/el-os-desktop_0.0.3_amd64.deb | tar -xOf - ./usr/share/keyrings/el-os-archive-keyring.gpg | sha256sum | grep -F 586aace8711e24c7de55fcad914fc6b4c78f88a6f9abe3151f4d52be8fdf0810
       - name: Actual native GitHub HTTPS check
         working-directory: current
         env:
