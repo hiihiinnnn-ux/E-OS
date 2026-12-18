@@ -89,13 +89,13 @@ async function main(){
   widgetWindow=new Gtk.Window({title:"EL display settings test",default_width:580,default_height:400});
   widgetWindow.add(displayView);widgetWindow.show_all();
   const widgets=descendants(displayView);
-  const byName=name=>widgets.find(w=>w.get_accessible().accessible_name===name);
+  const byName=(name,type)=>widgets.find(w=>w instanceof type&&w.get_accessible().accessible_name===name);
   const byLabel=name=>widgets.find(w=>w instanceof Gtk.Button&&w.get_label()===name);
   const before=manager.state.outputs.find(o=>o.name==="HEADLESS-2");
   assert(before?.active,"Second output unavailable");
-  byName("Display").set_active_id(before.name);
-  byName("Scale").set_value(1.5);
-  byName("Horizontal position").set_value(before.rect.x+100);
+  byName("Display",Gtk.ComboBoxText).set_active_id(before.name);
+  byName("Scale",Gtk.SpinButton).set_value(1.5);
+  byName("Horizontal position",Gtk.SpinButton).set_value(before.rect.x+100);
   byLabel("Apply display changes").clicked();
   await wait(s=>s.outputs.some(o=>o.name===before.name&&Math.abs(o.scale-1.5)<0.01&&o.rect.x===before.rect.x+100),"Display scale or arrangement failed");
   for(let i=0;i<35;i++){

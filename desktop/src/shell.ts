@@ -378,7 +378,10 @@ launcher.connect("clicked",()=>shortcuts.showLauncher(false));
 taskbar.pack_start(launcher,false,false,0);
 const separator = new Gtk.Separator({orientation:Gtk.Orientation.VERTICAL});
 taskbar.pack_start(separator,false,false,2);
-const dock=manager?createWindowTaskbar({manager,apps,pins:()=>preferences.pins,togglePin,root,error:desktopError}):null;
+const transientTitles=new Set(["EL Workspace Overview — EL-OS","Application Search — EL-OS","Application Launcher — EL-OS",
+  "Run — EL-OS","Clipboard History — EL-OS","EL Desktop — Shortcut"]);
+const dock=manager?createWindowTaskbar({manager,apps,pins:()=>preferences.pins,togglePin,root,error:desktopError,
+  includeWindow:window=>window.pid!==ownPid||!transientTitles.has(window.title)}):null;
 if(dock){
   const workspaces=button("Workspaces",showOverview);
   taskbar.pack_start(workspaces,false,false,0);

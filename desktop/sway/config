@@ -9,7 +9,7 @@ client.unfocused #333333 #242424 #b8b8b8 #333333 #333333
 # EL Desktop owns the swaybg process; avoid competing background surfaces.
 # Floating EL app windows preserve familiar desktop window behavior.
 default_floating_border normal 2
-for_window [title="^(EL AI|EL Engine|System Monitor|Settings|EL Files|EL Terminal|Task Manager|Application Launcher|Application Search|Run|Clipboard History) — EL-OS$"] floating enable
+for_window [title="^(EL AI|EL Engine|System Monitor|Settings|EL Files|EL Terminal|Task Manager|Application Launcher|Application Search|Run|Clipboard History|EL Workspace Overview) — EL-OS$"] floating enable
 exec lxpolkit
 set $el-shortcut gdbus call --session --dest space.elos.Desktop --object-path /space/elos/Desktop --method space.elos.Desktop.Shortcut
 bindsym --release Super_L exec $el-shortcut launcher

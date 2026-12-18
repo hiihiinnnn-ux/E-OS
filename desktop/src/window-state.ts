@@ -95,7 +95,7 @@ export function parseOutputs(value: unknown): DisplayOutput[] {
 }
 export function workspaceArgument(name: string): string {
   // Sway's command grammar interprets separators even when supplied as argv.
-  if (!/^[\p{L}\p{N} _.-]{1,64}$/u.test(name)||name.startsWith("__")||!name.trim()) throw Error("Unsupported workspace name");
+  if (!/^[\p{L}\p{N} _.:-]{1,64}$/u.test(name)||name.startsWith("__")||!name.trim()) throw Error("Unsupported workspace name");
   return '"' + name + '"';
 }
 export function windowCriterion(id: number): string {
@@ -121,4 +121,9 @@ export function validateArrangement(target:DisplayOutput,outputs:DisplayOutput[]
     if(x<other.x+other.width&&x+width>other.x&&y<other.y+other.height&&y+height>other.y)
       throw Error("Displays cannot overlap. Choose a different position.");
   }
+}
+export function fitRect(rect:Rect,area:Rect):Rect{
+  const width=Math.min(rect.width,area.width),height=Math.min(rect.height,area.height);
+  return {width,height,x:Math.max(area.x,Math.min(rect.x,area.x+area.width-width)),
+    y:Math.max(area.y,Math.min(rect.y,area.y+area.height-height))};
 }

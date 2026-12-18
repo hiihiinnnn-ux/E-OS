@@ -2,7 +2,7 @@
 import Gio from "gi://Gio";
 import GLib from "gi://GLib";
 import {executable} from "./developer-paths.js";
-import {parseTree,parseOutputs,windowCriterion,workspaceArgument,snapRect} from "./window-state.js";
+import {parseTree,parseOutputs,windowCriterion,workspaceArgument,snapRect,fitRect} from "./window-state.js";
 import type {DesktopState,DesktopWindow,Rect,DisplayOutput,DisplayMode} from "./window-state.js";
 
 export function subprocessText(argv: string[]): Promise<string> {
@@ -74,6 +74,10 @@ export function createWindowManager(){
       if(original){try{target=workspaceArgument(original.name);}catch{/* current workspace fallback */}}
       await swayCommand(selector+" move container to workspace "+target);
       if(savedState&&!savedState.floating)await swayCommand(selector+" floating disable");
+      else if(savedState&&original&&original.rect.width>0&&original.rect.height>0){
+        const {x,y,width,height}=fitRect(savedState.rect,original.rect);
+        await swayCommand(selector+" resize set "+width+" px "+height+" px, move absolute position "+x+" px "+y+" px");
+      }
     }
     await swayCommand(selector+" focus");
   }
@@ -96,7 +100,9 @@ export function createWindowManager(){
         const original=saved.get(id);
         if(!original)return;
         if(original.floating){
-          const {x,y,width,height}=original.rect;
+          const workspace=snapshot.workspaces.find(ws=>ws.id===window.workspaceId);
+          const {x,y,width,height}=workspace&&workspace.rect.width>0&&workspace.rect.height>0?
+            fitRect(original.rect,workspace.rect):original.rect;
           await swayCommand(selector+" resize set "+width+" px "+height+" px, move absolute position "+x+" px "+y+" px");
         }else await swayCommand(selector+" floating disable");
         saved.delete(id);

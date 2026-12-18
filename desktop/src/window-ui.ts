@@ -16,7 +16,7 @@ function item(menu:any,label:string,handler:()=>void){
 }
 export function createWindowTaskbar(options:{
   manager:WindowManager;apps:()=>LaunchApplication[];pins:()=>string[];
-  togglePin:(id:string)=>void;root:string;error:(error:unknown)=>void;
+  togglePin:(id:string)=>void;root:string;error:(error:unknown)=>void;includeWindow?:(window:DesktopWindow)=>boolean;
 }){
   const row=new Gtk.Box({spacing:6});
   const scroll=new Gtk.ScrolledWindow({hexpand:true,hscrollbar_policy:Gtk.PolicyType.AUTOMATIC,
@@ -66,7 +66,8 @@ export function createWindowTaskbar(options:{
     else menu.popup_at_widget(entry.button,Gdk.Gravity.NORTH_WEST,Gdk.Gravity.SOUTH_WEST,null);
   }
   function update(state:DesktopState|null=options.manager.state){
-    const groups=groupWindows(state?.windows??[],options.apps(),options.pins());
+    const windows=state?.windows??[];
+    const groups=groupWindows(options.includeWindow?windows.filter(options.includeWindow):windows,options.apps(),options.pins());
     for(const [id,entry] of buttons)if(!groups.some(group=>group.id===id)){entry.button.destroy();buttons.delete(id);}
     groups.forEach((group,index)=>{
       let entry=buttons.get(group.id);
@@ -138,10 +139,11 @@ export function createWorkspaceOverview(manager:WindowManager,error:(error:unkno
         const line=new Gtk.Box({spacing:6});
         const focus=button(win.title.slice(0,65),()=>run(manager.action(win.id,"focus")));
         focus.set_hexpand(true);line.pack_start(focus,true,true,0);
-        const move=new Gtk.ComboBoxText();move.append("","Move to…");
-        for(const ws of state.workspaces)if(ws.id!==workspace.id)move.append(String(ws.id),ws.name);
-        move.set_active(0);
-        move.connect("changed",()=>{const id=Number(move.get_active_id());if(id>0)run(manager.move(win.id,id));});
+        const move=new Gtk.MenuButton({label:"Move to…"});
+        const destinations=new Gtk.Menu();
+        for(const ws of state.workspaces)if(ws.id!==workspace.id)item(destinations,ws.name,()=>run(manager.move(win.id,ws.id)));
+        destinations.show_all();move.set_popup(destinations);
+        move.set_sensitive(destinations.get_children().length>0);
         line.add(move);card.add(line);
       }
       content.add(card);
