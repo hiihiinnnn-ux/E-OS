@@ -8,6 +8,7 @@ const desktopModules = [
   "shell", "browser", "settings", "files", "quick-settings", "system-apps", "app-icons",
   "client-endpoints", "intelligence", "intelligence-protocol", "intelligence-view", "ollama-protocol", "update-protocol", "update-manager",
   "developer-paths", "terminal-panel", "terminal", "sway-shortcuts", "shortcut-config", "keyboard",
+  "window-state", "application-registry", "native-applications", "window-ui", "display-settings",
 ];
 const sources = desktopModules.map(name => ["desktop/src/" + name + ".ts", name + ".js"]);
 sources.push(["packages/el-ui/src/tokens.ts", "tokens.js"]);

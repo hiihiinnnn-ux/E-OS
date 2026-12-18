@@ -6,6 +6,8 @@ import GLib from "gi://GLib";
 import {commandArguments, developerPath, executable} from "./developer-paths.js";
 import {createSwayShortcuts, subprocessText, swayMessage} from "./sway-shortcuts.js";
 import {shortcutConflicts} from "./shortcut-config.js";
+import {appImage} from "./app-icons.js";
+import {searchApplications} from "./application-registry.js";
 
 const bus = "space.elos.Desktop";
 const path = "/space/elos/Desktop";
@@ -13,6 +15,8 @@ const interfaceXml = `<node><interface name="${bus}">
   <method name="Shortcut"><arg type="s" name="action" direction="in"/></method>
 </interface></node>`;
 const shortcuts = [
+  ["Super + Tab / three-finger swipe up", "Workspace overview"],
+  ["Super + M", "Minimize the focused window"],
   ["Super", "Open the application launcher"], ["Super + E", "Open EL Files"],
   ["Super + I", "Open Settings"], ["Super + R", "Open the Run dialog"],
   ["Super + S", "Search applications"], ["Super + D", "Show desktop or return to windows"],
@@ -74,15 +78,16 @@ export function createKeyboardPage() {
   return scroll;
 }
 
-type Application = {name: string; launch: () => void};
-export function installShortcutService(apps: Application[], commands: Record<string, () => void>) {
+type Application = {name: string; launch: () => void; category?:string; id?:string; icon?:any; builtin?:string};
+export function installShortcutService(apps: Application[]|(()=>Application[]), commands: Record<string, () => void>,
+  options:{manager?:Parameters<typeof createSwayShortcuts>[0];register?:boolean;root?:string;pin?:(id:string)=>void}={}) {
   let launcher: any = null, run: any = null, clipboardWindow: any = null;
   let clipboardEnabled = false;
   let history: string[] = [];
   let captureVersion = 0;
   let screenshotBusy = false;
   let locker: any = null;
-  const windowAction = createSwayShortcuts();
+  const windowAction = createSwayShortcuts(options.manager);
 
   function message(text: string) {
     const view = windowWith("EL Desktop — Shortcut", 440, 100);
@@ -102,17 +107,32 @@ export function installShortcutService(apps: Application[], commands: Record<str
     const search = new Gtk.SearchEntry({placeholder_text: "Find an application"});
     search.get_accessible().set_name("Find an application");
     const list = new Gtk.ListBox({activate_on_single_click: true});
-    const rows = apps.map(app => {
+    const rows = (typeof apps==="function"?apps():apps).map(app => {
       const row = new Gtk.ListBoxRow();
-      row.add(label(app.name));
+      const line=new Gtk.Box({spacing:10});
+      if(app.builtin&&options.root)line.pack_start(appImage(options.root,app.builtin),false,false,0);
+      else if(app.icon)line.pack_start(Gtk.Image.new_from_gicon(app.icon,Gtk.IconSize.MENU),false,false,0);
+      else line.pack_start(Gtk.Image.new_from_icon_name("application-x-executable-symbolic",Gtk.IconSize.MENU),false,false,0);
+      line.pack_start(label(app.name),true,true,0);
+      row.add(line);
+      if(app.id&&options.pin){
+        const pin=()=>{
+          const menu=new Gtk.Menu(),entry=new Gtk.MenuItem({label:"Pin or unpin application"});
+          entry.connect("activate",()=>{try{options.pin!(app.id!);}catch(error){message(String(error));}});
+          menu.append(entry);menu.show_all();menu.connect("selection-done",()=>menu.destroy());
+          menu.popup_at_widget(row,Gdk.Gravity.SOUTH_WEST,Gdk.Gravity.NORTH_WEST,null);
+        };
+        row.connect("popup-menu",()=>{pin();return true;});
+        row.connect("button-press-event",(_row:any,event:any)=>{if(event.get_button()[1]!==3)return false;pin();return true;});
+      }
       list.add(row);
       return {row, app};
     });
     function activate(row: any) {
       const app = rows.find(entry => entry.row === row)?.app;
-      if (app) { view.window.destroy(); app.launch(); }
+      if (app) { view.window.destroy(); try{app.launch();}catch(error){message(String(error));} }
     }
-    const matches = (app: Application) => app.name.toLowerCase().includes(search.get_text().trim().toLowerCase());
+    const matches = (app: Application) => searchApplications([app],search.get_text()).length>0;
     const openMatch = () => activate(rows.find(entry => matches(entry.app))?.row);
     list.set_filter_func((row: any) => matches(rows.find(entry => entry.row === row)!.app));
     search.connect("changed", () => list.invalidate_filter());
@@ -267,7 +287,7 @@ export function installShortcutService(apps: Application[], commands: Record<str
   actions.set("clipboard", showClipboard);
   actions.set("screenshot", screenshot);
   actions.set("lock", lock);
-  for (const action of ["desktop", "next", "previous", "left", "right", "maximize", "restore"]) {
+  for (const action of ["desktop", "next", "previous", "left", "right", "maximize", "restore","minimize"]) {
     actions.set(action, () => windowAction(action));
   }
 
@@ -282,7 +302,7 @@ export function installShortcutService(apps: Application[], commands: Record<str
       Promise.resolve().then(handler).catch(error => message(String(error)));
     },
   });
-  const nameId = Gio.bus_own_name(Gio.BusType.SESSION, bus, Gio.BusNameOwnerFlags.NONE,
+  const nameId = options.register===false?0:Gio.bus_own_name(Gio.BusType.SESSION, bus, Gio.BusNameOwnerFlags.NONE,
     (connection: any) => exported.export(connection, path), null, null);
-  return () => { exported.unexport(); Gio.bus_unown_name(nameId); };
+  return Object.assign(()=>{if(nameId){exported.unexport();Gio.bus_unown_name(nameId);}}, {showLauncher});
 }

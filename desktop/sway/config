@@ -29,6 +29,8 @@ bindsym --no-repeat $mod+Down exec $el-shortcut restore
 bindsym --no-repeat Ctrl+Shift+Escape exec $el-shortcut tasks
 bindsym --no-repeat $mod+l exec $el-shortcut lock
 bindsym --no-repeat $mod+v exec $el-shortcut clipboard
+bindsym --no-repeat $mod+Tab exec $el-shortcut overview
+bindsym --no-repeat $mod+m exec $el-shortcut minimize
 bindsym --no-repeat $mod+Shift+s exec $el-shortcut screenshot
 bindsym --no-repeat $mod+Return exec $el-shortcut terminal
 bindsym $mod+Shift+q kill
@@ -41,3 +43,4 @@ bindsym $mod+4 workspace number 4
 bindsym $mod+Shift+e exit
 bindgesture swipe:3:right workspace prev
 bindgesture swipe:3:left workspace next
+bindgesture swipe:3:up exec $el-shortcut overview

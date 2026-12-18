@@ -25,6 +25,10 @@ jobs:
           bash scripts/test-native-developer.sh
       - name: Exercise actual Wayland keyboard bindings and session locking
         run: dbus-run-session -- timeout 75s bash scripts/test-wayland-shortcuts.sh
+      - name: Exercise native workspace, window lifecycle and virtual displays
+        run: |
+          node --test tests/window-state.test.ts
+          dbus-run-session -- timeout 125s bash scripts/test-window-management.sh
       - uses: actions/upload-artifact@v4
         if: always()
         with:
