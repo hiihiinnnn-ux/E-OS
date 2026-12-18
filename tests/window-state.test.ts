@@ -1,7 +1,7 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import {parseTree,parseOutputs,windowCriterion,workspaceArgument,snapRect,validateArrangement} from "../desktop/src/window-state.ts";
-import {groupWindows,searchApplications} from "../desktop/src/application-registry.ts";
+import {applicationForWindow,groupWindows,searchApplications} from "../desktop/src/application-registry.ts";
 
 const area={x:0,y:0,width:1200,height:800};
 function node(id:number,type:string,name:string,extra:Record<string,unknown>={}){
@@ -29,6 +29,10 @@ test("real Sway tree shape tracks focused nested, floating, XWayland and hidden 
   assert.equal(groups[0].pinned,true);
   assert.equal(searchApplications([editor],"development edit").length,1);
   assert.equal(searchApplications([editor],"internet").length,0);
+  const xterm={id:"desktop:xterm.desktop",name:"XTerm",category:"System",aliases:["xterm"],launch(){}};
+  assert.equal(applicationForWindow(result.windows.find(w=>w.id===9)!,[editor,xterm])?.id,xterm.id);
+  assert.equal(groupWindows([], [editor,xterm], [xterm.id])[0].windows.length,0);
+  assert.equal(groupWindows([], [editor,xterm], []).length,0);
   assert.throws(()=>parseTree({...tree,nodes:[node(1,"output","duplicate")]}));
   assert.throws(()=>windowCriterion(1.5));
   assert.throws(()=>workspaceArgument('test"; exec true'));

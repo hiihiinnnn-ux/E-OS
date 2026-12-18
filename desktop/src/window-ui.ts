@@ -23,6 +23,22 @@ export function createWindowTaskbar(options:{
     vscrollbar_policy:Gtk.PolicyType.NEVER,min_content_width:120});
   scroll.add(row);
   const buttons=new Map<string,{button:any;group:ApplicationGroup}>();
+  let compact=false;
+  function labelButton(entry:{button:any;group:ApplicationGroup}){
+    const {button,group}=entry;
+    const name=group.name.length>22?group.name.slice(0,21)+"…":group.name;
+    const count=group.windows.length;
+    button.set_label(compact?(count>1?String(count):""):name+(count>1?" · "+count:""));
+    button.get_accessible().set_name(group.name+(count?" · "+count+" running windows":""));
+  }
+  function fit(){
+    const width=scroll.get_allocated_width();
+    const next=width>1&&width<buttons.size*125;
+    if(next===compact)return;
+    compact=next;
+    for(const entry of buttons.values())labelButton(entry);
+  }
+  scroll.connect("size-allocate",fit);
   function run(id:number,action:WindowAction){void options.manager.action(id,action).catch(options.error);}
   function launch(group:ApplicationGroup){try{group.application?.launch();}catch(error){options.error(error);}}
   function windowMenu(menu:any,window:DesktopWindow){
@@ -91,8 +107,7 @@ export function createWindowTaskbar(options:{
         buttons.set(group.id,entry);row.pack_start(button,false,false,0);button.show_all();
       }
       entry.group=group;
-      const name=group.name.length>22?group.name.slice(0,21)+"…":group.name;
-      entry.button.set_label(name+(group.windows.length>1?" · "+group.windows.length:""));
+      labelButton(entry);
       entry.button.set_tooltip_text(group.name+(state?" · "+group.windows.length+" windows":" · Window state unavailable"));
       const css=entry.button.get_style_context();
       for(const [cls,active] of [["el-running",group.windows.length>0],["el-focused",group.windows.some(w=>w.focused)]] as const){
@@ -100,6 +115,7 @@ export function createWindowTaskbar(options:{
       }
       row.reorder_child(entry.button,index);
     });
+    fit();
   }
   const dispose=options.manager.subscribe(update);
   scroll.connect("destroy",dispose);

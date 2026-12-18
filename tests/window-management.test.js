@@ -66,6 +66,13 @@ async function main(){
   state=await wait(s=>s.windows.some(w=>w.id===one.id&&w.floating),"Snap did not float window");
   const snapped=state.windows.find(w=>w.id===one.id),ws=state.workspaces.find(w=>w.id===snapped.workspaceId);
   assert(Math.abs(snapped.rect.width-ws.rect.width/2)<25,"Snap width incorrect");
+  await manager.action(two.id,"right");
+  state=await wait(s=>s.windows.some(w=>w.id===two.id&&w.floating),"Second snapped window not tracked");
+  const right=state.windows.find(w=>w.id===two.id);
+  assert(right.rect.x>=snapped.rect.x+snapped.rect.width-10,"Split windows overlap");
+  await manager.action(two.id,"restore");
+  await manager.action(one.id,"maximize");
+  state=await wait(s=>s.windows.some(w=>w.id===one.id&&w.rect.width>=ws.rect.width-20),"Maximize did not use the workspace");
   await manager.action(one.id,"restore");
   await manager.workspace("EL test");
   state=await wait(s=>s.workspaces.some(w=>w.name==="EL test"),"Workspace creation failed");
@@ -83,6 +90,8 @@ async function main(){
   await sleep(500);
   const capture=Gio.Subprocess.new(["grim","-o",overviewWorkspace.output,GLib.getenv("EL_WINDOW_TEST_PNG")],Gio.SubprocessFlags.NONE);
   await new Promise((resolve,reject)=>capture.wait_check_async(null,(_child,result)=>{try{capture.wait_check_finish(result);resolve();}catch(error){reject(error);}}));
+  const combined=Gio.Subprocess.new(["grim",GLib.getenv("EL_WINDOW_TEST_PNG").replace("window-management-native.png","multimonitor-native.png")],Gio.SubprocessFlags.NONE);
+  await new Promise((resolve,reject)=>combined.wait_check_async(null,(_child,result)=>{try{combined.wait_check_finish(result);resolve();}catch(error){reject(error);}}));
   await manager.action(overviewWindow.id,"close");
 
   const displayView=createDisplayPage(manager,()=>loadDesktopPreferences().primary,name=>saveDesktopPreferences({pins:[app.id],primary:name}));
@@ -114,6 +123,16 @@ async function main(){
     if(Number(child.get_identifier())===remaining.pid)child.force_exit();
   }
   await wait(s=>!s.windows.some(w=>w.id===two.id),"Crashed window remained tracked");
+  let pins=[app.id];
+  const idleDock=createWindowTaskbar({manager,apps:()=>apps,pins:()=>pins,
+    togglePin:id=>{pins=pins.filter(pin=>pin!==id);saveDesktopPreferences({pins,primary:before.name});},
+    root,error:e=>{throw e;}});
+  widgetWindow=new Gtk.Window({title:"EL pinned application test",default_width:280,default_height:110});
+  widgetWindow.add(idleDock.body);widgetWindow.show_all();
+  assert(idleDock.buttonFor(app.id)&&!idleDock.buttonFor(app.id).get_style_context().has_class("el-running"),"Pinned closed application still appears running");
+  pins=[];saveDesktopPreferences({pins,primary:before.name});idleDock.update();
+  assert(!idleDock.buttonFor(app.id)&&loadDesktopPreferences().pins.length===0,"Unpin did not persist or remove the idle group");
+  widgetWindow.destroy();widgetWindow=null;
   await swayCommand("exec xterm -class ELTestXTerm -title EL-XWayland -e /usr/bin/sleep 120");
   state=await wait(s=>s.windows.some(w=>w.wmClass==="ELTestXTerm"),"XWayland window was not tracked");
   const legacy=state.windows.find(w=>w.wmClass==="ELTestXTerm");
