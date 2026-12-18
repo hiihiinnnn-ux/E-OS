@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 export const VERSION = 1;
 export const MAX_FRAME = 4096;
-export const METHODS = ["system.snapshot", "system.version", "apps.list", "system.processes"] as const;
+export const METHODS = ["system.snapshot", "system.version", "apps.list", "system.processes", "system.processMetrics"] as const;
 export type Method = typeof METHODS[number];
 export type Request = { version: 1; id: string; method: Method };
 export type Snapshot = { version: 1; cpuOnline: number; memoryTotalBytes: number; memoryFreeBytes: number; uptimeSeconds: number; load1Milli: number };
@@ -57,6 +57,25 @@ export function parseProcesses(raw: string): ProcessList {
   return {version: 1, observed: v.observed, truncated: v.truncated, processes};
 }
 
+export type ProcessMetric = {pid:number;name:string;startTicks:number;cpuTicks:number;rssBytes:number};
+export type ProcessMetrics = {version:1;observed:number;truncated:boolean;sampleMs:number;ticksPerSecond:number;processes:ProcessMetric[]};
+export function parseProcessMetrics(raw:string):ProcessMetrics {
+  const v:unknown=JSON.parse(raw);
+  if(!record(v)||Object.keys(v).length!==6||v.version!==VERSION||!integer(v.observed)||
+     typeof v.truncated!=="boolean"||!integer(v.sampleMs,1)||!integer(v.ticksPerSecond,1)||
+     v.ticksPerSecond>1_000_000||!Array.isArray(v.processes)||v.processes.length!==Math.min(v.observed,20)||
+     v.truncated!==(v.observed>v.processes.length)) throw Error("invalid_process_metrics");
+  let last=0;
+  const processes=v.processes.map((p:unknown):ProcessMetric=>{
+    if(!record(p)||Object.keys(p).length!==5||!integer(p.pid,1)||p.pid<=last||p.pid>2147483647||
+       typeof p.name!=="string"||p.name.length>16||!/^[ -~]*$/.test(p.name)||/["\\]/.test(p.name)||
+       !integer(p.startTicks)||!integer(p.cpuTicks)||!integer(p.rssBytes))throw Error("invalid_process_metric");
+    last=p.pid;
+    return {pid:p.pid,name:p.name,startTicks:p.startTicks,cpuTicks:p.cpuTicks,rssBytes:p.rssBytes};
+  });
+  return {version:1,observed:v.observed,truncated:v.truncated,sampleMs:v.sampleMs,ticksPerSecond:v.ticksPerSecond,processes};
+}
+
 /** Result schemas form the client-side trust boundary as well as the server's. */
 export type AppManifest = {
   id: string; name: string; role: string; state: "planned"; permissions: ["network:consented"]
@@ -65,6 +84,7 @@ export type MethodResults = {
   "system.snapshot": Snapshot;
   "system.version": string;
   "system.processes": ProcessList;
+  "system.processMetrics": ProcessMetrics;
   "apps.list": AppManifest[];
 };
 export function validateResult<M extends Method>(method: M, value: unknown): MethodResults[M] {
@@ -72,6 +92,7 @@ export function validateResult<M extends Method>(method: M, value: unknown): Met
   switch (method) {
     case "system.snapshot": result = parseSnapshot(JSON.stringify(value)); break;
     case "system.processes": result = parseProcesses(JSON.stringify(value)); break;
+    case "system.processMetrics": result = parseProcessMetrics(JSON.stringify(value)); break;
     case "system.version":
       if (typeof value !== "string" || !/^EL-OS [0-9]+\.[0-9]+\.[0-9]+(?:-dev)? \(Genesis\)$/.test(value)) throw new Error("invalid_version");
       result = value; break;

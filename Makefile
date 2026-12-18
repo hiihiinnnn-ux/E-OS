@@ -10,6 +10,7 @@ test: all
 	./build/el --system | grep -q '^Kernel: Linux '
 	./build/el --snapshot-json | grep -q '^{"version":1,'
 	./build/el --processes-json | grep -q '^{"version":1,'
+	./build/el --process-metrics-json | grep -q '^{"version":1,'
 	! ./build/el --unknown
 test-runtime: all
 	npm test
