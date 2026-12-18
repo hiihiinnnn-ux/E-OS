@@ -53,3 +53,11 @@ firmware-amd-graphics
 firmware-intel-graphics
 firmware-nvidia-graphics
 firmware-sof-signed
+git
+gh
+openssh-client
+python3
+tmux
+ripgrep
+less
+ncurses-term

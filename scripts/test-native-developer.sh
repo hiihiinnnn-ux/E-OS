@@ -2,6 +2,8 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 node scripts/build-desktop.mjs
+python3 -IB tests/terminal-tools.py
+export PATH="$PWD/distribution/live/overlay/usr/local/bin:$PATH"
 export EL_TERMINAL_TEST_ROOT
 EL_TERMINAL_TEST_ROOT=$(mktemp -d)
 trap 'rm -rf -- "$EL_TERMINAL_TEST_ROOT"' EXIT

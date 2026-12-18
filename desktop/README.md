@@ -48,3 +48,20 @@ PR #10 regression fixes: WebKit smoke waits for its documented FINISHED signal, 
 ## Live performance monitor
 
 System Monitor retains the existing typed Runtime snapshot and adds read-only aggregate CPU utilization sampled from `/proc/stat` every two seconds while its view is open. It computes the delta between samples, excludes idle and I/O wait, and does not double-count guest counters. It distinguishes sampling from unavailable data and resets the baseline on counter regressions. Memory shows estimated used and available memory from `/proc/meminfo` (`MemTotal - MemAvailable`), not free RAM or cgroup-specific memory. No commands, privileges, history, or telemetry are added. CPU per-process and GPU utilization are not implemented. The pure parser and native GTK view have separate tests; the native view and the packaged payload require Linux CI verification.
+
+### Terminal tools in new amd64 images
+
+Press Super+Enter or use EL Files → Open in EL Terminal. The **Tools** menu opens a confirmed, independent tab in the current directory. One-shot commands leave their results visible. The embedded panel uses the same menu. Only open trusted project directories.
+
+| Command | Purpose |
+| --- | --- |
+| `elai doctor` | Offline check for Codex, GitHub CLI, Git and tmux, with nonzero exit if missing |
+| `elai` | EL.ai chat preview with account email/password and streamed replies |
+| `elai agent` | Read-only assistant. It can ask for system details, presence of tools or names of known build markers. Preview each report and type y to share. Up to three chat requests per turn. |
+| `codex` or `elai codex` | Start Codex using its own authentication and permission prompts |
+| `gh auth login` | Sign in to GitHub CLI. Check credential storage before signing in on a shared computer. |
+| `git status`, `tmux` | Inspect a repository or open a terminal multiplexer |
+
+EL.ai commands include /new, /exit, /system, /tools and /project. This CLI sends prompts and approved diagnostics to https://elsai.space, subject to account history, model availability and usage limits. It uses the existing web contract, which may change. Email login only. Cookies stay in process memory. Exit closes the local client without revoking the remote session. No file contents, arbitrary commands or model-provided arguments are accepted by diagnostic probes. The separate Codex and GitHub programs can access files, credentials and network as the user. Keep their normal confirmation controls. Avoid entering secrets on an untrusted live image. Live changes may disappear on reboot.
+
+The desktop EL AI and EL Engine clients retain their separate connectivity policies. Installing a new runtime payload alone does not provision these image dependencies on an old installation.

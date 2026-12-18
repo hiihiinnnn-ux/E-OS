@@ -30,7 +30,12 @@ cp /input/live/package-list.txt config/package-lists/el-os.list.chroot
 cp -a /input/live/overlay/. config/includes.chroot/
 cp -a /input/payload/. config/includes.chroot/opt/el-os/
 chmod 0755 config/includes.chroot/usr/local/bin/el-* config/includes.chroot/usr/local/bin/elctl
-chmod 0755 config/includes.chroot/opt/el-os/build/el
+chmod 0755 config/includes.chroot/opt/el-os/build/el config/includes.chroot/usr/local/bin/elai
+# Keep the vendor package layout intact, outside the EL runtime update directory.
+cp -a /input/codex config/includes.chroot/opt/codex
+chown -R 0:0 config/includes.chroot/opt/codex config/includes.chroot/usr/local/bin/elai
+chmod -R a+rX,go-w config/includes.chroot/opt/codex
+ln -s /opt/codex/bin/codex config/includes.chroot/usr/local/bin/codex
 mkdir -p config/includes.chroot/etc/systemd/system/multi-user.target.wants
 ln -s ../el-bootcheck.service config/includes.chroot/etc/systemd/system/multi-user.target.wants/el-bootcheck.service
 ln -s ../el-desktop-check.service config/includes.chroot/etc/systemd/system/multi-user.target.wants/el-desktop-check.service
@@ -103,7 +108,7 @@ grep -Eq '^user-setup([[:space:]]|:amd64[[:space:]])' /output/packages.txt || {
   exit 1
 }
 # Verify installed inventory includes every explicit desktop/hardware dependency.
-for package in gir1.2-webkit2-4.1 network-manager bluez pipewire wireplumber pciutils firmware-iwlwifi firmware-realtek firmware-amd-graphics firmware-nvidia-graphics; do
+for package in git gh tmux python3 openssh-client ripgrep ncurses-term less gir1.2-webkit2-4.1 network-manager bluez pipewire wireplumber pciutils firmware-iwlwifi firmware-realtek firmware-amd-graphics firmware-nvidia-graphics; do
   awk -v p="$package" '$1==p || $1==p":amd64" {found=1} END {exit !found}' /output/packages.txt || { echo "Missing guest package: $package" >&2; exit 1; }
 done
 # Review material is generated from the actual image's installed package DB.

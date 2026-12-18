@@ -1,0 +1,195 @@
+#!/usr/bin/python3 -I
+# SPDX-License-Identifier: Apache-2.0
+"""EL.ai terminal preview | EL-OS"""
+import getpass
+import http.cookiejar
+import json
+import os
+import platform
+import sys
+import shutil
+import http.client
+import urllib.request as web
+import urllib.error
+import uuid
+import warnings
+
+SITE = 'https://elsai.space'
+TOOLS = ('codex', 'gh', 'git', 'tmux')
+# A proposal is data. Only these local probes can run, with no model arguments.
+PROBES = ('system', 'tools', 'project')
+MARKERS = ('Cargo.toml', 'package.json', 'Makefile', 'pyproject.toml', 'go.mod',
+           'CMakeLists.txt', 'pom.xml', 'build.gradle', '.git', 'tsconfig.json')
+
+
+
+class NoRedirect(web.HTTPRedirectHandler):
+    def redirect_request(self, *args):
+        return None
+
+
+def clean(value):
+    return ''.join(c for c in value if c.isprintable() or c in '\n\t')
+
+
+def stream(response):
+    for line in response:
+        if not line.startswith(b'data:'):
+            continue
+        event = json.loads(line[5:])
+        if event['type'] == 'delta':
+            yield clean(event['text'])
+        elif event['type'] == 'done':
+            return
+        elif event['type'] == 'error':
+            raise ValueError('generation failed')
+    raise ValueError('incomplete reply')
+
+
+class Session:
+    def __init__(self):
+        self.client = web.build_opener(NoRedirect(), web.HTTPCookieProcessor(
+            http.cookiejar.CookieJar()))
+        self.chat = None
+
+    def post(self, route, data):
+        req = web.Request(SITE + '/api/' + route, json.dumps(data).encode(),
+                          {'Content-Type': 'application/json', 'Origin': SITE,
+                           'Accept': 'application/json, text/event-stream'})
+        return self.client.open(req, timeout=90)
+
+    def login(self):
+        email = input('Email > ').strip()
+        with warnings.catch_warnings():
+            warnings.simplefilter('error', getpass.GetPassWarning)
+            password = getpass.getpass('Password > ')
+        with self.post('auth/sign-in/email', dict(email=email, password=password)) as r:
+            if r.headers.get_content_type() != 'application/json' or json.load(r).get('error'):
+                raise ValueError('login failed')
+
+    def ask(self, message):
+        if not self.chat:
+            with self.post('conversations', {'title': 'EL.ai Terminal'}) as r:
+                self.chat = json.load(r)['conversation']['id']
+        with self.post('chat', dict(conversationId=self.chat, content=message,
+                                    requestId=str(uuid.uuid4()), model='standard')) as r:
+            if r.headers.get_content_type() != 'text/event-stream':
+                raise ValueError('expected SSE')
+            print('EL > ', end='', flush=True)
+            chunks = []
+            for chunk in stream(r):
+                chunks.append(chunk)
+                print(chunk, end='', flush=True)
+            print()
+            return ''.join(chunks)
+
+
+def inspect_local(name):
+    if name == 'tools':
+        return {tool: bool(shutil.which(tool)) for tool in TOOLS}
+    if name == 'project':
+        return {'markers': [marker for marker in MARKERS if os.path.lexists(marker)]}
+    if name == 'system':
+        return dict(os=platform.system(), release=platform.release(),
+                    cpu=platform.machine(), python=platform.python_version())
+    raise ValueError('Unknown probe')
+
+
+def approved_report(name):
+    payload = json.dumps({name: inspect_local(name)})
+    print(payload)
+    if input('Send this to EL.ai? إرسال للتشخيص؟ [y/N] ').strip().lower() == 'y':
+        return payload
+    return None
+
+
+def agent_turn(session, task):
+    prompt = ('Act as a read-only developer assistant. Answer in the user language. '
+              'If you need context, reply only with one exact request: '
+              'EL:tools (installed tools), EL:system (OS), or EL:project (build markers). '
+              'Never claim to run commands. Task: ' + task)
+    used = set()
+    for step in range(3):
+        reply = session.ask(prompt).strip()
+        if step == 2 or reply not in {'EL:' + name for name in PROBES} or reply in used:
+            return
+        used.add(reply)
+        report = approved_report(reply[3:])
+        if not report:
+            return
+        prompt = 'Approved diagnostic data: ' + report
+        if step == 1:
+            prompt += ' Give your final answer now.'
+
+
+def main():
+    args = sys.argv[1:]
+    if args == ['doctor']:
+        missing = False
+        for tool in TOOLS:
+            path = shutil.which(tool)
+            print(tool, clean(path or 'missing'))
+            missing |= path is None
+        return int(missing)
+    if args and args[0] in TOOLS:
+        path = shutil.which(args[0])
+        if not path:
+            sys.exit(args[0] + ' missing from PATH')
+        os.execv(path, [path, *args[1:]])
+    agent = args[:1] == ['agent']
+    if agent:
+        args = args[1:]
+    if args and args != ['--help']:
+        sys.exit('Unknown command. Try elai --help')
+    print('EL.ai  /  Terminal preview   •   ' + SITE)
+    print('elai [agent] | elai doctor | elai codex | elai gh auth login | elai git status | elai tmux')
+    print('/new   /system   /project   /tools   /exit')
+    print('Chats are saved to your account. Only share approved data.')
+    if agent:
+        print('Read-only agent • up to three requests per turn • no command execution')
+    if args:
+        return 0
+    if not (sys.stdin.isatty() and sys.stdout.isatty()):
+        sys.exit('Interactive terminal required.')
+    session = Session()
+    session.login()
+    while True:
+        line = input('You > ').strip()
+        if line == '/exit':
+            return
+        if line == '/new':
+            session.chat = None
+            continue
+        if line.startswith('/') and line[1:] in PROBES:
+            report = approved_report(line[1:])
+            if report:
+                session.ask('Explain this diagnostic data: ' + report)
+            continue
+        if not line:
+            continue
+        if len(line.encode('utf-16-le')) > (15000 if agent else 16000):
+            print('Message too long / الرسالة طويلة')
+            continue
+        if agent:
+            agent_turn(session, line)
+        else:
+            session.ask(line)
+
+
+def run():
+    try:
+        sys.exit(main())
+    except (KeyboardInterrupt, EOFError):
+        print()
+    except urllib.error.HTTPError as error:
+        sys.exit(f'HTTP {error.code} / ' + {
+            401: 'Check login / تحقق من تسجيل الدخول',
+            429: 'Usage limit / وصلت للحد المسموح',
+            403: 'Access denied / تعذر الوصول'
+        }.get(error.code, 'Request failed / تعذر الطلب'))
+    except (OSError, http.client.HTTPException, ValueError, KeyError, AttributeError, TypeError, getpass.GetPassWarning):
+        sys.exit('Check terminal, connection and account history before retrying. / تحقق من الاتصال وسجل المحادثة')
+
+
+if __name__ == '__main__':
+    run()
