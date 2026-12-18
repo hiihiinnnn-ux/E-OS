@@ -35,7 +35,8 @@ export async function startServer(path: string, native: Native) {
       try {
         const result = request.method === "system.snapshot" ? await native.snapshot()
           : request.method === "system.version" ? await native.version()
-          : request.method === "system.processes" ? await native.processes() : applications;
+          : request.method === "system.processes" ? await native.processes()
+          : request.method === "system.processMetrics" ? await native.processMetrics() : applications;
         respond({version: 1, id: request.id, ok: true, result});
       } catch {
         respond({version: 1, id: request.id, ok: false, error: "service_unavailable"});
