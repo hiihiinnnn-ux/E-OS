@@ -78,8 +78,12 @@ jobs:
           unsquashfs -cat "$work/live.squashfs" usr/share/keyrings/el-os-archive-keyring.gpg > "$work/keyring.gpg"
           cmp "$work/keyring.gpg" distribution/live/overlay/usr/share/keyrings/el-os-archive-keyring.gpg
       - name: Installed disk laboratory BIOS
+        env:
+          EL_LAB_REQUIRE_NOTEPAD: '1'
         run: bash distribution/lab/test-installed-disk.sh build/live-output/EL-OS-Genesis-amd64.iso build/installed-evidence bios
       - name: Installed disk laboratory UEFI
+        env:
+          EL_LAB_REQUIRE_NOTEPAD: '1'
         run: bash distribution/lab/test-installed-disk.sh build/live-output/EL-OS-Genesis-amd64.iso build/installed-evidence uefi
       - name: Assemble owner-only draft review assets
         run: |

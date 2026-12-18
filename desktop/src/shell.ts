@@ -255,6 +255,10 @@ function launchTerminal(){
   const gjs=GLib.find_program_in_path("gjs");
   if(gjs) Gio.Subprocess.new([gjs,"-m",root+"/build/desktop/terminal.js"],Gio.SubprocessFlags.NONE);
 }
+function launchNotepad(){
+  const gjs=GLib.find_program_in_path("gjs");
+  if(gjs)try{Gio.Subprocess.new([gjs,"-m",root+"/build/desktop/notepad.js"],Gio.SubprocessFlags.NONE);}catch{print("EL Notepad unavailable");}
+}
 const systemWindows=new Map<string,any>();
 function launchSystemApp(kind:"tasks"|"devices"){
   const existing=systemWindows.get(kind);if(existing){existing.present();return;}
@@ -330,6 +334,8 @@ const filesMenu=appMenuItem(root,"files","EL Files");
 filesMenu.connect("activate",launchFiles);menu.append(filesMenu);
 const terminalMenu=appMenuItem(root,"terminal","EL Terminal");
 terminalMenu.connect("activate",launchTerminal);menu.append(terminalMenu);
+const notepadMenu=appMenuItem(root,"notepad","EL Notepad");
+notepadMenu.connect("activate",launchNotepad);menu.append(notepadMenu);
 for(const [name,kind] of [["Task Manager","tasks"],["Device Manager","devices"]] as const){
   const item=appMenuItem(root,kind,name);
   item.connect("activate",()=>launchSystemApp(kind));menu.append(item);
@@ -343,7 +349,7 @@ launcher.set_popup(menu);
 const stopShortcuts = preview || smoke || guestSmoke ? undefined : installShortcutService([
   ...(["ai","engine","monitor","settings"] as App[]).map(id=>({name:titles[id],launch:()=>openApp(id)})),
   {name:"EL Browser",launch:()=>launchBrowser()},{name:"EL Files",launch:launchFiles},
-  {name:"EL Terminal",launch:launchTerminal},{name:"Task Manager",launch:()=>launchSystemApp("tasks")},
+  {name:"EL Terminal",launch:launchTerminal},{name:"EL Notepad",launch:launchNotepad},{name:"Task Manager",launch:()=>launchSystemApp("tasks")},
   {name:"Device Manager",launch:()=>launchSystemApp("devices")},
   {name:"EL Update Manager",launch:showUpdateManager},{name:"Install EL-OS",launch:showInstaller},
 ], {files:launchFiles,settings:()=>openApp("settings"),terminal:launchTerminal,tasks:()=>launchSystemApp("tasks")});

@@ -13,6 +13,9 @@ test("compiled payload retains native adapter and valid protocol", async t => {
   assert.equal(snapshot.version,1);
   assert.ok(snapshot.cpuOnline>0);
   assert.match(readFileSync(join(dir,"build/desktop/files.js"),"utf8"),/EL Files/);
+  assert.match(readFileSync(join(dir,"build/desktop/notepad.js"),"utf8"),/runNotepad/);
+  assert.match(readFileSync(join(dir,"build/desktop/notepad-storage.js"),"utf8"),/writeDocument/);
+  assert.match(readFileSync(join(dir,"assets/icons/notepad.svg"),"utf8"),/<svg/);
   assert.match(readFileSync(join(dir,"build/desktop/intelligence.js"),"utf8"),/gi:\/\/Soup/);
   assert.match(readFileSync(join(dir,"build/desktop/ollama-protocol.js"),"utf8"),/\/api\/tags/);
   assert.match(readFileSync(join(dir,"build/desktop/quick-settings.js"),"utf8"),/createQuickSettings/);

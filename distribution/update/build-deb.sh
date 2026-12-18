@@ -21,6 +21,8 @@ install -m 0644 distribution/live/overlay/etc/el-os-release "$work/pkg/etc/el-os
 for name in el-session el-desktop elctl el-update-apt; do
   install -m 0755 "distribution/live/overlay/usr/local/bin/$name" "$work/pkg/usr/local/bin/$name"
 done
+mkdir -p "$work/pkg/usr/share/applications"
+install -m 0644 distribution/live/overlay/usr/share/applications/space.elos.Notepad.desktop "$work/pkg/usr/share/applications/space.elos.Notepad.desktop"
 chmod 0755 "$work/pkg/opt/el-os/build/el"
 # Reject stale build paths and any owner-writable privilege boundary surprises.
 if find "$work/pkg/opt/el-os" -type f -perm /022 -print -quit | grep -q .; then echo "Unexpected writable payload file" >&2; exit 1; fi

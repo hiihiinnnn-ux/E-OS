@@ -16,3 +16,7 @@ PR #12 regression: the first installer ISO build produced 873120 sectors and ext
 
 ## Installed disk laboratory (development)
 See [the isolated installed-disk lab](lab/README.md). CI now attempts a real Debian live installation onto a fresh virtual disk, then two boots with the ISO detached, verifying logged-in non-root desktop, IPC and persistence. This is pending fresh CI and does not approve physical installation. The lab preseed and auto-login are not part of the distributed ISO. The normal live evidence collector is now restricted to boot=live, so an installed account is not incorrectly treated as the live user `el`.
+
+## Owner evaluation (2026-12-18)
+
+Earlier statements that installed-disk validation was pending are historical. The published 0.0.2 image was exercised in the installed upgrade lab with clean BIOS and UEFI disposable disks, actual installation and two disk boots (including signed test upgrades with disposable keys): [run 48856429879](https://github.com/hiihiinnnn-ux/E-OS/actions/runs/48856429879). This does not approve a physical install. The current development source has separate changes that have not yet been combined into a released 0.0.3 image. Follow [personal-install readiness](PERSONAL-INSTALL-CHECKLIST.md) and the release gates.

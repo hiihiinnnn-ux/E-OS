@@ -1,0 +1,25 @@
+name: Native EL Notepad CI
+on:
+  push:
+    paths: ['desktop/src/notepad*', 'tests/notepad*', 'scripts/build-desktop.mjs', '.github/workflows/notepad-ci.yml']
+  pull_request:
+    paths: ['desktop/src/notepad*', 'tests/notepad*', 'scripts/build-desktop.mjs', '.github/workflows/notepad-ci.yml']
+permissions:
+  contents: read
+jobs:
+  editor:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node --test tests/notepad-document.test.ts
+      - name: Install GTK editor test dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends gjs gir1.2-gtk-3.0 xvfb xauth librsvg2-common
+      - run: node scripts/build-desktop.mjs
+      - name: Exercise real GTK widgets and isolated local document data
+        run: GDK_BACKEND=x11 G_DEBUG=fatal-criticals xvfb-run -a timeout 40s gjs -m tests/notepad-native.test.js

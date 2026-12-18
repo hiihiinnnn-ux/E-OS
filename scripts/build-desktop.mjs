@@ -5,6 +5,7 @@ const root = new URL("../", import.meta.url);
 const out = new URL("build/desktop/", root);
 mkdirSync(out, {recursive: true});
 const desktopModules = [
+  "notepad", "notepad-view", "notepad-storage", "notepad-document",
   "shell", "browser", "settings", "files", "quick-settings", "system-apps", "app-icons",
   "client-endpoints", "intelligence", "intelligence-protocol", "intelligence-view", "ollama-protocol", "update-protocol", "update-manager",
   "developer-paths", "terminal-panel", "terminal", "sway-shortcuts", "shortcut-config", "keyboard",
