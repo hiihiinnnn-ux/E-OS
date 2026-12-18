@@ -21,8 +21,22 @@ install -m 0644 distribution/live/overlay/etc/el-os-release "$work/pkg/etc/el-os
 for name in el-session el-desktop elctl el-update-apt; do
   install -m 0755 "distribution/live/overlay/usr/local/bin/$name" "$work/pkg/usr/local/bin/$name"
 done
-mkdir -p "$work/pkg/usr/share/applications"
-install -m 0644 distribution/live/overlay/usr/share/applications/space.elos.Notepad.desktop "$work/pkg/usr/share/applications/space.elos.Notepad.desktop"
+# The same builder packages the pinned old revision and the current revision.
+# Install new application assets only when that exact source contains the app;
+# fail closed for a partial Notepad payload rather than silently omitting it.
+notepad_entry=distribution/live/overlay/usr/share/applications/space.elos.Notepad.desktop
+notepad_payload="$work/pkg/opt/el-os/build/desktop"
+if [[ -e desktop/src/notepad.ts || -e "$notepad_entry" || -e "$notepad_payload/notepad.js" ]]; then
+  test -s desktop/src/notepad.ts
+  test -s "$notepad_entry"
+  test ! -L "$notepad_entry"
+  for module in notepad notepad-view notepad-storage notepad-document; do
+    test -s "$notepad_payload/$module.js"
+  done
+  test -s "$work/pkg/opt/el-os/assets/icons/notepad.svg"
+  mkdir -p "$work/pkg/usr/share/applications"
+  install -m 0644 "$notepad_entry" "$work/pkg/usr/share/applications/space.elos.Notepad.desktop"
+fi
 chmod 0755 "$work/pkg/opt/el-os/build/el"
 # Reject stale build paths and any owner-writable privilege boundary surprises.
 if find "$work/pkg/opt/el-os" -type f -perm /022 -print -quit | grep -q .; then echo "Unexpected writable payload file" >&2; exit 1; fi
