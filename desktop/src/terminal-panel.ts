@@ -4,7 +4,7 @@ import Gdk from "gi://Gdk?version=3.0";
 import Gio from "gi://Gio";
 import GLib from "gi://GLib";
 import Vte from "gi://Vte?version=2.91";
-import {developerPath} from "./developer-paths.js";
+import {developerPath, executable} from "./developer-paths.js";
 import {elI} from "./tokens.js";
 
 type Pane = {widget: any; terminal: any; cwd: string; pid: number; running: boolean};
@@ -206,6 +206,43 @@ export function createTerminalPanel(initialDirectory: string, argv: string[] = [
   const textSize = new Gtk.MenuButton({label: "Text size"});
   textSize.set_popup(fontMenu);
   commands.add(textSize);
+  const tools = new Gtk.Menu();
+  tools.get_style_context().add_class("el-terminal-font-menu");
+  const launchers = [
+    ["EL.ai chat", "elai"],
+    ["EL Agent · read only", "elai", "agent"],
+    ["Codex", "codex"],
+    ["GitHub · sign in", "gh", "auth", "login"],
+    ["Git · status", "git", "status"],
+    ["tmux", "tmux"],
+    ["Check tools", "elai", "doctor"],
+  ];
+  for (const [label, tool, ...args] of launchers) {
+    const item = new Gtk.MenuItem({label});
+    item.connect("activate", () => {
+      const tab = current();
+      if (!tab) return;
+      const cwd = workingDirectory(tab.active);
+      const dialog = new Gtk.MessageDialog({
+        transient_for: body.get_toplevel(), modal: true, buttons: Gtk.ButtonsType.CANCEL,
+        message_type: Gtk.MessageType.QUESTION, text: "Open " + label + " in a new tab?",
+        secondary_text: cwd + "\nOnly use trusted folders. Online tools may save account data.",
+      });
+      dialog.add_button("Open", Gtk.ResponseType.ACCEPT);
+      dialog.connect("response", (_dialog: any, response: number) => {
+        dialog.destroy();
+        if (destroyed || response !== Gtk.ResponseType.ACCEPT) return;
+        try { addTab(cwd, [executable(tool), ...args]); }
+        catch (error) { status.set_text(String(error)); }
+      });
+      dialog.show_all();
+    });
+    tools.append(item);
+  }
+  tools.show_all();
+  const toolsButton = new Gtk.MenuButton({label: "Tools"});
+  toolsButton.set_popup(tools);
+  commands.add(toolsButton);
   search.connect("activate", find);
   notebook.connect("switch-page", (_notebook: any, page: any) => updateDirectory(tabs.find(tab => tab.widget === page)));
   const timer = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, 1, () => { updateDirectory(); return GLib.SOURCE_CONTINUE; });

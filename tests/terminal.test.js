@@ -70,11 +70,13 @@ GLib.timeout_add(GLib.PRIORITY_DEFAULT, 80, () => {
       stage++;
     } else if (stage === 6 && second.get_pty() && split.get_pty()) {
       assert(second.get_column_count() > 30 && split.get_column_count() > 30, "Split panes did not divide available width");
-      feed(second, 'git --version; printf "\\033[32mPTY active\\033[0m\\n"; pwd > left-pane\n');
+      feed(second, 'elai agent --help > agent-help && elai git --version > git-version; printf "\\033[32mPTY active\\033[0m\\n"; pwd > left-pane\n');
       feed(split, 'printf "Separate Bash PTY\\n"; pwd > right-pane\n');
       stage++;
     } else if (stage === 7 && exists("left-pane") && exists("right-pane")) {
       assert(read("left-pane") === cwd && read("right-pane") === cwd, "Separate panes did not inherit working directory");
+      assert(read("agent-help").includes("Read-only agent"), "EL Agent did not start in VTE");
+      assert(read("git-version").includes("git version"), "Git handoff failed in VTE");
       if (capture) {
         const pixbuf = Gdk.pixbuf_get_from_window(window.get_window(), 0, 0, window.get_allocated_width(), window.get_allocated_height());
         assert(pixbuf, "Could not read native window pixels");

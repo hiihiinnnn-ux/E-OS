@@ -8,6 +8,7 @@ cd "$root"
 make all
 mkdir -p build/live-input build/live-output
 node scripts/build-payload.mjs build/live-input/payload
+bash distribution/live/stage-codex.sh
 cp -a distribution/live build/live-input/
 docker run --rm --privileged --platform linux/amd64 \
   -e "EL_OS_SMOKE=${EL_OS_SMOKE:-0}" \
