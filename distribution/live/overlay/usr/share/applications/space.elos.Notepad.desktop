@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=EL Notepad
+Comment=Edit local plain text files
+Exec=/usr/bin/gjs -m /opt/el-os/build/desktop/notepad.js %f
+Icon=/opt/el-os/assets/icons/notepad.svg
+Terminal=false
+Categories=Utility;TextEditor;
+MimeType=text/plain;
+StartupWMClass=space.elos.Notepad

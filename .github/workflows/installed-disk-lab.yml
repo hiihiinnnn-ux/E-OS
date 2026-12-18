@@ -60,6 +60,8 @@ jobs:
           bash -o pipefail -c 'bash distribution/live/build-iso.sh 2>&1 | tee build/live-output/build.log'
           (cd build/live-output && sha256sum -c SHA256SUMS)
       - name: Install onto fresh QCOW2, detach ISO, boot twice
+        env:
+          EL_LAB_REQUIRE_NOTEPAD: '1'
         run: bash distribution/lab/test-installed-disk.sh build/live-output/EL-OS-Genesis-amd64.iso build/installed-evidence ${{ matrix.mode }}
       - name: Save evidence only, never guest disk or ISO
         if: always()

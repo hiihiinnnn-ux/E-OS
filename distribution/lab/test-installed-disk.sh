@@ -26,6 +26,10 @@ test -w "$work/initrd.gz"
 mkdir -p "$work/overlay/el-lab"
 cp "$here/preseed.cfg" "$work/overlay/preseed.cfg"
 cp "$here/stage-target.sh" "$here/target-probe.sh" "$work/overlay/el-lab/"
+# Optional current-app gate; do not impose it on the old 0.0.2 upgrade image.
+if [[ ${EL_LAB_REQUIRE_NOTEPAD:-0} == 1 && $# == 3 ]]; then
+  touch "$work/overlay/el-lab/require-notepad"
+fi
 if [[ $# == 4 ]]; then
   repo=$(realpath -- "$4")
   [[ -d "$repo" && -s "$repo/dists/genesis/InRelease" && -s "$repo/el-os-archive-keyring.gpg" ]]
@@ -98,6 +102,9 @@ for phase in first second; do
     sleep 1
   done
   [[ "$passed" == 1 ]] || fail "$phase"
+  if [[ ${EL_LAB_REQUIRE_NOTEPAD:-0} == 1 && $# == 3 ]]; then
+    grep -aFxq EL_LAB_NOTEPAD_PAYLOAD_PASS <(tr -d '\r' < "$out/$phase.serial.log") || fail "$phase"
+  fi
   if [[ "$phase" == first ]]; then
     grep -aEq '^EL_LAB_FIRST_BOOT_PASS[[:space:]]*$' "$out/$phase.serial.log" || fail "$phase"
   else

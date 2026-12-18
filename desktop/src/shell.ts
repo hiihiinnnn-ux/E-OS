@@ -279,6 +279,10 @@ function launchTerminal(){
   const gjs=GLib.find_program_in_path("gjs");
   if(gjs) Gio.Subprocess.new([gjs,"-m",root+"/build/desktop/terminal.js"],Gio.SubprocessFlags.NONE);
 }
+function launchNotepad(){
+  const gjs=GLib.find_program_in_path("gjs");
+  if(gjs)try{Gio.Subprocess.new([gjs,"-m",root+"/build/desktop/notepad.js"],Gio.SubprocessFlags.NONE);}catch{print("EL Notepad unavailable");}
+}
 const systemWindows=new Map<string,any>();
 function launchSystemApp(kind:"tasks"|"devices"){
   const existing=systemWindows.get(kind);if(existing){focusExisting(existing);return;}
@@ -352,13 +356,15 @@ const builtins=[
   builtin("browser","EL Browser","Internet",()=>launchBrowser(),true),
   builtin("files","EL Files","Utility",launchFiles,true),
   builtin("terminal","EL Terminal","Development System",launchTerminal,true),
+  {...builtin("notepad","EL Notepad","Utility TextEditor",launchNotepad,true),
+    id:"desktop:space.elos.Notepad.desktop",aliases:["space.elos.Notepad"]},
   builtin("tasks","Task Manager","System",()=>launchSystemApp("tasks")),
   builtin("devices","Device Manager","System",()=>launchSystemApp("devices")),
   builtin("updates","EL Update Manager","System",showUpdateManager),
   {...builtin("installer","Install EL-OS","System",showInstaller),windowTitle:"Install EL-OS — Installation guide"},
 ];
 let installed=installedApplications();
-const apps=()=>[...builtins,...installed];
+const apps=()=>[...builtins,...installed.filter(app=>!builtins.some(builtin=>builtin.id===app.id))];
 let overview:any=null;
 function showOverview(){
   if(!manager)return;

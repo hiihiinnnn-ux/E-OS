@@ -8,6 +8,9 @@ chroot /target id el-lab
 mkdir -p /target/usr/local/lib/el-lab /target/etc/systemd/system/multi-user.target.wants /target/etc/systemd/system/getty@tty1.service.d
 cp /el-lab/target-probe.sh /target/usr/local/lib/el-lab/target-probe
 chmod 0755 /target/usr/local/lib/el-lab/target-probe
+if [ -f /el-lab/require-notepad ]; then
+  touch /target/usr/local/lib/el-lab/require-notepad
+fi
 cat >/target/etc/systemd/system/el-lab-probe.service <<'EOF'
 [Unit]
 Description=EL-OS isolated installed disk validation

@@ -24,6 +24,15 @@ home=$(getent passwd el-lab | cut -d: -f6)
 for module in shell browser settings files; do
   [ -s "/opt/el-os/build/desktop/$module.js" ] || fail "missing $module"
 done
+if [ -f /usr/local/lib/el-lab/require-notepad ]; then
+  for module in notepad notepad-view notepad-storage notepad-document; do
+    [ -s "/opt/el-os/build/desktop/$module.js" ] || fail "missing $module"
+  done
+  [ -s /opt/el-os/assets/icons/notepad.svg ] || fail "missing Notepad icon"
+  [ -s /usr/share/applications/space.elos.Notepad.desktop ] || fail "missing Notepad launcher"
+  grep -Fq 'Exec=/usr/bin/gjs -m /opt/el-os/build/desktop/notepad.js %f' /usr/share/applications/space.elos.Notepad.desktop || fail "invalid Notepad launcher"
+  echo EL_LAB_NOTEPAD_PAYLOAD_PASS
+fi
 /opt/el-os/build/el --version
 boot_id=$(cat /proc/sys/kernel/random/boot_id)
 printf 'EL_LAB_DISK_ROOT=%s\nEL_LAB_BOOT_MODE=%s\nEL_LAB_BOOT_ID=%s\n' "$root" "$mode" "$boot_id"
