@@ -34,6 +34,10 @@ jobs:
         run: GDK_BACKEND=x11 G_DEBUG=fatal-criticals xvfb-run -a timeout 30s gjs -m tests/quick-settings.test.js
       - name: Verify native application icons and fallbacks
         run: GDK_BACKEND=x11 G_DEBUG=fatal-criticals xvfb-run -a timeout 30s gjs -m tests/app-icons.test.js
+      - name: Verify real kernel performance metrics and native view
+        run: |
+          node --test tests/performance.test.ts
+          GDK_BACKEND=x11 G_DEBUG=fatal-criticals xvfb-run -a timeout 30s gjs -m tests/performance-view.test.js
       - name: Test native Task Manager and Device Manager
         run: GDK_BACKEND=x11 G_DEBUG=fatal-criticals xvfb-run -a timeout 30s gjs -m tests/system-apps.test.js
       - name: Test update manager without touching host packages or network

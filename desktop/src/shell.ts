@@ -10,6 +10,7 @@ import {elI} from "./tokens.js";
 import {createServicePage, servicePages} from "./settings.js";
 import {createIntelligenceView} from "./intelligence-view.js";
 import {createTaskManager,createDeviceManager} from "./system-apps.js";
+import {createPerformanceView} from "./performance-view.js";
 import {createQuickSettings} from "./quick-settings.js";
 import {createUpdateManager} from "./update-manager.js";
 import {createKeyboardPage,installShortcutService} from "./keyboard.js";
@@ -170,7 +171,7 @@ function openApp(id: App) {
     }
     return;
   }
-  const win = new Gtk.Window({title:titles[id]+" — EL-OS",default_width:id==="settings"?760:540,default_height:id==="settings"?520:id==="ai"?500:350});
+  const win = new Gtk.Window({title:titles[id]+" — EL-OS",default_width:id==="settings"?760:540,default_height:id==="settings"?520:id==="ai"?500:id==="monitor"?500:350});
   setAppWindowIcon(win,root,id);
   const content = box(true,14);
   content.set_border_width(22);
@@ -184,6 +185,7 @@ function openApp(id: App) {
     panel.get_style_context().add_class("el-card");
     panel.pack_start(monitorLabel,false,false,0);
     panel.pack_start(button("Refresh",refreshMetrics),false,false,0);
+    content.pack_start(createPerformanceView().body,false,false,0);
     content.pack_start(panel,false,false,0);
     refreshMetrics();
   } else {
