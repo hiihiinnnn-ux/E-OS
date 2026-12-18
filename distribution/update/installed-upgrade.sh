@@ -16,11 +16,11 @@ uid=$2
 [ "$uid" = "$(id -u el-lab)" ]
 if [ -f "$state" ]; then
   [ "$(sed -n '1p' "$state")" != "$boot" ]
-  grep -Fx VERSION=0.0.3 /etc/el-os-release
-  dpkg-query -W -f='${Status} ${Version}\n' el-os-desktop | grep -Fx 'install ok installed 0.0.3'
+  grep -Fx VERSION=0.0.4 /etc/el-os-release
+  dpkg-query -W -f='${Status} ${Version}\n' el-os-desktop | grep -Fx 'install ok installed 0.0.4'
   test -z "$(dpkg --audit)"
-  /opt/el-os/build/el --version | grep -Fx 'EL-OS 0.0.3 (Genesis)'
-  runuser -u el-lab -- env XDG_RUNTIME_DIR="/run/user/$uid" /usr/local/bin/elctl system.version | grep -F 0.0.3
+  /opt/el-os/build/el --version | grep -Fx 'EL-OS 0.0.4 (Genesis)'
+  runuser -u el-lab -- env XDG_RUNTIME_DIR="/run/user/$uid" /usr/local/bin/elctl system.version | grep -F 0.0.4
   runuser -u el-lab -- env XDG_RUNTIME_DIR="/run/user/$uid" /usr/local/bin/elctl system.snapshot | grep -F cpuOnline
   test "$(sha256sum "$home/update-lab-data.txt")" = "$(sed -n '2p' "$state")"
   test "$(stat -c %u "$home/update-lab-data.txt")" = "$uid"
@@ -44,9 +44,9 @@ aptlab(){
 aptlab update
 aptlab -y --no-remove install el-os-desktop=0.0.2
 dpkg-query -W -f='${Status} ${Version}\n' el-os-desktop | grep -Fx 'install ok installed 0.0.2'
-aptlab -y --no-remove install --only-upgrade el-os-desktop=0.0.3
-dpkg-query -W -f='${Status} ${Version}\n' el-os-desktop | grep -Fx 'install ok installed 0.0.3'
-grep -Fx VERSION=0.0.3 /etc/el-os-release
+aptlab -y --no-remove install --only-upgrade el-os-desktop=0.0.4
+dpkg-query -W -f='${Status} ${Version}\n' el-os-desktop | grep -Fx 'install ok installed 0.0.4'
+grep -Fx VERSION=0.0.4 /etc/el-os-release
 test -z "$(dpkg --audit)"
 test "$(sha256sum "$home/update-lab-data.txt")" = "$hash"
 printf '%s\n%s\n' "$boot" "$hash" > "$state"
