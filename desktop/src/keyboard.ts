@@ -6,7 +6,7 @@ import GLib from "gi://GLib";
 import {commandArguments, developerPath, executable} from "./developer-paths.js";
 import {createSwayShortcuts, subprocessText, swayMessage} from "./sway-shortcuts.js";
 import {shortcutConflicts} from "./shortcut-config.js";
-import {appImage} from "./app-icons.js";
+import {applicationImage} from "./native-applications.js";
 import {searchApplications} from "./application-registry.js";
 
 const bus = "space.elos.Desktop";
@@ -110,9 +110,7 @@ export function installShortcutService(apps: Application[]|(()=>Application[]), 
     const rows = (typeof apps==="function"?apps():apps).map(app => {
       const row = new Gtk.ListBoxRow();
       const line=new Gtk.Box({spacing:10});
-      if(app.builtin&&options.root)line.pack_start(appImage(options.root,app.builtin),false,false,0);
-      else if(app.icon)line.pack_start(Gtk.Image.new_from_gicon(app.icon,Gtk.IconSize.MENU),false,false,0);
-      else line.pack_start(Gtk.Image.new_from_icon_name("application-x-executable-symbolic",Gtk.IconSize.MENU),false,false,0);
+      line.pack_start(applicationImage(app,options.root??null),false,false,0);
       line.pack_start(label(app.name),true,true,0);
       row.add(line);
       if(app.id&&options.pin){

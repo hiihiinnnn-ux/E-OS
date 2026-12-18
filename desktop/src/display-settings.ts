@@ -3,6 +3,7 @@ import Gtk from "gi://Gtk?version=3.0";
 import GLib from "gi://GLib";
 import {configureOutput} from "./sway-shortcuts.js";
 import type {DisplayOutput,DisplayMode} from "./window-state.js";
+import {validateArrangement} from "./window-state.js";
 import type {WindowManager} from "./window-ui.js";
 
 function modeName(mode:DisplayMode){
@@ -92,6 +93,7 @@ export function createDisplayPage(manager:WindowManager,primary:()=>string|null,
       await manager.serial(async snapshot=>{
         const current=snapshot.outputs.find(o=>o.name===baseline.name&&o.active);
         if(!current)throw Error("Display disconnected");
+        validateArrangement(target,snapshot.outputs);
         original=current;
         await configureOutput(current,target);
       });

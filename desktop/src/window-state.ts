@@ -48,7 +48,8 @@ export function parseTree(value: unknown): Pick<DesktopState,"windows"|"workspac
     if (node.type === "output") output = name;
     hidden ||= name === "__i3_scratch" && node.type === "workspace";
     if (node.type === "workspace") {
-      workspace = {id:node.id,name,output,focused:node.focused === true,rect:rect(node.rect)};
+      if(typeof node.name!=="string"||node.name.length>512)throw Error("Invalid workspace name");
+      workspace = {id:node.id,name:node.name,output,focused:node.focused === true,rect:rect(node.rect)};
       if (!hidden && output !== "__i3") workspaces.push(workspace);
     }
     const appId = string(node.app_id), properties = node.window_properties;
@@ -107,4 +108,17 @@ export function snapRect(area: Rect, action: "left"|"right"|"maximize"|"top-left
   const right=action.endsWith("right"), bottom=action.startsWith("bottom"), quarter=action.includes("-");
   return {x:area.x+(right?half:0),y:area.y+(bottom?mid:0),width:right?area.width-half:half,
     height:quarter?(bottom?area.height-mid:mid):area.height};
+}
+export function validateArrangement(target:DisplayOutput,outputs:DisplayOutput[]){
+  if(!target.current)throw Error("Display mode unavailable");
+  const rotated=["90","270","flipped-90","flipped-270"].includes(target.transform);
+  const width=Math.round((rotated?target.current.height:target.current.width)/target.scale);
+  const height=Math.round((rotated?target.current.width:target.current.height)/target.scale);
+  const {x,y}=target.rect;
+  for(const output of outputs){
+    if(!output.active||output.name===target.name)continue;
+    const other=output.rect;
+    if(x<other.x+other.width&&x+width>other.x&&y<other.y+other.height&&y+height>other.y)
+      throw Error("Displays cannot overlap. Choose a different position.");
+  }
 }

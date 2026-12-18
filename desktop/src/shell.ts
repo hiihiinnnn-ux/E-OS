@@ -510,7 +510,12 @@ if (smoke) {
     if (metricsOk && windows.size === 4 && taskbarReady() && ticks >= 10) {
       smokePassed = true; Gtk.main_quit(); return GLib.SOURCE_REMOVE;
     }
-    if (++ticks >= 100) {Gtk.main_quit(); return GLib.SOURCE_REMOVE;}
+    if (++ticks >= 100) {
+      print("Desktop smoke diagnostics: "+JSON.stringify({metricsOk,windows:windows.size,wallpaperReady,
+        ownPid,compositorError:manager?.lastError,tracked:manager?.state?.windows.map(w=>({title:w.title,pid:w.pid,appId:w.appId})),
+        pinned:defaultPins.map(id=>({id,mapped:dock?.buttonFor(id)?.get_mapped(),running:dock?.buttonFor(id)?.get_style_context().has_class("el-running")}))}));
+      Gtk.main_quit(); return GLib.SOURCE_REMOVE;
+    }
     return GLib.SOURCE_CONTINUE;
   });
 }

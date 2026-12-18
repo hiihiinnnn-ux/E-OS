@@ -1,6 +1,6 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {parseTree,parseOutputs,windowCriterion,workspaceArgument,snapRect} from "../desktop/src/window-state.ts";
+import {parseTree,parseOutputs,windowCriterion,workspaceArgument,snapRect,validateArrangement} from "../desktop/src/window-state.ts";
 import {groupWindows,searchApplications} from "../desktop/src/application-registry.ts";
 
 const area={x:0,y:0,width:1200,height:800};
@@ -43,4 +43,7 @@ test("output modes and snap layout use logical coordinates and validate messages
     {x:1600,y:320,width:401,height:301});
   assert.throws(()=>parseOutputs([{name:"DP-1; exec bad",active:true,rect:area,scale:1}]));
   assert.throws(()=>parseOutputs([{name:"DP-1",active:true,rect:area,scale:NaN}]));
+  const other={...result[0],name:"DP-2",rect:{...area,x:1200}};
+  assert.doesNotThrow(()=>validateArrangement(other,result));
+  assert.throws(()=>validateArrangement({...other,rect:{...area,x:100}},result),/overlap/);
 });

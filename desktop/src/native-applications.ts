@@ -25,9 +25,9 @@ export function installedApplications(): LaunchApplication[] {
   return apps.sort((a,b)=>a.name.localeCompare(b.name));
 }
 
-export function applicationImage(app:LaunchApplication|undefined,root:string|null,size=22){
+export function applicationImage(app:Pick<LaunchApplication,"icon"|"builtin">|undefined,root:string|null,size=22){
   if(app?.builtin)return appImage(root,app.builtin,size);
-  if(app?.icon){
+  if(app?.icon&&Gtk.IconTheme.get_default().lookup_by_gicon(app.icon,size,Gtk.IconLookupFlags.USE_BUILTIN)){
     const image=Gtk.Image.new_from_gicon(app.icon,Gtk.IconSize.MENU);
     image.set_pixel_size(size);
     return image;

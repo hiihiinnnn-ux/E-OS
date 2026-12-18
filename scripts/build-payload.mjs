@@ -24,10 +24,10 @@ function compile(dir) {
 }
 for (const dir of ["runtime/src","packages/el-protocol/src","packages/el-ui/src","apps","desktop/src"]) compile(dir);
 for (const name of [
+  "window-state", "application-registry", "native-applications", "window-ui", "display-settings",
   "shell", "browser", "settings", "files", "quick-settings", "system-apps", "app-icons",
   "client-endpoints", "intelligence", "intelligence-protocol", "intelligence-view", "ollama-protocol", "update-protocol", "update-manager",
   "developer-paths", "terminal-panel", "terminal", "sway-shortcuts", "shortcut-config", "keyboard",
-  "window-state", "application-registry", "native-applications", "window-ui", "display-settings",
 ]) {
   write("build/desktop/" + name + ".js", stripTypeScriptTypes(readFileSync(join(root, "desktop/src/" + name + ".ts"), "utf8")));
 }

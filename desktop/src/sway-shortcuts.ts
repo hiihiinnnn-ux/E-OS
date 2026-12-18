@@ -29,11 +29,11 @@ export async function swayCommand(command:string){
 export type WindowAction="focus"|"minimize"|"restore"|"close"|"maximize"|"left"|"right"|"top-left"|"top-right"|"bottom-left"|"bottom-right";
 type Listener=(state:DesktopState|null)=>void;
 export function createWindowManager(){
-  let state:DesktopState|null=null, pending:Promise<DesktopState>|null=null, stopped=false;
+  let state:DesktopState|null=null, pending:Promise<DesktopState>|null=null, stopped=false,lastError="";
   let queue=Promise.resolve();
   const listeners=new Set<Listener>();
   const saved=new Map<number,{rect:Rect;floating:boolean}>();
-  const minimizedFrom=new Map<number,number>();
+  const minimizedFrom=new Map<number,{workspaceId:number;floating:boolean;rect:Rect}>();
   let desktopWorkspace:number|undefined,cycle:number[]=[],cycleTime=0,cycleFocus=0;
 
   function notify(next:DesktopState|null){
@@ -49,9 +49,10 @@ export function createWindowManager(){
         const next={...parseTree(tree),outputs:parseOutputs(outputs)};
         for(const id of saved.keys())if(!next.windows.some(w=>w.id===id))saved.delete(id);
         for(const id of minimizedFrom.keys())if(!next.windows.some(w=>w.id===id&&w.minimized))minimizedFrom.delete(id);
+        lastError="";
         notify(next);
         return next;
-      }catch(error){notify(null);throw error;}
+      }catch(error){lastError=String(error);notify(null);throw error;}
     })().finally(()=>{pending=null;});
     return pending;
   }
@@ -67,10 +68,12 @@ export function createWindowManager(){
   async function reveal(window:DesktopWindow,snapshot:DesktopState){
     const selector=windowCriterion(window.id);
     if(window.minimized){
-      const original=snapshot.workspaces.find(ws=>ws.id===minimizedFrom.get(window.id));
+      const savedState=minimizedFrom.get(window.id);
+      const original=snapshot.workspaces.find(ws=>ws.id===savedState?.workspaceId);
       let target="current";
       if(original){try{target=workspaceArgument(original.name);}catch{/* current workspace fallback */}}
       await swayCommand(selector+" move container to workspace "+target);
+      if(savedState&&!savedState.floating)await swayCommand(selector+" floating disable");
     }
     await swayCommand(selector+" focus");
   }
@@ -83,7 +86,7 @@ export function createWindowManager(){
       if(operation==="focus"){await reveal(window,snapshot);return;}
       if(operation==="minimize"){
         if(window.minimized)return;
-        minimizedFrom.set(id,window.workspaceId);
+        minimizedFrom.set(id,{workspaceId:window.workspaceId,floating:window.floating,rect:window.rect});
         await swayCommand(selector+" move scratchpad");
         return;
       }
@@ -158,7 +161,7 @@ export function createWindowManager(){
     return GLib.SOURCE_CONTINUE;
   });
   void refresh().catch(()=>{});
-  return {refresh,action,workspace,move,shortcut,serial,get state(){return state;},
+  return {refresh,action,workspace,move,shortcut,serial,get state(){return state;},get lastError(){return lastError;},
     subscribe(listener:Listener){listeners.add(listener);listener(state);return()=>listeners.delete(listener);},
     stop(){stopped=true;GLib.source_remove(timer);listeners.clear();}};
 }
