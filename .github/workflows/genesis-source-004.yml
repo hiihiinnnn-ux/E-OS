@@ -1,0 +1,44 @@
+name: Genesis 004 upstream source review
+on:
+  push:
+    branches: ['ops/genesis-source-004']
+permissions:
+  actions: read
+  contents: read
+jobs:
+  inventory:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Load inventory from verified build and public release metadata
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/releases" --jq '[.[] | select(.draft==false) | {name,tag_name,html_url,prerelease,draft,published_at,assets:[.assets[]|{name,size,state,browser_download_url,digest}]}]' > published.json
+          for attempt in $(seq 1 32); do
+            if gh api "repos/$GITHUB_REPOSITORY/actions/runs/50387388161/artifacts" --jq '.artifacts[].name' | grep -Fxq genesis-004-inventory; then break; fi
+            if [[ $(gh api "repos/$GITHUB_REPOSITORY/actions/runs/50387388161" --jq .status) == completed ]]; then break; fi
+            sleep 30
+          done
+          gh run download 50387388161 -n genesis-004-inventory -D inventory
+      - name: Authenticate source indexes with Debian archive keys
+        run: |
+          mkdir lists
+          docker run --rm -v "$PWD/lists:/lists" debian:trixie bash -euc '
+            sed -i "s/^Types: deb$/Types: deb-src/; s/^Components: main$/Components: main non-free-firmware/" /etc/apt/sources.list.d/debian.sources
+            apt-get -o Acquire::GzipIndexes=false -o Acquire::Retries=3 -o APT::Update::Error-Mode=any update
+            cp /var/lib/apt/lists/*_Sources /lists/
+          '
+          python3 distribution/release/source-kit.py index
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: genesis-source-map
+          path: |
+            published.json
+            Debian-sources.json
+            missing.json
+          retention-days: 14
