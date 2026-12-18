@@ -20,11 +20,15 @@ test("compiled payload retains native adapter and valid protocol", async t => {
   assert.match(readFileSync(join(dir,"build/desktop/ollama-protocol.js"),"utf8"),/\/api\/tags/);
   assert.match(readFileSync(join(dir,"build/desktop/quick-settings.js"),"utf8"),/createQuickSettings/);
   assert.match(readFileSync(join(dir,"build/desktop/system-apps.js"),"utf8"),/createTaskManager/);
+  assert.match(readFileSync(join(dir,"build/desktop/performance-view.js"),"utf8"),/createPerformanceView/);
+  assert.match(readFileSync(join(dir,"build/desktop/performance.js"),"utf8"),/cpuUtilization/);
   assert.match(readFileSync(join(dir,"build/desktop/app-icons.js"),"utf8"),/loadAppIcon/);
   assert.equal(readFileSync(join(dir,"assets/icons/ai.png")).subarray(0,8).toString("hex"),"89504e470d0a1a0a");
   for (const id of ["engine","monitor","settings","browser","files","installer","tasks","devices"]) assert.match(readFileSync(join(dir,"assets/icons/"+id+".svg"),"utf8"),/<svg/);
   assert.match(readFileSync(join(dir,"build/desktop/update-manager.js"),"utf8"),/createUpdateManager/);
   assert.match(readFileSync(join(dir,"build/desktop/update-protocol.js"),"utf8"),/api\.github\.com/);
+  for(const name of ["window-state","application-registry","native-applications","window-ui","display-settings"])
+    assert.ok(readFileSync(join(dir,"build/desktop/"+name+".js"),"utf8").length>0);
   assert.match(readFileSync(join(dir,"assets/icons/updates.svg"),"utf8"),/<svg/);
   const src=readFileSync(join(dir,"runtime/src/server.js"),"utf8");
   assert.ok(!/from\s+["'][^"']+\.ts["']/.test(src));

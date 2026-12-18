@@ -11,6 +11,7 @@ declare const ARGV: string[];
 
 if (new Gio.Credentials().get_unix_user() === 0) throw Error("Refusing root terminal");
 if (ARGV.length && (ARGV.length !== 2 || ARGV[0] !== "--cwd")) throw Error("Usage: EL Terminal [--cwd DIRECTORY]");
+GLib.set_prgname("el-os-terminal");
 Gtk.init(null);
 const css = new Gtk.CssProvider();
 css.load_from_data(`window { background-color: ${elI.colors.surface}; color: ${elI.colors.text}; }`);

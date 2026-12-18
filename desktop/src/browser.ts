@@ -12,6 +12,7 @@ declare function print(text: string): void;
 const smoke = ARGV.length === 1 && ARGV[0] === "--smoke";
 if (ARGV.length && !smoke) throw new Error("Unsupported browser options");
 if (new Gio.Credentials().get_unix_user() === 0) throw new Error("Refusing root browser");
+GLib.set_prgname("el-os-browser");
 Gtk.init(null);
 const context = WebKit.WebContext.new_ephemeral();
 context.set_sandbox_enabled(true);

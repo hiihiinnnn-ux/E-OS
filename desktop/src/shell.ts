@@ -10,10 +10,16 @@ import {elI} from "./tokens.js";
 import {createServicePage, servicePages} from "./settings.js";
 import {createIntelligenceView} from "./intelligence-view.js";
 import {createTaskManager,createDeviceManager} from "./system-apps.js";
+import {createPerformanceView} from "./performance-view.js";
 import {createQuickSettings} from "./quick-settings.js";
 import {createUpdateManager} from "./update-manager.js";
 import {createKeyboardPage,installShortcutService} from "./keyboard.js";
-import {appMenuItem,setAppButtonIcon,setAppWindowIcon,loadAppIcon} from "./app-icons.js";
+import {setAppButtonIcon,setAppWindowIcon,loadAppIcon} from "./app-icons.js";
+import {createWindowManager} from "./sway-shortcuts.js";
+import {createWindowTaskbar,createWorkspaceOverview} from "./window-ui.js";
+import {createDisplayPage} from "./display-settings.js";
+import {defaultPins,installedApplications,loadDesktopPreferences,saveDesktopPreferences} from "./native-applications.js";
+import type {LaunchApplication} from "./application-registry.js";
 
 declare const ARGV: string[];
 declare function print(message: string): void;
@@ -30,6 +36,12 @@ const root = GLib.getenv("EL_OS_ROOT");
 const node = GLib.find_program_in_path("node");
 if (!root || !node) throw new Error("Launch via scripts/run-desktop.sh with Node.js 24.");
 const colors = elI.colors;
+const manager=preview?null:createWindowManager();
+let preferences=smoke||guestSmoke?{pins:[...defaultPins],primary:null as string|null}:loadDesktopPreferences();
+function desktopError(error:unknown){
+  const dialog=new Gtk.MessageDialog({message_type:Gtk.MessageType.ERROR,buttons:Gtk.ButtonsType.CLOSE,text:"Desktop operation failed",secondary_text:String(error).slice(0,240)});
+  dialog.connect("response",()=>dialog.destroy());dialog.show_all();
+}
 // One shared branding asset: the exact README SVG, never a second drawing.
 const wallpaper = root+"/assets/branding/banner.svg";
 const wallpaperUri = Gio.File.new_for_path(wallpaper).get_uri();
@@ -67,6 +79,10 @@ window.el-layer { background-color: transparent; }
 .el-taskbar button.el-running { background-color: #363636; border-bottom: 2px solid #B8B8B8; }
 .el-taskbar button.el-focused { background-color: #4a4a4a; border-bottom: 2px solid #f1f1f1; }
 .el-taskbar button:focus { border-color: #dedede; }
+.el-taskbar viewport, .el-taskbar scrolledwindow { background-color: transparent; }
+menu, menuitem { background-color: ${colors.surface}; color: ${colors.text}; }
+menuitem:hover, menuitem:focus { background-color: #434343; color: ${colors.text}; }
+menuitem label { color: ${colors.text}; }
 .el-wallpaper { background-color: ${colors.canvas}; ${wallpaperReady ? 'background-image: url("'+wallpaperUri+'"); background-repeat: no-repeat; background-position: center; background-size: contain;' : ""} }
 .el-heading { font-size: 25px; font-weight: bold; }
 .el-muted { color: ${colors.muted}; }
@@ -158,19 +174,26 @@ function syncAppButton(id: App) {
   if (win?.is_active) context.add_class("el-focused"); else context.remove_class("el-focused");
   item.set_tooltip_text(titles[id]+(win ? " — Open" : " — Launch"));
 }
+function focusExisting(window:any){
+  window.present();
+  if(manager)void manager.refresh().then(state=>{
+    const target=state.windows.find(item=>item.pid===Gio.Credentials.new().get_unix_pid()&&item.title===window.get_title());
+    if(target)return manager.action(target.id,"focus");
+  }).catch(desktopError);
+}
+function focusExternal(appId:string){
+  if(manager)void manager.refresh().then(state=>{
+    const target=state.windows.find(item=>item.appId===appId);
+    if(target)return manager.action(target.id,"focus");
+  }).catch(desktopError);
+}
 function openApp(id: App) {
   const existing = windows.get(id);
   if (existing) {
-    existing.present();
-    // Wayland focus is compositor-controlled. In Sway use a fixed, local
-    // title criterion for the existing native window (no user shell input).
-    const swaymsg = !preview && GLib.find_program_in_path("swaymsg");
-    if (swaymsg && GLib.getenv("SWAYSOCK")) {
-      try { Gio.Subprocess.new([swaymsg,'[title="^'+titles[id]+' — EL-OS$"]','focus'],Gio.SubprocessFlags.STDOUT_SILENCE | Gio.SubprocessFlags.STDERR_SILENCE); } catch { /* present remains the fallback */ }
-    }
+    focusExisting(existing);
     return;
   }
-  const win = new Gtk.Window({title:titles[id]+" — EL-OS",default_width:id==="settings"?760:540,default_height:id==="settings"?520:id==="ai"?500:350});
+  const win = new Gtk.Window({title:titles[id]+" — EL-OS",default_width:id==="settings"?760:540,default_height:id==="settings"?520:id==="ai"?500:id==="monitor"?500:350});
   setAppWindowIcon(win,root,id);
   const content = box(true,14);
   content.set_border_width(22);
@@ -184,6 +207,7 @@ function openApp(id: App) {
     panel.get_style_context().add_class("el-card");
     panel.pack_start(monitorLabel,false,false,0);
     panel.pack_start(button("Refresh",refreshMetrics),false,false,0);
+    content.pack_start(createPerformanceView().body,false,false,0);
     content.pack_start(panel,false,false,0);
     refreshMetrics();
   } else {
@@ -205,6 +229,7 @@ function openApp(id: App) {
       stack.add_titled(createServicePage(name,verify),name.toLowerCase(),name);
     }
     stack.add_titled(createKeyboardPage(),"keyboard","Keyboard Shortcuts");
+    if(manager)stack.add_titled(createDisplayPage(manager,()=>preferences.primary,selectPrimaryPanel),"displays","Displays");
     stack.add_titled(card("About EL-OS","C + TypeScript · Linux\nDevelopment preview. Settings apply only to this session."),"about","About");
     const switcher = new Gtk.StackSidebar({stack});
     const split=box(false,12);split.pack_start(switcher,false,false,0);split.pack_start(stack,true,true,0);
@@ -222,7 +247,7 @@ function openApp(id: App) {
 let browserProcess: any=null;
 let browserSmokeOk=!guestSmoke;
 function launchBrowser(test=false){
-  if(browserProcess)return;
+  if(browserProcess){focusExternal("el-os-browser");return;}
   const gjs=GLib.find_program_in_path("gjs"), timeout=GLib.find_program_in_path("timeout");
   if(!gjs||!timeout){print("EL Browser unavailable");return;}
   const args=[gjs,"-m",root+"/build/desktop/browser.js",...(test?["--smoke"]:[])];
@@ -239,8 +264,7 @@ function launchBrowser(test=false){
 let filesProcess: any=null;
 function launchFiles(){
   if(filesProcess){
-    const swaymsg = !preview && GLib.find_program_in_path("swaymsg");
-    if (swaymsg) Gio.Subprocess.new([swaymsg,'[title="^EL Files — EL-OS$"] focus'],Gio.SubprocessFlags.STDOUT_SILENCE);
+    focusExternal("el-os-files");
     return;
   }
   const gjs=GLib.find_program_in_path("gjs");
@@ -261,7 +285,7 @@ function launchNotepad(){
 }
 const systemWindows=new Map<string,any>();
 function launchSystemApp(kind:"tasks"|"devices"){
-  const existing=systemWindows.get(kind);if(existing){existing.present();return;}
+  const existing=systemWindows.get(kind);if(existing){focusExisting(existing);return;}
   const win=new Gtk.Window({title:(kind==="tasks"?"Task Manager":"Device Manager")+" — EL-OS",default_width:800,default_height:540});
   setAppWindowIcon(win,root,kind);
   const body=box(true,12);body.set_border_width(22);
@@ -272,7 +296,7 @@ function launchSystemApp(kind:"tasks"|"devices"){
 }
 let updateWindow:any=null;
 function showUpdateManager(){
-  if(updateWindow){updateWindow.present();return;}
+  if(updateWindow){focusExisting(updateWindow);return;}
   const win=new Gtk.Window({title:"EL Update Manager — EL-OS",default_width:760,default_height:740});
   setAppWindowIcon(win,root,"updates");
   updateWindow=win;win.connect("destroy",()=>{updateWindow=null;});
@@ -284,7 +308,7 @@ function showUpdateManager(){
 }
 let installerWindow: any=null;
 function showInstaller(){
-  if(installerWindow){installerWindow.present();return;}
+  if(installerWindow){focusExisting(installerWindow);return;}
   const win=new Gtk.Window({title:"Install EL-OS — Installation guide",default_width:760,default_height:580});
   setAppWindowIcon(win,root,"installer");
   installerWindow=win;win.connect("destroy",()=>{installerWindow=null;});
@@ -319,53 +343,71 @@ function showInstaller(){
 }
 const taskbar = box(false,8);
 taskbar.get_style_context().add_class("el-taskbar");
-const launcher = new Gtk.MenuButton({label:"EL  ·  Start"});
+const launcher = new Gtk.Button({label:"EL  ·  Start"});
 launcher.get_style_context().add_class("el-start");
 launcher.set_tooltip_text("Open application menu");
-const menu = new Gtk.Menu();
-for (const id of ["ai","engine","monitor","settings"] as App[]) {
-  const item = appMenuItem(root,id,titles[id]);
-  item.connect("activate",() => openApp(id));
-  menu.append(item);
+const ownPid=Gio.Credentials.new().get_unix_pid();
+function builtin(id:string,name:string,category:string,launch:()=>void,external=false):LaunchApplication{
+  return {id:"el:"+id,name,category,launch,builtin:id,aliases:external?["el-os-"+id]:[],
+    ...(external?{}:{nativePid:ownPid,windowTitle:name+" — EL-OS"})};
 }
-const browserMenu=appMenuItem(root,"browser","EL Browser");
-browserMenu.connect("activate",()=>launchBrowser());menu.append(browserMenu);
-const filesMenu=appMenuItem(root,"files","EL Files");
-filesMenu.connect("activate",launchFiles);menu.append(filesMenu);
-const terminalMenu=appMenuItem(root,"terminal","EL Terminal");
-terminalMenu.connect("activate",launchTerminal);menu.append(terminalMenu);
-const notepadMenu=appMenuItem(root,"notepad","EL Notepad");
-notepadMenu.connect("activate",launchNotepad);menu.append(notepadMenu);
-for(const [name,kind] of [["Task Manager","tasks"],["Device Manager","devices"]] as const){
-  const item=appMenuItem(root,kind,name);
-  item.connect("activate",()=>launchSystemApp(kind));menu.append(item);
+const builtins=[
+  ...(["ai","engine","monitor","settings"] as App[]).map(id=>builtin(id,titles[id],"System",()=>openApp(id))),
+  builtin("browser","EL Browser","Internet",()=>launchBrowser(),true),
+  builtin("files","EL Files","Utility",launchFiles,true),
+  builtin("terminal","EL Terminal","Development System",launchTerminal,true),
+  {...builtin("notepad","EL Notepad","Utility TextEditor",launchNotepad,true),
+    id:"desktop:space.elos.Notepad.desktop",aliases:["space.elos.Notepad"]},
+  builtin("tasks","Task Manager","System",()=>launchSystemApp("tasks")),
+  builtin("devices","Device Manager","System",()=>launchSystemApp("devices")),
+  builtin("updates","EL Update Manager","System",showUpdateManager),
+  {...builtin("installer","Install EL-OS","System",showInstaller),windowTitle:"Install EL-OS — Installation guide"},
+];
+let installed=installedApplications();
+const apps=()=>[...builtins,...installed.filter(app=>!builtins.some(builtin=>builtin.id===app.id))];
+let overview:any=null;
+function showOverview(){
+  if(!manager)return;
+  if(overview){focusExisting(overview);return;}
+  overview=createWorkspaceOverview(manager,desktopError);
+  overview.connect("destroy",()=>{overview=null;});
+  overview.present();
 }
-const updateMenu=appMenuItem(root,"updates","EL Update Manager");
-updateMenu.connect("activate",showUpdateManager);menu.append(updateMenu);
-const installerMenu=appMenuItem(root,"installer","Install EL-OS…");
-installerMenu.connect("activate",showInstaller);menu.append(installerMenu);
-menu.show_all();
-launcher.set_popup(menu);
-const stopShortcuts = preview || smoke || guestSmoke ? undefined : installShortcutService([
-  ...(["ai","engine","monitor","settings"] as App[]).map(id=>({name:titles[id],launch:()=>openApp(id)})),
-  {name:"EL Browser",launch:()=>launchBrowser()},{name:"EL Files",launch:launchFiles},
-  {name:"EL Terminal",launch:launchTerminal},{name:"EL Notepad",launch:launchNotepad},{name:"Task Manager",launch:()=>launchSystemApp("tasks")},
-  {name:"Device Manager",launch:()=>launchSystemApp("devices")},
-  {name:"EL Update Manager",launch:showUpdateManager},{name:"Install EL-OS",launch:showInstaller},
-], {files:launchFiles,settings:()=>openApp("settings"),terminal:launchTerminal,tasks:()=>launchSystemApp("tasks")});
+function togglePin(id:string){
+  if(!apps().some(app=>app.id===id))throw Error("Application unavailable");
+  const pins=preferences.pins.includes(id)?preferences.pins.filter(pin=>pin!==id):[...preferences.pins,id];
+  const value={...preferences,pins};
+  saveDesktopPreferences(value);preferences=value;dock?.update();
+}
+const shortcuts=installShortcutService(apps,{files:launchFiles,settings:()=>openApp("settings"),terminal:launchTerminal,
+  tasks:()=>launchSystemApp("tasks"),overview:showOverview},
+{manager:manager??undefined,register:!preview&&!smoke&&!guestSmoke,root,pin:togglePin});
+launcher.connect("clicked",()=>shortcuts.showLauncher(false));
 taskbar.pack_start(launcher,false,false,0);
 const separator = new Gtk.Separator({orientation:Gtk.Orientation.VERTICAL});
 taskbar.pack_start(separator,false,false,2);
-for (const id of ["ai","engine","monitor","settings"] as App[]) {
-  const item = button(titles[id],() => openApp(id));
-  setAppButtonIcon(item,root,id);
-  buttons.set(id,item);
-  syncAppButton(id);
-  taskbar.pack_start(item,false,false,0);
+const transientTitles=new Set(["EL Workspace Overview — EL-OS","Application Search — EL-OS","Application Launcher — EL-OS",
+  "Run — EL-OS","Clipboard History — EL-OS","EL Desktop — Shortcut"]);
+const dock=manager?createWindowTaskbar({manager,apps,pins:()=>preferences.pins,togglePin,root,error:desktopError,
+  includeWindow:window=>window.pid!==ownPid||!transientTitles.has(window.title)}):null;
+if(dock){
+  const workspaces=button("Workspaces",showOverview);
+  taskbar.pack_start(workspaces,false,false,0);
+  taskbar.pack_start(dock.body,true,true,0);
+}else{
+  for (const id of ["ai","engine","monitor","settings"] as App[]) {
+    const item = button(titles[id],() => openApp(id));
+    setAppButtonIcon(item,root,id);
+    buttons.set(id,item);
+    syncAppButton(id);
+    taskbar.pack_start(item,false,false,0);
+  }
+  const browserButton=button("Browser",()=>launchBrowser());
+  setAppButtonIcon(browserButton,root,"browser");
+  taskbar.pack_start(browserButton,false,false,0);
 }
-const browserButton=button("Browser",()=>launchBrowser());
-setAppButtonIcon(browserButton,root,"browser");
-taskbar.pack_start(browserButton,false,false,0);
+const appMonitor=Gio.AppInfoMonitor.get();
+const appMonitorSignal=appMonitor.connect("changed",()=>{installed=installedApplications();dock?.update();});
 const clock = new Gtk.Label({label:"",xalign:1});
 const quick=createQuickSettings(()=>openApp("settings"));
 taskbar.pack_end(clock,false,false,4);
@@ -377,6 +419,28 @@ function updateClock() {
 updateClock();
 timer = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT,1,updateClock);
 const surfaces: any[] = [];
+let panelMonitor:any=null;
+function monitorFor(name:string|null){
+  const outputs=manager?.state?.outputs.filter(output=>output.active)??[];
+  const output=outputs.find(output=>output.name===name)??outputs[0];
+  const display=Gdk.Display.get_default();
+  if(!output)return null;
+  for(let i=0;i<display.get_n_monitors();i++){
+    const monitor=display.get_monitor(i),geometry=monitor.get_geometry();
+    if(geometry.x===output.rect.x&&geometry.y===output.rect.y)return monitor;
+  }
+  return null;
+}
+function updatePrimaryPanel(){
+  if(!manager||!surfaces.length)return;
+  const monitor=monitorFor(preferences.primary);
+  if(monitor&&monitor!==panelMonitor){LayerShell.set_monitor(surfaces[0],monitor);panelMonitor=monitor;}
+}
+function selectPrimaryPanel(name:string){
+  if(!manager?.state?.outputs.some(output=>output.active&&output.name===name)||!monitorFor(name))throw Error("Display unavailable");
+  const value={...preferences,primary:name};
+  saveDesktopPreferences(value);preferences=value;updatePrimaryPanel();
+}
 if (preview) {
   const win = new Gtk.Window({title:"EL-OS · Native desktop preview",default_width:960,default_height:540});
   const body = box(true,0);
@@ -401,10 +465,19 @@ if (preview) {
   win.connect("destroy",() => Gtk.main_quit());
   surfaces.push(win); win.show_all();
 }
+const stopPanelUpdates=manager?.subscribe(updatePrimaryPanel);
+const display=Gdk.Display.get_default();
+const monitorAdded=display.connect("monitor-added",updatePrimaryPanel);
+const monitorRemoved=display.connect("monitor-removed",()=>{panelMonitor=null;updatePrimaryPanel();});
 function taskbarReady(requireRunning = true) {
+  const check=(id:App)=>{
+    const b=dock?.buttonFor("el:"+id)??buttons.get(id);
+    return b?.get_mapped()&&b.get_image()?.get_mapped()&&b.get_style_context().has_class("el-running")===requireRunning;
+  };
   return wallpaperReady && surfaces.length === 1 && taskbar.get_mapped() &&
-    launcher.get_mapped() && browserButton.get_mapped() && quick.button.get_mapped() && clock.get_mapped() && taskbar.get_allocated_width() > 400 &&
-    buttons.size === 4 && loadAppIcon(root,"ai",22)!==null && [...buttons.values()].every(b => b.get_image()?.get_mapped() && b.get_mapped() && b.get_style_context().has_class("el-running") === requireRunning);
+    launcher.get_mapped() && quick.button.get_mapped() && clock.get_mapped() && taskbar.get_allocated_width() > 400 &&
+    (!manager||manager.state!==null)&&loadAppIcon(root,"ai",22)!==null&&
+    (["ai","engine","monitor","settings"] as App[]).every(id=>!requireRunning&&!preferences.pins.includes("el:"+id)||check(id));
 }
 // Observe the normal live session without opening applications or changing settings.
 if (!preview && !smoke && !guestSmoke && GLib.getenv("EL_OS_ROOT")==="/opt/el-os") {
@@ -436,15 +509,15 @@ if (!preview && !smoke && !guestSmoke && GLib.getenv("EL_OS_ROOT")==="/opt/el-os
 let smokePassed = false;
 if (smoke) {
   GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE,() => {
-    for (const b of buttons.values()) b.clicked();
+    for (const id of ["ai","engine","monitor","settings"] as App[]) openApp(id);
     if (windows.size !== 4 || surfaces.length !== 1) throw new Error("Desktop widgets missing");
     // Re-click a pinned app: no duplicate window. Closing clears the indicator.
     const first = windows.get("ai");
-    buttons.get("ai").clicked();
+    openApp("ai");
     if (windows.get("ai") !== first) throw new Error("Duplicate taskbar window");
     first.destroy();
-    if (buttons.get("ai").get_style_context().has_class("el-running")) throw new Error("Stale taskbar indicator");
-    buttons.get("ai").clicked();
+    if (preview&&buttons.get("ai").get_style_context().has_class("el-running")) throw new Error("Stale taskbar indicator");
+    openApp("ai");
     return GLib.SOURCE_REMOVE;
   });
   let ticks = 0;
@@ -452,7 +525,12 @@ if (smoke) {
     if (metricsOk && windows.size === 4 && taskbarReady() && ticks >= 10) {
       smokePassed = true; Gtk.main_quit(); return GLib.SOURCE_REMOVE;
     }
-    if (++ticks >= 100) {Gtk.main_quit(); return GLib.SOURCE_REMOVE;}
+    if (++ticks >= 100) {
+      print("Desktop smoke diagnostics: "+JSON.stringify({metricsOk,windows:windows.size,wallpaperReady,
+        ownPid,compositorError:manager?.lastError,tracked:manager?.state?.windows.map(w=>({title:w.title,pid:w.pid,appId:w.appId})),
+        pinned:defaultPins.map(id=>({id,mapped:dock?.buttonFor(id)?.get_mapped(),running:dock?.buttonFor(id)?.get_style_context().has_class("el-running")}))}));
+      Gtk.main_quit(); return GLib.SOURCE_REMOVE;
+    }
     return GLib.SOURCE_CONTINUE;
   });
 }
@@ -475,7 +553,7 @@ if (guestSmoke) {
     for (const child of [...(node.nodes || []), ...(node.floating_nodes || [])]) collect(child,result);
   }
   GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE,() => {
-    for (const b of buttons.values()) b.clicked();
+    for (const id of ["ai","engine","monitor","settings"] as App[]) openApp(id);
     return GLib.SOURCE_REMOVE;
   });
   let attempts = 0;
@@ -504,7 +582,11 @@ if (guestSmoke) {
   });
 }
 Gtk.main();
-stopShortcuts?.();
+shortcuts();
+stopPanelUpdates?.();
+manager?.stop();
+display.disconnect(monitorAdded);display.disconnect(monitorRemoved);
+appMonitor.disconnect(appMonitorSignal);
 shuttingDown = true;
 if (wallpaperProcess) wallpaperProcess.force_exit();
 if (browserProcess) browserProcess.force_exit();

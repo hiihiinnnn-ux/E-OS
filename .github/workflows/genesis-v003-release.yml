@@ -123,6 +123,9 @@ jobs:
           The installed-disk lab passed two boots for each firmware mode on disposable QEMU disks. Lab-only auto-login does not prove manual password login.
           Physical hardware, Secure Boot, dual boot and recovery are NOT verified.
           Includes EL-I identity, native app icons, EL Files, browser, device and task managers, and EL Update Manager. Ollama integration is opt-in.
+          Includes EL Notepad, the live CPU and memory monitor, per-process metrics, grouped taskbar,
+          workspace overview, installed application discovery, window snapping, and multi-display controls.
+          Physical display and gesture hardware still require validation.
           Native terminal and keyboard shortcuts are included. Signed in-place EL payload upgrades passed disposable-key BIOS/UEFI labs; the production archive is not active.
           Use Live mode first. Do not select a destructive install on a real drive.
           No bundled production credentials. No public distribution approval.
