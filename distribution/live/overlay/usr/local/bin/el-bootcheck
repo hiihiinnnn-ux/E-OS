@@ -38,21 +38,4 @@ for device in /sys/bus/virtio/drivers/virtio_gpu/virtio*; do
 done
 [ "$driver_found" -eq 1 ] || { echo "Virtio GPU function driver not bound" >&2; ls -l /sys/bus/virtio/drivers/ >&2; exit 1; }
 echo EL_HARDWARE_VIRTIO_PASS
-# Non-root guest, temporary home, no network, no authentication or project trust.
-(
-  HOME=$(mktemp -d)
-  export HOME PATH=/usr/local/bin:/usr/bin:/bin
-  trap 'rm -rf -- "$HOME"' EXIT
-  cd "$HOME"
-  elai --help
-  elai agent --help
-  elai doctor
-  elai codex --version
-  elai git --version
-  elai gh --version
-  elai tmux -V
-  ssh -V
-  rg --version
-)
-echo EL_TERMINAL_TOOLS_PASS
 echo "EL_OS_BOOTCHECK_PASS"

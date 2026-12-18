@@ -85,7 +85,7 @@ class TerminalTools(unittest.TestCase):
         packages = (live / 'package-list.txt').read_text().splitlines()
         for package in ['git', 'gh', 'tmux', 'openssh-client', 'python3', 'ripgrep']:
             self.assertIn(package, packages)
-        for name in ['overlay/usr/local/bin/el-bootcheck', 'test-boot.sh']:
+        for name in ['overlay/usr/local/bin/el-terminal-check', 'overlay/usr/local/bin/el-desktop-check', 'test-boot.sh']:
             self.assertIn('EL_TERMINAL_TOOLS_PASS', (live / name).read_text())
 
 
