@@ -50,6 +50,7 @@ function rename(folder:any,old:string,name:string){
   // No OVERWRITE flag. Existing destinations fail instead of replacing data.
   source.move(folder.get_child(safeName(name)),Gio.FileCopyFlags.NOFOLLOW_SYMLINKS,null,null);
 }
+GLib.set_prgname("el-os-files");
 Gtk.init(null);
 const c=elI.colors,css=new Gtk.CssProvider();
 css.load_from_data("window {background:"+c.canvas+";color:"+c.text+"} entry,button,list, row {background:"+c.surface+";color:"+c.text+"} button {padding:6px 10px;border:1px solid #555;border-radius:8px} row:selected {background:#4a4a4a} row {padding:6px} .muted {color:"+c.muted+"}");

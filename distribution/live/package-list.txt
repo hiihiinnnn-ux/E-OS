@@ -8,6 +8,7 @@ libpam-systemd
 dbus-user-session
 dbus-x11
 sway
+xwayland
 swaybg
 swaylock
 grim
