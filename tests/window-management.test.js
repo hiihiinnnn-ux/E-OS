@@ -35,6 +35,10 @@ async function main(){
   let state=await manager.refresh();
   assert(state.outputs.filter(o=>o.active).length===2,"Two actual outputs required");
   assert(new Set(state.outputs.map(o=>o.rect.width)).size===2,"Different logical resolutions required");
+  state=await wait(s=>{
+    const primary=s.outputs.find(o=>o.name==="HEADLESS-2"),workspace=s.workspaces.find(w=>w.output===primary?.name);
+    return primary&&workspace&&workspace.rect.height<primary.rect.height;
+  },"Saved primary panel did not reserve space on the second output");
   const apps=installedApplications(),app=apps.find(a=>a.id==="desktop:org.elos.Fixture.desktop");
   assert(app&&searchApplications(apps,"development fixture").some(a=>a.id===app.id),"Desktop registry/category search failed");
   assert(!apps.some(a=>a.id==="desktop:org.elos.Hidden.desktop"),"Hidden application exposed");
@@ -85,7 +89,7 @@ async function main(){
   widgetWindow=new Gtk.Window({title:"EL display settings test",default_width:580,default_height:400});
   widgetWindow.add(displayView);widgetWindow.show_all();
   const widgets=descendants(displayView);
-  const byName=name=>widgets.find(w=>w.get_accessible().get_name()===name);
+  const byName=name=>widgets.find(w=>w.get_accessible().accessible_name===name);
   const byLabel=name=>widgets.find(w=>w instanceof Gtk.Button&&w.get_label()===name);
   const before=manager.state.outputs.find(o=>o.name==="HEADLESS-2");
   assert(before?.active,"Second output unavailable");
@@ -110,6 +114,13 @@ async function main(){
     if(Number(child.get_identifier())===remaining.pid)child.force_exit();
   }
   await wait(s=>!s.windows.some(w=>w.id===two.id),"Crashed window remained tracked");
+  await swayCommand("exec xterm -class ELTestXTerm -title EL-XWayland -e /usr/bin/sleep 120");
+  state=await wait(s=>s.windows.some(w=>w.wmClass==="ELTestXTerm"),"XWayland window was not tracked");
+  const legacy=state.windows.find(w=>w.wmClass==="ELTestXTerm");
+  await manager.action(legacy.id,"focus");
+  await wait(s=>s.windows.some(w=>w.id===legacy.id&&w.focused),"XWayland focus failed");
+  await manager.action(legacy.id,"close");
+  await wait(s=>!s.windows.some(w=>w.id===legacy.id),"XWayland close did not update state");
   print("EL_WINDOW_MANAGEMENT_PASS");
 }
 let passed=false;

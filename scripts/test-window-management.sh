@@ -8,6 +8,9 @@ export EL_WINDOW_TEST_PNG="$root/build/window-management-native.png"
 export XDG_RUNTIME_DIR="$fixture/runtime" XDG_CONFIG_HOME="$fixture/config" XDG_DATA_HOME="$fixture/data"
 export XDG_CURRENT_DESKTOP=sway WLR_BACKENDS=headless WLR_RENDERER=pixman WLR_LIBINPUT_NO_DEVICES=1 WLR_HEADLESS_OUTPUTS=2
 mkdir -m 700 "$XDG_RUNTIME_DIR" "$XDG_CONFIG_HOME" "$XDG_DATA_HOME" "$fixture/home"
+mkdir -m 700 "$XDG_CONFIG_HOME/el-os"
+printf '%s\n' '{"pins":["el:ai","el:engine","el:monitor","el:settings","el:browser"],"primary":"HEADLESS-2"}' >"$XDG_CONFIG_HOME/el-os/desktop.json"
+chmod 600 "$XDG_CONFIG_HOME/el-os/desktop.json"
 mkdir "$XDG_DATA_HOME/applications"
 cat >"$XDG_DATA_HOME/applications/org.elos.Fixture.desktop" <<EOF
 [Desktop Entry]

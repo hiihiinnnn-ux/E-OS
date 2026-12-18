@@ -78,6 +78,10 @@ window.el-layer { background-color: transparent; }
 .el-taskbar button.el-running { background-color: #363636; border-bottom: 2px solid #B8B8B8; }
 .el-taskbar button.el-focused { background-color: #4a4a4a; border-bottom: 2px solid #f1f1f1; }
 .el-taskbar button:focus { border-color: #dedede; }
+.el-taskbar viewport, .el-taskbar scrolledwindow { background-color: transparent; }
+menu, menuitem { background-color: ${colors.surface}; color: ${colors.text}; }
+menuitem:hover, menuitem:focus { background-color: #434343; color: ${colors.text}; }
+menuitem label { color: ${colors.text}; }
 .el-wallpaper { background-color: ${colors.canvas}; ${wallpaperReady ? 'background-image: url("'+wallpaperUri+'"); background-repeat: no-repeat; background-position: center; background-size: contain;' : ""} }
 .el-heading { font-size: 25px; font-weight: bold; }
 .el-muted { color: ${colors.muted}; }
