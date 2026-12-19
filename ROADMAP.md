@@ -1,18 +1,18 @@
 # Roadmap
 
-Status as of 2026-12-11; completed items are scoped to the evidence linked below, not a production certification.
+[Genesis 0.0.4](https://github.com/hiihiinnnn-ux/E-OS/releases/tag/v0.0.4-genesis) is the first official release. [Build and virtual machine evidence](https://github.com/hiihiinnnn-ux/E-OS/actions/runs/50469583283).
 
 ## Genesis (0.0.x)
 - [x] Native C core, typed TypeScript runtime, Debian live image and BIOS/UEFI QEMU boot.
 - [x] Native GTK/Wayland desktop baseline, launcher, EL Files, browser, Settings, Task Manager, Device Manager and Quick Settings.
-- [x] Terminal PTY and Wayland keyboard shortcuts in development source.
-- [x] Signed 0.0.2 → 0.0.3 payload upgrade using disposable keys in isolated Debian and installed BIOS/UEFI VMs.
-- [ ] Production public trust anchor integrated into main, independently confirmed and re-tested.
+- [x] EL Terminal, GitHub CLI, Git, Codex CLI, tmux, EL.ai chat and read-only agent.
+- [x] Signed 0.0.2 → 0.0.4 payload upgrade using disposable keys in isolated Debian and installed BIOS/UEFI VMs.
+- [x] EL public key integrated into main and checked against the packaged keyring.
 - [ ] Production archive signed offline, verified and published; client enrollment explicitly authorized.
-- [ ] 0.0.3 owner review ISO built from exact verified source; upstream source, firmware, installer and notices review complete before public distribution.
+- [x] Genesis 0.0.4 official x86-64 installer and live desktop with release inventories.
 - [ ] Physical hardware, manual login, recovery, Secure Boot and dual-boot validation.
 
-Evidence: [native desktop](https://github.com/hiihiinnnn-ux/E-OS/actions/runs/48769671090), [normal ISO](https://github.com/hiihiinnnn-ux/E-OS/actions/runs/48769670955), [installed upgrade](https://github.com/hiihiinnnn-ux/E-OS/actions/runs/48769670953).
+Evidence: [native desktop](https://github.com/hiihiinnnn-ux/E-OS/actions/runs/50469587532), [normal ISO](https://github.com/hiihiinnnn-ux/E-OS/actions/runs/50469587588), [installed upgrade](https://github.com/hiihiinnnn-ux/E-OS/actions/runs/50469587603).
 
 ## Later milestones
 - [ ] 0.1 Foundation: production-quality EL-I, real compositor blur where supported, gestures, accessibility and recovery.

@@ -1,10 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {parseReleases,parseMilestones} from "../release-feed.mjs";
+import {parseReleases,parseMilestones,officialDownload} from "../release-feed.mjs";
 const snapshot=JSON.parse(readFileSync(new URL("../updates.json",import.meta.url),"utf8"));
 test("snapshot lists actual published release and verified PR records",()=>{
- const result=parseReleases(snapshot.releases);assert.ok(result.length);assert.equal(result[0].version,"0.0.2");assert.ok(result.some(r=>r.version==="0.0.1"));assert.equal(parseMilestones(snapshot.milestones).length,snapshot.milestones.length);
+ const result=parseReleases(snapshot.releases);assert.ok(result.length);assert.equal(officialDownload(result).version,"0.0.4");assert.ok(result.some(r=>r.version==="0.0.1"));assert.equal(parseMilestones(snapshot.milestones).length,snapshot.milestones.length);
 });
 test("reject draft, off-repository URLs, missing checksum; allow E-OS tag with versioned title",()=>{
  const old=snapshot.releases.find(r=>r.tag_name==="v0.0.1-genesis");assert.ok(old);
@@ -15,4 +15,21 @@ test("reject draft, off-repository URLs, missing checksum; allow E-OS tag with v
 test("all timeline DOM anchors exist",()=>{
  const html=readFileSync(new URL("../index.html",import.meta.url),"utf8");
  for(const id of ["updates","feed-status","update-card","update-kind","update-title","update-date","update-description","update-link","update-prev","update-next","update-play","update-count","update-timeline","download-version","download-meta","download-iso","download-checksum"])assert.ok(html.includes('id="'+id+'"'),id);
+});
+
+test("only official releases can become the primary download",()=>{
+ const releases=[{version:"0.0.11",prerelease:true},{version:"0.0.4",prerelease:false},{version:"0.0.10",prerelease:false}];
+ assert.equal(officialDownload(releases).version,"0.0.10");
+ assert.equal(officialDownload(releases.slice(0,1)),undefined);
+});
+test("offline download links and release metadata match",()=>{
+ const r=officialDownload(parseReleases(snapshot.releases));
+ const html=readFileSync(new URL("../index.html",import.meta.url),"utf8");
+ for(const [id,href] of [["download-iso",r.iso],["download-checksum",r.checksum],["release-details",r.url]]){
+   assert.ok(html.includes('id="'+id+'" href="'+href+'"'));
+ }
+ assert.ok(html.includes((r.size/1e9).toFixed(2)+" GB"));
+ assert.match(r.digest,/^[0-9a-f]{64}$/);
+ assert.ok(html.includes(r.digest));
+ assert.ok(!/__SHA__|__SIZE__|__DATE__|DEVELOPER PREVIEW|PRE-ALPHA/.test(html));
 });

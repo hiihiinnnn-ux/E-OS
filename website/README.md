@@ -1,5 +1,7 @@
 # EL-OS official site
 
-Static dependency-free website. Vercel Root Directory: website, Framework: Other. VIEW E-OS uses original 1280×800 QEMU framebuffer images from verified CI revision 30df054eeff08f8ac0dd415d886abde5a8d9c23b (normal preview run 48516646131 artifact 16388418762, live smoke run 48516646158 artifact 16389893184). ZIP SHA-256 verified, converted losslessly PPM to PNG. No retouching, mock windows or generated assets. Website scroll/crossfade and explicit play controls are not native-motion footage. Native video remains a separate task. Genesis v0.0.1 is now listed as a published GitHub pre-release; link to its release page. Upstream licensing review remains pending. No changes to distribution licensing or OS source.
+Vercel serves the static website directory at https://e-os.space. The hero and download panel promote the first official Genesis release. Keep the HTML fallback, release snapshot and tests in sync. The live feed accepts published GitHub release assets at exact repository URLs. Pre-releases can appear in the timeline but cannot displace an official ISO.
 
-LIVE UPDATES uses a repository-owned snapshot of verified merged PRs and public release metadata plus a bounded live GitHub release check. Only downloadable published records with exact ISO/checksum URLs enter the download panel. The `E-OS` tag is supported only with a versioned release title. Offline mode keeps the snapshot and labels it stale. Timeline motion is website presentation, not native OS footage.
+The desktop and Settings images are original QEMU framebuffers from 7951919, runs 50469587545 and 50469587578. The EL Terminal capture is the unaltered native PTY test screenshot from run 50378735302, artifact 17263870425. Its paths and host prompt belong to the CI fixture. The website transitions are presentation effects.
+
+Run `node --test website/tests/release-feed.test.mjs` from the repository root.

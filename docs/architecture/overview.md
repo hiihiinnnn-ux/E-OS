@@ -15,7 +15,7 @@ flowchart TD
   Linux --> Hardware["Hardware"]
 ```
 
-Genesis target: Debian x86-64, GRUB, Debian live-build and QEMU. Existing implementation is a native read-only CLI, validated protocol, per-user runtime and client, app manifest registry, EL-I design tokens and tests. The native GTK/Wayland desktop and internal ISO have passed BIOS/UEFI graphical boot, including browser rendering and hardware inventory. Normal live preview and installed-disk BIOS/UEFI labs passed; experimental 0.0.2 assets are available and 0.0.3 remains development source. Production AI connectivity and production archive publication remain pending. Linux handles scheduling, drivers, memory and process isolation.
+Genesis target: Debian x86-64, GRUB, Debian live-build and QEMU. Existing implementation is a native read-only CLI, validated protocol, per-user runtime and client, app manifest registry, EL-I design tokens and tests. The native GTK/Wayland desktop and internal ISO have passed BIOS/UEFI graphical boot, including browser rendering and hardware inventory. Normal live preview and installed-disk BIOS/UEFI labs passed; [Genesis 0.0.4](https://github.com/hiihiinnnn-ux/E-OS/releases/tag/v0.0.4-genesis) includes the terminal tools and native desktop. The EL.ai terminal uses a separate user-authenticated web client. The EL production APT archive is inactive. Linux handles scheduling, drivers, memory and process isolation.
 
 ## Runtime contract
 
