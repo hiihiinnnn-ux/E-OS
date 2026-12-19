@@ -23,6 +23,10 @@ def resolve():
     for _,_,_,s,v in csv.reader((inv/"package-source-inventory.tsv").open(),delimiter="\t"):
         required.add((s,v))
     def package(p,v,src):
+        if p.startswith('linux-image-') or (p.endswith('-amd64-di') and '6.12.' in p):
+            required.add(('linux',v))
+            if p.endswith('-amd64-di'): return
+        if p=='debian-installer': v=re.sub('^cdrom-(gtk|isolinux)-','',v)
         fields=src.split()
         required.add((fields[0] if fields else p,fields[1].strip("()") if len(fields)>1 else re.sub(r"\+b[0-9]+$","",v)))
     for row in csv.reader((inv/"pool-inventory.tsv").open(),delimiter="\t"):
@@ -41,7 +45,7 @@ def resolve():
             for pkg in r.get("Binary","").split(", "):
                 aliases[pkg,src[1]]=src
     assert len(archive)>20000, "No signed source indexes"
-    for name in ("linux","syslinux","grub2","grub2-signed","debian-installer","live-build","shim","memtest86+","shim-signed","debian-cd","isolinux","busybox"):
+    for name in ("syslinux","grub2","grub2-signed","debian-installer","live-build","shim","memtest86+","shim-signed","debian-cd","isolinux","busybox"):
         required.update(k for k in archive if k[0]==name)
     files={};missing=[]
     for key in sorted(required):
@@ -78,7 +82,7 @@ def collect():
     files=json.loads(Path('Debian-sources.json').read_text())
     assert files and not json.loads(Path("missing.json").read_text())
     # Keep vendor firmware metadata in the index. Do not add unrelated proprietary drivers.
-    files={path:row for path,row in files.items() if path.startswith('pool/main/')}
+    files={path:row for path,row in files.items() if '/main/' in path or '.debian.tar.' in path or '/zd1211-firmware/' in path or '/dahdi-firmware/' in path}
     with concurrent.futures.ThreadPoolExecutor(max_workers=6) as pool:
         for i,_ in enumerate(pool.map(download,files.items())):
             if i%200==0:print(i,"verified",flush=True)

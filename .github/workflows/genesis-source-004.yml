@@ -33,6 +33,7 @@ jobs:
             cp /var/lib/apt/lists/*_Sources /lists/
           '
           python3 distribution/release/source-kit.py index
+          sha256sum Debian-sources.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
