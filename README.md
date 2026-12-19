@@ -1,41 +1,40 @@
 <p align="center"><img src="assets/branding/banner.svg" alt="EL-OS" width="100%"></p>
 
-# EL-OS
+# EL-OS Genesis
 
-**An experimental, open-source, AI-native operating system.**
+**[Download Genesis 0.0.4](https://e-os.space/#download)** · [Release notes and source](https://github.com/hiihiinnnn-ux/E-OS/releases/tag/v0.0.4-genesis) · [SHA-256](https://github.com/hiihiinnnn-ux/E-OS/releases/download/v0.0.4-genesis/SHA256SUMS) · [Installation guide](distribution/INSTALLATION.md)
 
-Built with C and TypeScript, EL-OS aims to bring intelligent computing, developer tools and user-controlled automation into a coherent native desktop.
+## About
 
-[Architecture](docs/architecture/overview.md) · [EL-I](docs/design/el-i.md) · [Roadmap](ROADMAP.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
+EL-OS is a Linux desktop for developers on x86-64 PCs. Genesis 0.0.4 is its first official release. The EL-I desktop runs on Debian 13 with a native GTK interface, a Wayland compositor, a TypeScript runtime for each user and system utilities written in C.
 
-> **Development status: Genesis / pre-alpha.** The downloadable experimental pre-release is [0.0.2](https://github.com/hiihiinnnn-ux/E-OS/releases/tag/E-OS); `main` is 0.0.3 development source, not a published 0.0.3 ISO. [BIOS/UEFI normal live boot](https://github.com/hiihiinnnn-ux/E-OS/actions/runs/48769670955), [native desktop tests](https://github.com/hiihiinnnn-ux/E-OS/actions/runs/48769671090) and [installed signed upgrade lab](https://github.com/hiihiinnnn-ux/E-OS/actions/runs/48769670953) passed at commit `18884f2`. Upgrade tests used disposable keys; the production APT archive is not active. Physical hardware and upstream redistribution review remain open. Do not treat public availability of older experimental assets as approval for redistribution. See [local build and VM instructions](distribution/README.md) and [release gates](distribution/RELEASE.md).
+Open your project in **EL Files** and choose **Open terminal panel**. The shell starts in that directory. Keep the files visible, split your terminal, check Git status and start Codex in another pane. Use **Super+Enter** to open a separate terminal.
 
-## Vision
+[![EL Terminal with two independent Bash panes and the Tools menu](website/captures/terminal.png)](https://github.com/hiihiinnnn-ux/E-OS/actions/runs/50378735302)
 
-- Native distribution, not a browser-based OS simulation.
-- C for native system utilities and TypeScript for the desktop, runtime and applications.
-- EL AI and EL Engine as first-class applications, with explicit permissions and no embedded credentials.
-- EL-I: monochrome, translucent, responsive, accessible and gesture-aware.
-- Independent kernel research in a separate experimental track.
-
-## Architecture
-
-| Component | Direction |
+| Included | What you can do |
 | --- | --- |
-| EL Core | C, Linux system interfaces |
-| EL Runtime | TypeScript, typed IPC |
-| EL Desktop | Wayland, Sway initially, GTK / AGS evaluation |
-| EL AI | Native assistant client |
-| EL Engine | Secure inference client |
-| Distribution | Debian live-build, x86-64, QEMU |
-| EL Kernel | Future isolated C / Assembly research |
+| **EL Terminal** | Run interactive Bash sessions with tabs, splits, search, keyboard shortcuts and a Tools menu. Use Git, GitHub CLI, tmux, OpenSSH, ripgrep, Python and Node.js. |
+| **EL.ai and Codex** | Use `elai` for chat, `elai agent` for read-only troubleshooting or `codex` for a separate coding session. Review each EL Agent diagnostic before sending. |
+| **EL Update Manager** | Check published releases, compare versions, view checksum links and preview Debian package updates. Installed systems require administrator confirmation. |
+| **EL-I desktop** | Group windows on the taskbar, switch workspaces, snap windows and adjust display layouts. |
+| **EL Files, Notepad and Browser** | Organize files, edit Unicode text with find and undo, and browse with WebKitGTK. |
+| **Task Manager and Device Manager** | Inspect per-process CPU and memory usage, performance history and hardware inventory. |
+| **Settings and Quick Settings** | Manage network, Bluetooth, audio and power controls on supported hardware. |
+| **EL AI and EL Engine** | Configure separate connections. Local model discovery and chat require an optional Ollama service and a model. |
 
-## Getting started
+Run `elai doctor` to check the bundled terminal tools offline. Sign in separately to EL.ai, Codex or GitHub when you use those online services. The image includes no personal credentials or model weights. The production EL package archive is inactive. The Update Manager can still check GitHub releases and preview Debian updates.
 
-See the [development guide](docs/development/getting-started.md). 
+## Try Genesis
 
-## Project
+Verify the ISO against **SHA256SUMS** and start in Live mode in a VM. The [release workflow](https://github.com/hiihiinnnn-ux/E-OS/actions/runs/50469583283) checks BIOS and UEFI live boot, then installs on disposable virtual disks and boots each disk twice. The lab uses automated login. Manual sign-in, physical devices, Secure Boot, dual boot and recovery remain unverified. Back up your files before partitioning.
 
-Founded by Eng. Ali Raed Hadi 
+## Build and contribute
 
-See [LICENSE](LICENSE) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for licensing boundaries. Linux and other upstream components retain their respective licenses.
+[Architecture](docs/architecture/overview.md) · [Desktop and terminal](desktop/README.md) · [Build the ISO](distribution/README.md) · [Development guide](docs/development/getting-started.md) · [Roadmap](ROADMAP.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
+
+Genesis uses the Linux kernel. Independent EL Kernel research is a separate project track.
+
+Founded by Eng. Ali Raed Hadi
+
+See [LICENSE](LICENSE) and [third-party notices](THIRD_PARTY_NOTICES.md). Upstream components retain their respective licenses.

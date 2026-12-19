@@ -1,19 +1,27 @@
-# Genesis v0.0.2 release candidate
+# Genesis releases
 
-After PR #23 and Update Manager have merged and passed checks, create `release/genesis-v0.0.2` at the verified main revision. The workflow builds the installer ISO, checks the actual embedded update manager and version, verifies BIOS/UEFI live boots and two installed-disk boots per firmware, and creates a draft with ISO, checksums, project source and review evidence. Do not overwrite older releases. Public distribution requires the corresponding-source, firmware, installer and notices review. Project source alone is insufficient for upstream obligations. Signed in-place EL packages remain a separate milestone. No public publication is automated.
+[Genesis 0.0.4](https://github.com/hiihiinnnn-ux/E-OS/releases/tag/v0.0.4-genesis) is the first official EL-OS release. The tag identifies commit `7951919d9f4104ec22a8f1bbf5d80ede7bda8b7f`. The [public verification](https://github.com/hiihiinnnn-ux/E-OS/actions/runs/50498019405) checked the Latest release, downloaded the public ISO, compared its SHA-256 and read the release feed with the Update Manager parser. The [build](https://github.com/hiihiinnnn-ux/E-OS/actions/runs/50469583283) used the installer-enabled image for both firmware modes and their installed-disk tests.
 
-The owner requested the exact tag `E-OS` for Genesis 0.0.2. The release title is `E-OS Genesis v0.0.2`, and both the website and native update manager read the explicit numeric version from that title for this tag. Future releases should use unique versioned tags; never move `E-OS` or overwrite the v0.0.1 assets. The draft/publication gate remains unchanged until the upstream source and notices audit is complete.
+## Which file do I need?
 
-## Genesis v0.0.3 candidate (pending)
+For a live session or installation, download **EL-OS-Genesis-amd64.iso** and **SHA256SUMS**. Follow the [installation guide](INSTALLATION.md). The other files support inspection or rebuilding.
 
-Use a new immutable tag `v0.0.3-genesis` and the manual-only `genesis-v003-release.yml` workflow. After the public key is independently confirmed and merged, and all checks on the exact main commit pass, create the branch `release/genesis-v0.0.3` at that commit. Dispatch the workflow on that branch. It validates the embedded version and public key, builds an installer-enabled ISO, verifies checksums and BIOS/UEFI live and installed-disk boots, then creates a **draft prerelease only**. Never move E-OS or overwrite existing assets.
+| Asset | Contents |
+| --- | --- |
+| EL-OS-project-source.tar.gz | EL desktop, runtime, native utilities, configuration and build scripts at the release commit |
+| Genesis-review-evidence.zip | Image inventory, notices, boot logs, QEMU captures and installed-disk evidence |
+| Debian-sources.json | Source archive paths, byte sizes, SHA-256 values and upstream URLs, including vendor firmware references |
+| Debian-source-*.tar | Independent source archives. Extract each into the same empty directory to reconstruct the included source tree. |
+| Codex-0.179.0-source.tar.gz | Source archive for the bundled Codex CLI |
+| Source-SHA256SUMS | Checksums for the Debian archives, source index and Codex source |
 
-### Public distribution gate
+The [source review](https://github.com/hiihiinnnn-ux/E-OS/actions/runs/50469613695) uses the installed package inventory, installer components and ISO pool. Both installer and live kernel versions are covered. Some vendor firmware has separate redistribution terms. Consult the [third-party notices](../THIRD_PARTY_NOTICES.md), firmware notices, installed copyright files and upstream links when redistributing. Inventory generation alone does not establish redistribution permission.
 
-- [ ] Review exact ISO package and installer/udeb inventories, including firmware and non-free components.
-- [ ] Determine each applicable source and notice obligation; provide required corresponding source or a compliant offer where applicable, with exact versions and build changes. A project-only source tarball is not sufficient.
-- [ ] Review actual license and copyright evidence, third-party notices, and redistribution permissions; record reviewer and exact source commit.
-- [ ] Confirm the public release description, links, checksums and evidence match the exact binary; resolve the older 0.0.2 public/draft wording discrepancy with the owner.
-- [ ] Obtain owner approval only after the review passes; keep the candidate draft otherwise.
+## Release process
 
-Physical hardware, Secure Boot, dual boot, manual login and recovery are separate acceptance gates. Do not recommend destructive installation on a primary machine. No automated production signing, APT enrollment or public publishing.
+1. Use an unused version and immutable source revision. Keep previous tags intact. The public builds `v0.0.1-genesis`, `E-OS` (0.0.2) and `v0.0.3-genesis` remain historical prereleases.
+2. Verify the release configuration, bundled tools, update keyring, native tests, ISO contents and manifest. Boot that image under BIOS and UEFI. Install on separate disposable disks and boot twice without the ISO. Check the logs for graphics failures.
+3. Review the exact package and installer inventories, upstream terms, notices and corresponding sources. Review all public release notes and attachments before publishing. Obtain owner authorization for distribution.
+4. Verify the tag, public flags, asset sizes and digests. Download the publicly served image and verify its SHA-256 again. Refresh the website snapshot from the public record and check the installed Update Manager parser against it.
+
+Publishing an ISO leaves the production EL APT archive and client enrollment unchanged. The physical hardware and recovery checks in the [roadmap](../ROADMAP.md) remain open.

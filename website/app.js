@@ -1,5 +1,5 @@
 "use strict";
-const views={desktop:"Normal live desktop — original framebuffer, 10 Dec 2026.",settings:"Native Settings and taskbar — original framebuffer, 10 Dec 2026."};
+const views={desktop:"Normal live desktop — original framebuffer, 19 Dec 2026.",settings:"Native Settings and taskbar — original framebuffer, 19 Dec 2026."};
 const buttons=[...document.querySelectorAll("[data-view]")],steps=[...document.querySelectorAll("[data-step]")],caption=document.querySelector("#view-caption"),play=document.querySelector("#play"),motion=document.querySelector("#motion");
 const preference=matchMedia("(prefers-reduced-motion: reduce)");
 let active="desktop",timer=null,manual=false;

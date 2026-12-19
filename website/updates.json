@@ -1,7 +1,146 @@
 {
   "schema": 1,
-  "checkedAt": "2026-12-11T19:16:30Z",
+  "checkedAt": "2026-12-19T14:22:44Z",
   "releases": [
+    {
+      "tag_name": "v0.0.4-genesis",
+      "name": "EL-OS Genesis v0.0.4 — First Official Release",
+      "html_url": "https://github.com/hiihiinnnn-ux/E-OS/releases/tag/v0.0.4-genesis",
+      "published_at": "2026-12-19T14:21:38Z",
+      "draft": false,
+      "prerelease": false,
+      "assets": [
+        {
+          "name": "Codex-0.179.0-source.tar.gz",
+          "size": 26021023,
+          "digest": "sha256:98ef2037f59f44e1f2063ec21db3db1ea317a92c73aba212ee05a7d3227f6f57",
+          "state": "uploaded",
+          "browser_download_url": "https://github.com/hiihiinnnn-ux/E-OS/releases/download/v0.0.4-genesis/Codex-0.179.0-source.tar.gz"
+        },
+        {
+          "name": "Debian-source-01.tar",
+          "size": 261529600,
+          "digest": "sha256:8ae00a5b0ce9321c31a29108d86db2683e4bfb36719f3ca958b66c0f76220df5",
+          "state": "uploaded",
+          "browser_download_url": "https://github.com/hiihiinnnn-ux/E-OS/releases/download/v0.0.4-genesis/Debian-source-01.tar"
+        },
+        {
+          "name": "Debian-source-02.tar",
+          "size": 903618560,
+          "digest": "sha256:f7cf2090de1995fbd235618c64613c82c3c44c916877eb5467008975cba5b3ec",
+          "state": "uploaded",
+          "browser_download_url": "https://github.com/hiihiinnnn-ux/E-OS/releases/download/v0.0.4-genesis/Debian-source-02.tar"
+        },
+        {
+          "name": "Debian-source-03.tar",
+          "size": 517683200,
+          "digest": "sha256:4ca7643c80344df3637fc87ef651da487ee0b132ff85fa836d2666df0936c9dd",
+          "state": "uploaded",
+          "browser_download_url": "https://github.com/hiihiinnnn-ux/E-OS/releases/download/v0.0.4-genesis/Debian-source-03.tar"
+        },
+        {
+          "name": "Debian-source-04.tar",
+          "size": 600074240,
+          "digest": "sha256:064907b92b8bef6fa5c7e028919d95440f4618c5a8b4bb062c3801688db0a335",
+          "state": "uploaded",
+          "browser_download_url": "https://github.com/hiihiinnnn-ux/E-OS/releases/download/v0.0.4-genesis/Debian-source-04.tar"
+        },
+        {
+          "name": "Debian-source-05.tar",
+          "size": 574136320,
+          "digest": "sha256:db0fb3217b0bfb6d4cbddde4c4fe6287244661b0ac70f36f795ed7e447e44ffd",
+          "state": "uploaded",
+          "browser_download_url": "https://github.com/hiihiinnnn-ux/E-OS/releases/download/v0.0.4-genesis/Debian-source-05.tar"
+        },
+        {
+          "name": "Debian-source-06.tar",
+          "size": 288634880,
+          "digest": "sha256:ec8a3de50ed56cd2e0c9319d9a23c94d8b75df5b452e0d3dd4353ad5971a4a22",
+          "state": "uploaded",
+          "browser_download_url": "https://github.com/hiihiinnnn-ux/E-OS/releases/download/v0.0.4-genesis/Debian-source-06.tar"
+        },
+        {
+          "name": "Debian-sources.json",
+          "size": 352933,
+          "digest": "sha256:9333f2313c9a1cab1d17039243c968354a772f3da335f497fc5adfa5c54d6fa8",
+          "state": "uploaded",
+          "browser_download_url": "https://github.com/hiihiinnnn-ux/E-OS/releases/download/v0.0.4-genesis/Debian-sources.json"
+        },
+        {
+          "name": "EL-OS-Genesis-amd64.iso",
+          "size": 1996488704,
+          "digest": "sha256:83310dcb00ec52736511504c23e788fa6015a3dd3e99f52b95b4f1f45d4f2508",
+          "state": "uploaded",
+          "browser_download_url": "https://github.com/hiihiinnnn-ux/E-OS/releases/download/v0.0.4-genesis/EL-OS-Genesis-amd64.iso"
+        },
+        {
+          "name": "EL-OS-project-source.tar.gz",
+          "size": 323955,
+          "digest": "sha256:ae18887aef344df8be028295b8c3f62ae02a274244a56042fe468c3b6c29f684",
+          "state": "uploaded",
+          "browser_download_url": "https://github.com/hiihiinnnn-ux/E-OS/releases/download/v0.0.4-genesis/EL-OS-project-source.tar.gz"
+        },
+        {
+          "name": "Genesis-review-evidence.zip",
+          "size": 4251556,
+          "digest": "sha256:9702dd8b576f36c30a88e7abe8383ef49a02a5fe87bf57bb2cd5359638385d16",
+          "state": "uploaded",
+          "browser_download_url": "https://github.com/hiihiinnnn-ux/E-OS/releases/download/v0.0.4-genesis/Genesis-review-evidence.zip"
+        },
+        {
+          "name": "SHA256SUMS",
+          "size": 90,
+          "digest": "sha256:7b0add0e47985c9d3a57c6d44f60fc1b590338c8bb2075599b4fac1b31143391",
+          "state": "uploaded",
+          "browser_download_url": "https://github.com/hiihiinnnn-ux/E-OS/releases/download/v0.0.4-genesis/SHA256SUMS"
+        },
+        {
+          "name": "Source-SHA256SUMS",
+          "size": 702,
+          "digest": "sha256:9bd61ede6f96ca713342adf18c02f00a659ff150014f317c39a355715842bdbc",
+          "state": "uploaded",
+          "browser_download_url": "https://github.com/hiihiinnnn-ux/E-OS/releases/download/v0.0.4-genesis/Source-SHA256SUMS"
+        }
+      ]
+    },
+    {
+      "tag_name": "v0.0.3-genesis",
+      "name": "E-OS Genesis v0.0.3",
+      "html_url": "https://github.com/hiihiinnnn-ux/E-OS/releases/tag/v0.0.3-genesis",
+      "published_at": "2026-12-18T17:16:09Z",
+      "draft": false,
+      "prerelease": true,
+      "assets": [
+        {
+          "name": "EL-OS-Genesis-amd64.iso",
+          "size": 1793409024,
+          "digest": "sha256:ddaa56865a6ed54123fa4cbd5aaf83d0ca8cf9647db2b2e491c12f8838dd3753",
+          "state": "uploaded",
+          "browser_download_url": "https://github.com/hiihiinnnn-ux/E-OS/releases/download/v0.0.3-genesis/EL-OS-Genesis-amd64.iso"
+        },
+        {
+          "name": "EL-OS-project-source.tar.gz",
+          "size": 313340,
+          "digest": "sha256:8287a87bfaa38a4e377309a86d52ce863cb7fe2f734ed4d2067fd401e08fa4bf",
+          "state": "uploaded",
+          "browser_download_url": "https://github.com/hiihiinnnn-ux/E-OS/releases/download/v0.0.3-genesis/EL-OS-project-source.tar.gz"
+        },
+        {
+          "name": "Genesis-review-evidence.zip",
+          "size": 4201066,
+          "digest": "sha256:e5b1b95774da464ea3d183c3f6eafb0aa6a174e4395b2f40395a5e0b468fc302",
+          "state": "uploaded",
+          "browser_download_url": "https://github.com/hiihiinnnn-ux/E-OS/releases/download/v0.0.3-genesis/Genesis-review-evidence.zip"
+        },
+        {
+          "name": "SHA256SUMS",
+          "size": 90,
+          "digest": "sha256:1feb8756affa253718ff056fa93ada22cfb9059d52d9762595dd9f8a3ba40f0d",
+          "state": "uploaded",
+          "browser_download_url": "https://github.com/hiihiinnnn-ux/E-OS/releases/download/v0.0.3-genesis/SHA256SUMS"
+        }
+      ]
+    },
     {
       "tag_name": "E-OS",
       "name": "E-OS Genesis v0.0.2",
@@ -12,26 +151,30 @@
       "assets": [
         {
           "name": "EL-OS-Genesis-amd64.iso",
-          "state": "uploaded",
           "size": 1788149760,
+          "digest": "sha256:a019b836865b1cc1ba3595cf9644c7414a648332061bc6ef4b24db6d4dc94c88",
+          "state": "uploaded",
           "browser_download_url": "https://github.com/hiihiinnnn-ux/E-OS/releases/download/E-OS/EL-OS-Genesis-amd64.iso"
         },
         {
           "name": "EL-OS-project-source.tar.gz",
-          "state": "uploaded",
           "size": 243004,
+          "digest": "sha256:341f7092b59bfbbdc3d4586faa829c372dcf991954dcf22e91552e2bbb104683",
+          "state": "uploaded",
           "browser_download_url": "https://github.com/hiihiinnnn-ux/E-OS/releases/download/E-OS/EL-OS-project-source.tar.gz"
         },
         {
           "name": "Genesis-review-evidence.zip",
-          "state": "uploaded",
           "size": 4149134,
+          "digest": "sha256:01edc423da245ce8e8714f1e88a303ada694358519f67f44f9e664f60b3ad2dc",
+          "state": "uploaded",
           "browser_download_url": "https://github.com/hiihiinnnn-ux/E-OS/releases/download/E-OS/Genesis-review-evidence.zip"
         },
         {
           "name": "SHA256SUMS",
-          "state": "uploaded",
           "size": 90,
+          "digest": "sha256:d7551fbb0be1a37d874d024f654215c4d6daa253930e73be2676e6c1ff9e6fac",
+          "state": "uploaded",
           "browser_download_url": "https://github.com/hiihiinnnn-ux/E-OS/releases/download/E-OS/SHA256SUMS"
         }
       ]
@@ -46,26 +189,30 @@
       "assets": [
         {
           "name": "EL-OS-Genesis-amd64.iso",
-          "state": "uploaded",
           "size": 1788149760,
+          "digest": "sha256:b7e0a0e549e0cb3cca6ea59ca66b6ec9b5c44bcd81839c7a596871ac15a27f58",
+          "state": "uploaded",
           "browser_download_url": "https://github.com/hiihiinnnn-ux/E-OS/releases/download/v0.0.1-genesis/EL-OS-Genesis-amd64.iso"
         },
         {
           "name": "EL-OS-project-source.tar.gz",
-          "state": "uploaded",
           "size": 52258,
+          "digest": "sha256:f5b80e29c7065aff2a782cd2fe622d5396a66d6da602dfe9f0ea3a82edf72de1",
+          "state": "uploaded",
           "browser_download_url": "https://github.com/hiihiinnnn-ux/E-OS/releases/download/v0.0.1-genesis/EL-OS-project-source.tar.gz"
         },
         {
           "name": "Genesis-review-evidence.zip",
-          "state": "uploaded",
           "size": 3782230,
+          "digest": "sha256:511ec2fcaf221a1a4d3643f5668d32a9452ff5faf24ddcda90e273318d56b1f4",
+          "state": "uploaded",
           "browser_download_url": "https://github.com/hiihiinnnn-ux/E-OS/releases/download/v0.0.1-genesis/Genesis-review-evidence.zip"
         },
         {
           "name": "SHA256SUMS",
-          "state": "uploaded",
           "size": 90,
+          "digest": "sha256:7ce6ac807b4e5d616ed7d5b85844c8fec16211e468247df66357822e6c2b50d3",
+          "state": "uploaded",
           "browser_download_url": "https://github.com/hiihiinnnn-ux/E-OS/releases/download/v0.0.1-genesis/SHA256SUMS"
         }
       ]
@@ -138,7 +285,7 @@
     {
       "number": 25,
       "title": "EL Update Manager",
-      "summary": "Release checks and administrator-reviewed Debian package updates. Signed in-place EL application updates remain pending.",
+      "summary": "Check published releases and review Debian package updates before approving changes.",
       "mergedAt": "2026-12-10T11:52:52Z",
       "url": "https://github.com/hiihiinnnn-ux/E-OS/pull/25"
     },
@@ -152,9 +299,51 @@
     {
       "number": 30,
       "title": "Native developer tools",
-      "summary": "Native terminal PTY, developer file actions and Wayland keyboard shortcuts; source merged, not yet in the downloadable ISO.",
+      "summary": "A native terminal with interactive shells, file actions and Wayland shortcuts.",
       "mergedAt": "2026-12-11T10:27:23Z",
       "url": "https://github.com/hiihiinnnn-ux/E-OS/pull/30"
+    },
+    {
+      "number": 32,
+      "title": "EL update keyring",
+      "summary": "The public key for EL packages is included in the image. The production archive remains inactive.",
+      "mergedAt": "2026-12-18T13:20:09Z",
+      "url": "https://github.com/hiihiinnnn-ux/E-OS/pull/32"
+    },
+    {
+      "number": 39,
+      "title": "Windows and workspaces",
+      "summary": "Group applications on the taskbar, switch workspaces and adjust display layouts.",
+      "mergedAt": "2026-12-18T13:23:34Z",
+      "url": "https://github.com/hiihiinnnn-ux/E-OS/pull/39"
+    },
+    {
+      "number": 40,
+      "title": "Task Manager",
+      "summary": "Inspect CPU and memory usage for each running process.",
+      "mergedAt": "2026-12-18T13:24:01Z",
+      "url": "https://github.com/hiihiinnnn-ux/E-OS/pull/40"
+    },
+    {
+      "number": 41,
+      "title": "EL Notepad",
+      "summary": "Edit Unicode text, find a phrase and undo changes in the native editor.",
+      "mergedAt": "2026-12-18T14:39:07Z",
+      "url": "https://github.com/hiihiinnnn-ux/E-OS/pull/41"
+    },
+    {
+      "number": 42,
+      "title": "EL Terminal tools",
+      "summary": "Open EL.ai, Codex, GitHub CLI and tmux from the Tools menu or a shell.",
+      "mergedAt": "2026-12-18T20:41:24Z",
+      "url": "https://github.com/hiihiinnnn-ux/E-OS/pull/42"
+    },
+    {
+      "number": 43,
+      "title": "Genesis release build",
+      "summary": "Installer-enabled ISO with a graphical desktop, 2D VirtIO support and separate BIOS and UEFI disk checks.",
+      "mergedAt": "2026-12-19T14:18:35Z",
+      "url": "https://github.com/hiihiinnnn-ux/E-OS/pull/43"
     }
   ]
 }
