@@ -26,12 +26,12 @@ before=$(sha256sum /home/el-lab/user-data.txt)
 # No force, no dependency bypass, no removals, no untrusted archive.
 apt-get -y --no-remove -o APT::Get::AllowUnauthenticated=false install el-os-desktop=0.0.2
 dpkg-query -W -f='${Status} ${Version}\n' el-os-desktop | grep -Fx 'install ok installed 0.0.2'
-apt-get -y --no-remove -o APT::Get::AllowUnauthenticated=false install --only-upgrade el-os-desktop=0.0.3
-dpkg-query -W -f='${Status} ${Version}\n' el-os-desktop | grep -Fx 'install ok installed 0.0.3'
+apt-get -y --no-remove -o APT::Get::AllowUnauthenticated=false install --only-upgrade el-os-desktop=0.0.4
+dpkg-query -W -f='${Status} ${Version}\n' el-os-desktop | grep -Fx 'install ok installed 0.0.4'
 test -z "$(dpkg --audit)"
 apt-get check
-grep -Fx VERSION=0.0.3 /etc/el-os-release
-/opt/el-os/build/el --version | grep -Fx 'EL-OS 0.0.3 (Genesis)'
+grep -Fx VERSION=0.0.4 /etc/el-os-release
+/opt/el-os/build/el --version | grep -Fx 'EL-OS 0.0.4 (Genesis)'
 test -s /opt/el-os/build/desktop/update-manager.js
 test "$(stat -c '%u:%g' /opt/el-os/build/el)" = 0:0
 test "$(sha256sum /home/el-lab/user-data.txt)" = "$before"
@@ -44,14 +44,14 @@ runuser -u el-lab -- env XDG_RUNTIME_DIR=/tmp/el-runtime bash -eu -c '
   trap "kill $pid 2>/dev/null || true; wait $pid 2>/dev/null || true" EXIT
   for i in $(seq 1 100); do test -S "$XDG_RUNTIME_DIR/el-os/runtime.sock" && break; sleep .1; done
   test -S "$XDG_RUNTIME_DIR/el-os/runtime.sock"
-  /usr/local/bin/elctl system.version | grep -F "0.0.3"
+  /usr/local/bin/elctl system.version | grep -F "0.0.4"
   /usr/local/bin/elctl system.snapshot | grep -F cpuOnline
 '
 cat >/tmp/el-upgrade-gtk.js <<'JS'
 import Gtk from "gi://Gtk?version=3.0";
 import {createUpdateManager,installedVersion} from "file:///opt/el-os/build/desktop/update-manager.js";
 Gtk.init(null);
-if(installedVersion("/opt/el-os")!=="0.0.3")throw Error("Wrong installed version");
+if(installedVersion("/opt/el-os")!=="0.0.4")throw Error("Wrong installed version");
 const view=createUpdateManager("/opt/el-os");
 const win=new Gtk.Window();win.add(view.body);win.show_all();
 if(!view.check.get_mapped()||!view.auto.get_mapped())throw Error("Update manager missing");

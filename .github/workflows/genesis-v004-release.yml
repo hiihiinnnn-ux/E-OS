@@ -1,0 +1,176 @@
+name: Genesis 0.0.4 official build
+on:
+  push:
+    branches: ['release/genesis-v0.0.4']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: genesis-v0.0.4
+  cancel-in-progress: true
+jobs:
+  build-review:
+    if: github.repository == 'hiihiinnnn-ux/E-OS' && github.ref == 'refs/heads/release/genesis-v0.0.4'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    permissions:
+      contents: write
+    env:
+      SOURCE_SHA: ${{ github.sha }}
+      RELEASE_TAG: v0.0.4-genesis
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Verify exact source and run native tests
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
+          git merge-base --is-ancestor 332bb8bd4f3c1224746882920e34198eb27c74bd "$SOURCE_SHA"
+          test "$(node -p "require('./package.json').version")" = 0.0.4
+          grep -Fx VERSION=0.0.4 distribution/live/overlay/etc/el-os-release
+          test -f docs/design/el-i.md
+          test -s assets/icons/ai.png
+          test -s desktop/src/update-manager.ts
+          bash distribution/update/check-production-key.sh
+          node --test tests/update-protocol.test.ts
+          make test test-runtime
+          node --test tests/payload.test.mjs
+      - name: Install QEMU and ISO inspection tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends qemu-system-x86 qemu-utils ovmf xorriso squashfs-tools cpio openssl
+      - name: Build installer-enabled Genesis ISO
+        env:
+          EL_OS_SMOKE: '0'
+          EL_OS_INSTALLER: '1'
+        run: |
+          mkdir -p build/live-output
+          bash -o pipefail -c 'bash distribution/live/build-iso.sh 2>&1 | tee build/live-output/build.log'
+      - name: Verify integrity and installer assets
+        working-directory: build/live-output
+        run: |
+          sha256sum -c SHA256SUMS
+          grep -F 'Verified graphical installer assets and menu configuration' installer-files.log
+          test -s package-source-inventory.tsv
+          test -s copyright-inventory.tsv
+          test -s package-copyright-review.zip
+          test -s release-review-status.txt
+      - name: Boot release ISO BIOS
+        run: bash distribution/live/test-boot.sh build/live-output/EL-OS-Genesis-amd64.iso build/live-output/release-bios.log bios preview
+      - name: Boot same release ISO UEFI
+        run: bash distribution/live/test-boot.sh build/live-output/EL-OS-Genesis-amd64.iso build/live-output/release-uefi.log uefi preview
+      - name: Verify installed payload in actual ISO
+        run: |
+          set -euo pipefail
+          work=$(mktemp -d)
+          trap 'rm -rf "$work"' EXIT
+          xorriso -osirrox on -indev build/live-output/EL-OS-Genesis-amd64.iso -extract /live/filesystem.squashfs "$work/live.squashfs"
+          unsquashfs -cat "$work/live.squashfs" etc/el-os-release > "$work/version"
+          grep -Fx VERSION=0.0.4 "$work/version"
+          unsquashfs -cat "$work/live.squashfs" opt/el-os/build/desktop/update-manager.js > "$work/manager.js"
+          grep -F createUpdateManager "$work/manager.js"
+          unsquashfs -cat "$work/live.squashfs" usr/local/bin/el-update-apt > "$work/helper"
+          grep -F -- --no-remove "$work/helper"
+          unsquashfs -cat "$work/live.squashfs" usr/share/keyrings/el-os-archive-keyring.gpg > "$work/keyring.gpg"
+          cmp "$work/keyring.gpg" distribution/live/overlay/usr/share/keyrings/el-os-archive-keyring.gpg
+          for path in usr/local/bin/elai opt/codex/bin/codex usr/bin/gh usr/bin/git usr/bin/tmux opt/el-os/build/desktop/terminal-panel.js; do
+            unsquashfs -cat "$work/live.squashfs" "$path" > "$work/component"
+            test -s "$work/component"
+          done
+          grep -F 'EL Agent' "$work/component"
+          bash distribution/release/inventory.sh
+      - name: Record exact package and installer evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: genesis-004-inventory
+          path: |
+            build/live-output/*inventory*
+            build/live-output/package-copyright-review.zip
+            build/live-output/release-review-status.txt
+            build/live-output/SHA256SUMS
+          retention-days: 14
+      - name: Install to isolated BIOS and UEFI disks, then boot each disk twice
+        env:
+          EL_LAB_REQUIRE_NOTEPAD: '1'
+        run: |
+          set -euo pipefail
+          iso=build/live-output/EL-OS-Genesis-amd64.iso
+          bash distribution/lab/test-installed-disk.sh "$iso" build/installed-evidence bios &
+          bios=$!
+          bash distribution/lab/test-installed-disk.sh "$iso" build/installed-evidence uefi &
+          uefi=$!
+          rc=0
+          wait "$bios" || rc=1
+          wait "$uefi" || rc=1
+          if grep -aEi 'llvmpipe[^:]*: segfault|sway[^:]*: segfault' build/installed-evidence/*/{first,second}.serial.log; then
+            echo "Renderer crashed on the installed system" >&2
+            exit 1
+          fi
+          exit "$rc"
+      - name: Assemble verified image and audit trail
+        run: |
+          set -euo pipefail
+          out=build/live-output
+          (cd "$out" && sha256sum -c SHA256SUMS)
+          git archive --format=tar.gz --prefix=EL-OS/ -o "$out/EL-OS-project-source.tar.gz" "$SOURCE_SHA"
+          xorriso -indev "$out/EL-OS-Genesis-amd64.iso" -find / -type f -exec echo -- > "$out/iso-file-inventory.txt" 2>&1
+          printf '%s\n' "$SOURCE_SHA" > "$out/SOURCE_COMMIT.txt"
+          python3 - <<'PY'
+          from pathlib import Path
+          import zipfile
+          d=Path("build/live-output")
+          with zipfile.ZipFile(d/"Genesis-review-evidence.zip","w",zipfile.ZIP_DEFLATED) as z:
+              for name in ["SOURCE_COMMIT.txt","packages.txt","pool-inventory.tsv","installer-inventory.txt","package-source-inventory.tsv","copyright-inventory.tsv","package-copyright-review.zip","release-review-status.txt","iso-file-inventory.txt","installer-files.log","boot-config.log","release-bios.log","release-uefi.log","release-bios.log.desktop.ppm","release-uefi.log.desktop.ppm"]:
+                  z.write(d/name,name)
+              for path in Path('build/installed-evidence').rglob('*'):
+                  if path.is_file():
+                      z.write(path,str(path))
+          PY
+          test "$(stat -c %s "$out/EL-OS-Genesis-amd64.iso")" -lt 2147483648
+          cp distribution/release/Genesis-0.0.4.md "$out/RELEASE_NOTES.md"
+          printf '\nBuild commit: %s\n' "$SOURCE_SHA" >> "$out/RELEASE_NOTES.md"
+      - name: Stage assets privately for integrity verification before publication
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          out=build/live-output
+          if git show-ref --verify --quiet "refs/tags/$RELEASE_TAG"; then exit 1; fi
+          gh release create "$RELEASE_TAG" --target "$SOURCE_SHA" --draft \
+            --title "EL-OS Genesis v0.0.4 — First Official Release" \
+            --notes-file "$out/RELEASE_NOTES.md" \
+            "$out/EL-OS-Genesis-amd64.iso" "$out/SHA256SUMS" \
+            "$out/EL-OS-project-source.tar.gz" "$out/Genesis-review-evidence.zip"
+          gh api "repos/$GITHUB_REPOSITORY/releases" --jq '.[] | select(.tag_name=="v0.0.4-genesis")' > "$out/stage.json"
+          python3 - <<'PY'
+          import hashlib,json,pathlib
+          d=pathlib.Path('build/live-output')
+          r=json.loads((d/'stage.json').read_text())
+          assert r["draft"] and not r["prerelease"]
+          a={x['name']:x for x in r['assets']}
+          for name in ['EL-OS-Genesis-amd64.iso','SHA256SUMS','EL-OS-project-source.tar.gz','Genesis-review-evidence.zip']:
+              assert a[name]['size']==(d/name).stat().st_size
+              with (d/name).open('rb') as f:
+                  assert a[name]['digest']=='sha256:'+hashlib.file_digest(f,'sha256').hexdigest()
+          PY
+      - name: Save diagnostic logs only
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: genesis-v004-owner-build-diagnostics
+          path: |
+            build/live-output/*.log
+            build/live-output/*.log.qmp
+            build/live-output/*.log.qemu
+            build/live-output/SHA256SUMS
+            build/live-output/release-review-status.txt
+            build/installed-evidence/**
+          if-no-files-found: ignore
+          retention-days: 7
