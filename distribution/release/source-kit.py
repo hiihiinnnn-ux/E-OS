@@ -94,7 +94,11 @@ def collect():
             if tar:tar.close()
             tar=tarfile.open(f"Debian-source-{batch:02d}.tar","w")
             batch+=1;total=0
-        tar.add(Path("sources")/rel,arcname=rel)
+        meta=tarfile.TarInfo(name=rel)
+        meta.size=size
+        meta.mode=0o644
+        with (Path("sources")/rel).open("rb") as stream:
+            tar.addfile(meta,stream)
         total+=size
         (Path("sources")/rel).unlink()
     tar.close()

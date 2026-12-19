@@ -18,12 +18,15 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
       - name: Check exact build inventory and signed source index results
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh run download 50467706752 -n genesis-004-inventory -D inventory
-          gh run download 50469198914 -n genesis-source-map -D .
+          gh run download 50469583283 -n genesis-004-inventory -D inventory
+          gh run download 50469613695 -n genesis-source-map -D .
           echo '9333f2313c9a1cab1d17039243c968354a772f3da335f497fc5adfa5c54d6fa8  Debian-sources.json' | sha256sum -c -
       - name: Assemble matching upstream source archives
         run: |
@@ -39,9 +42,24 @@ jobs:
         run: |
           python3 distribution/release/promote.py check
           python3 distribution/release/promote.py publish
+      - name: Verify public data through the EL Update Manager parser
+        run: |
+          node --input-type=module <<'JS'
+          import {readFileSync} from 'node:fs';
+          import {parseReleaseList} from './desktop/src/update-protocol.ts';
+          import assert from 'node:assert/strict';
+          const [latest]=parseReleaseList(readFileSync('release-list.json','utf8'));
+          assert.equal(latest.tag, 'v0.0.4-genesis');
+          assert.equal(latest.prerelease, false);
+          assert.equal(latest.iso, 'https://github.com/hiihiinnnn-ux/E-OS/releases/download/v0.0.4-genesis/EL-OS-Genesis-amd64.iso');
+          console.log("UPDATE_MANAGER_VERIFIED",latest.version,latest.size);
+          JS
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: genesis-official-public-record
-          path: official.json
+          path: |
+            official.json
+            release-list.json
           if-no-files-found: error
           retention-days: 14
