@@ -7,7 +7,7 @@ permissions:
   contents: read
 concurrency:
   group: genesis-v0.0.4
-  cancel-in-progress: false
+  cancel-in-progress: true
 jobs:
   build-review:
     if: github.repository == 'hiihiinnnn-ux/E-OS' && github.ref == 'refs/heads/release/genesis-v0.0.4'
@@ -109,6 +109,10 @@ jobs:
           rc=0
           wait "$bios" || rc=1
           wait "$uefi" || rc=1
+          if grep -aEi 'llvmpipe[^:]*: segfault|sway[^:]*: segfault' build/installed-evidence/*/{first,second}.serial.log; then
+            echo "Renderer crashed on the installed system" >&2
+            exit 1
+          fi
           exit "$rc"
       - name: Assemble verified image and audit trail
         run: |
