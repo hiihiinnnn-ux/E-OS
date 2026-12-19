@@ -86,6 +86,7 @@ jobs:
           grep -F 'EL Agent' "$work/component"
           bash distribution/release/inventory.sh
       - name: Record exact package and installer evidence
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: genesis-004-inventory
@@ -95,14 +96,20 @@ jobs:
             build/live-output/release-review-status.txt
             build/live-output/SHA256SUMS
           retention-days: 14
-      - name: Installed disk laboratory BIOS
+      - name: Install to isolated BIOS and UEFI disks, then boot each disk twice
         env:
           EL_LAB_REQUIRE_NOTEPAD: '1'
-        run: bash distribution/lab/test-installed-disk.sh build/live-output/EL-OS-Genesis-amd64.iso build/installed-evidence bios
-      - name: Installed disk laboratory UEFI
-        env:
-          EL_LAB_REQUIRE_NOTEPAD: '1'
-        run: bash distribution/lab/test-installed-disk.sh build/live-output/EL-OS-Genesis-amd64.iso build/installed-evidence uefi
+        run: |
+          set -euo pipefail
+          iso=build/live-output/EL-OS-Genesis-amd64.iso
+          bash distribution/lab/test-installed-disk.sh "$iso" build/installed-evidence bios &
+          bios=$!
+          bash distribution/lab/test-installed-disk.sh "$iso" build/installed-evidence uefi &
+          uefi=$!
+          rc=0
+          wait "$bios" || rc=1
+          wait "$uefi" || rc=1
+          exit "$rc"
       - name: Assemble verified image and audit trail
         run: |
           set -euo pipefail
