@@ -19,11 +19,11 @@ jobs:
         run: |
           gh api "repos/$GITHUB_REPOSITORY/releases" --jq '[.[] | select(.draft==false) | {name,tag_name,html_url,prerelease,draft,published_at,assets:[.assets[]|{name,size,state,browser_download_url,digest}]}]' > published.json
           for attempt in $(seq 1 54); do
-            if gh api "repos/$GITHUB_REPOSITORY/actions/runs/50467706752/artifacts" --jq '.artifacts[].name' | grep -Fxq genesis-004-inventory; then break; fi
-            if [[ $(gh api "repos/$GITHUB_REPOSITORY/actions/runs/50467706752" --jq .status) == completed ]]; then break; fi
+            if gh api "repos/$GITHUB_REPOSITORY/actions/runs/50469583283/artifacts" --jq '.artifacts[].name' | grep -Fxq genesis-004-inventory; then break; fi
+            if [[ $(gh api "repos/$GITHUB_REPOSITORY/actions/runs/50469583283" --jq .status) == completed ]]; then break; fi
             sleep 30
           done
-          gh run download 50467706752 -n genesis-004-inventory -D inventory
+          gh run download 50469583283 -n genesis-004-inventory -D inventory
       - name: Authenticate source indexes with Debian archive keys
         run: |
           mkdir lists
