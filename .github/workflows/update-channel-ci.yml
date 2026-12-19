@@ -46,12 +46,12 @@ jobs:
         run: |
           bash current/distribution/update/build-deb.sh previous "$PWD/packages"
           bash current/distribution/update/build-deb.sh current "$PWD/packages"
-          dpkg-deb --fsys-tarfile packages/el-os-desktop_0.0.3_amd64.deb | tar -xOf - ./usr/share/keyrings/el-os-archive-keyring.gpg | sha256sum | grep -F 586aace8711e24c7de55fcad914fc6b4c78f88a6f9abe3151f4d52be8fdf0810
+          dpkg-deb --fsys-tarfile packages/el-os-desktop_0.0.4_amd64.deb | tar -xOf - ./usr/share/keyrings/el-os-archive-keyring.gpg | sha256sum | grep -F 586aace8711e24c7de55fcad914fc6b4c78f88a6f9abe3151f4d52be8fdf0810
       - name: Verify Notepad packaging across exact revisions
         run: |
           set -euo pipefail
           dpkg-deb --contents packages/el-os-desktop_0.0.2_amd64.deb > previous-contents.txt
-          dpkg-deb --contents packages/el-os-desktop_0.0.3_amd64.deb > current-contents.txt
+          dpkg-deb --contents packages/el-os-desktop_0.0.4_amd64.deb > current-contents.txt
           launcher=./usr/share/applications/space.elos.Notepad.desktop
           app=./opt/el-os/build/desktop/notepad.js
           if grep -Fq "$launcher" previous-contents.txt || grep -Fq "$app" previous-contents.txt; then

@@ -34,6 +34,11 @@ for ((i=0;i<480;i++)); do
   if [[ "$profile" == preview ]] &&
      grep -aEq '(^|[[:space:]])EL_OS_NORMAL_PREVIEW_PASS[[:space:]]*$' "$log" &&
      grep -aEq "(^|[[:space:]])EL_OS_BOOT_MODE=${mode}[[:space:]]*$" "$log"; then
+    if grep -aEi 'llvmpipe[^:]*: segfault|sway[^:]*: segfault' "$log"; then
+      echo "Renderer crashed during boot" >&2
+      exit 1
+    fi
+    sleep 2
     python3 "$(dirname "$0")/qmp-diagnostics.py" "$qmpdir/qmp.sock" "$log.desktop.ppm" > "$log.qmp" 2>&1
     python3 "$(dirname "$0")/verify-framebuffer.py" "$log.desktop.ppm"
     echo "Verified QEMU $mode normal preview: idle desktop, taskbar, wallpaper process and live IPC."
@@ -47,6 +52,11 @@ for ((i=0;i<480;i++)); do
      grep -aEq '(^|[[:space:]])EL_HARDWARE_VIRTIO_PASS[[:space:]]*$' "$log" &&
      grep -aEq "(^|[[:space:]])EL_OS_BOOT_MODE=${mode}[[:space:]]*$" "$log"; then
     # Capture the actual virtual display while the four guest windows remain mapped.
+    if grep -aEi 'llvmpipe[^:]*: segfault|sway[^:]*: segfault' "$log"; then
+      echo "Renderer crashed during boot" >&2
+      exit 1
+    fi
+    sleep 2
     python3 "$(dirname "$0")/qmp-diagnostics.py" "$qmpdir/qmp.sock" "$log.desktop.ppm" > "$log.qmp" 2>&1
     python3 "$(dirname "$0")/verify-framebuffer.py" "$log.desktop.ppm"
     echo "Verified QEMU $mode ISO boot, native runtime, Wayland desktop, WebKit rendering, Settings inventory and Virtio GPU function binding."

@@ -83,8 +83,8 @@ fail(){
 start install "${base[@]}" "${firmware[@]}" "${disk[@]}" -drive "file=$iso,media=cdrom,format=raw,readonly=on" -kernel "$work/kernel" -initrd "$work/initrd.gz" -append 'auto=true priority=critical console=tty0 console=ttyS0,115200n8 DEBIAN_FRONTEND=newt'
 # The signed-upgrade lab installs the published ISO under TCG with an extra
 # archive in its initrd. Slow hosted runners can reach installer cleanup only
-# after 25 minutes. Leave the ordinary disk lab budget unchanged.
-install_limit=1500
+# after 25 minutes. Allow for concurrent BIOS and UEFI release checks on a single runner.
+install_limit=3300
 if [[ $# == 4 ]]; then install_limit=2100; fi
 if ! wait_exit "$install_limit"; then
   echo "Installer did not exit successfully within ${install_limit}s (firmware=$mode)" >&2
@@ -95,7 +95,7 @@ for phase in first second; do
   # No ISO, installer kernel, initrd or other disk is attached here.
   start "$phase" "${base[@]}" "${firmware[@]}" "${disk[@]}" -boot order=c
   passed=0
-  for ((t=0;t<420;t++)); do
+  for ((t=0;t<720;t++)); do
     if grep -aEq '^EL_LAB_INSTALLED_DESKTOP_PASS[[:space:]]*$' "$out/$phase.serial.log" &&
        grep -aEq "^EL_LAB_BOOT_MODE=$mode[[:space:]]*$" "$out/$phase.serial.log"; then passed=1; break; fi
     kill -0 "$pid" 2>/dev/null || break
