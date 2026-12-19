@@ -5,6 +5,7 @@ from urllib.parse import quote
 
 def records(path):
     record={}
+    key=""
     for line in path.open(errors="replace"):
         if line.strip()=="":
             if record: yield record
@@ -28,6 +29,7 @@ def resolve():
         package(*row)
     for row in records(inv/"installer-inventory.txt"):
         if 'Version' in row: package(row["Package"],row["Version"],row.get("Source",""))
+    assert len(required)>200
     archive={}
     aliases={}
     for index in Path("lists").glob("*_Sources"):
@@ -75,6 +77,8 @@ def download(item):
 def collect():
     files=json.loads(Path('Debian-sources.json').read_text())
     assert files and not json.loads(Path("missing.json").read_text())
+    # Keep vendor firmware metadata in the index. Do not add unrelated proprietary drivers.
+    files={path:row for path,row in files.items() if path.startswith('pool/main/')}
     with concurrent.futures.ThreadPoolExecutor(max_workers=6) as pool:
         for i,_ in enumerate(pool.map(download,files.items())):
             if i%200==0:print(i,"verified",flush=True)
