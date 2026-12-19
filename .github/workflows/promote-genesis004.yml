@@ -1,0 +1,47 @@
+name: Verify source kit and publish Genesis 0.0.4
+on:
+  push:
+    branches: ['ops/publish-genesis-004']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  release:
+    if: github.repository == 'hiihiinnnn-ux/E-OS' && github.ref == 'refs/heads/ops/publish-genesis-004'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 85
+    permissions:
+      contents: write
+      actions: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check exact build inventory and signed source index results
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download 50467706752 -n genesis-004-inventory -D inventory
+          gh run download 50469198914 -n genesis-source-map -D .
+          echo '9333f2313c9a1cab1d17039243c968354a772f3da335f497fc5adfa5c54d6fa8  Debian-sources.json' | sha256sum -c -
+      - name: Assemble matching upstream source archives
+        run: |
+          set -euo pipefail
+          python3 distribution/release/source-kit.py download
+          curl -fsSL --proto '=https' --retry 3 -o Codex-0.179.0-source.tar.gz https://github.com/openai/codex/archive/refs/tags/rust-v0.179.0.tar.gz
+          gzip -t Codex-0.179.0-source.tar.gz
+          sha256sum Debian-source-*.tar Debian-sources.json Codex-0.179.0-source.tar.gz > Source-SHA256SUMS
+          sha256sum -c Source-SHA256SUMS
+      - name: Promote the verified assets and redownload the public ISO
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 distribution/release/promote.py check
+          python3 distribution/release/promote.py publish
+      - uses: actions/upload-artifact@v4
+        with:
+          name: genesis-official-public-record
+          path: official.json
+          if-no-files-found: error
+          retention-days: 14
