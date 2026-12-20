@@ -33,3 +33,13 @@ test("offline download links and release metadata match",()=>{
  assert.ok(html.includes(r.digest));
  assert.ok(!/__SHA__|__SIZE__|__DATE__|DEVELOPER PREVIEW|PRE-ALPHA/.test(html));
 });
+
+
+test("ELYN mention is a separate ecosystem project, not an EL-OS edition",()=>{
+ const html=readFileSync(new URL("../index.html",import.meta.url),"utf8");
+ const callout=html.match(/<aside id="elyn"[^>]*>([\s\S]*?)<\/aside>/)?.[1];
+ assert.ok(callout);
+ assert.ok(callout.includes('href="https://github.com/hiihiinnnn-ux/ELYN"'));
+ assert.ok(callout.includes("Genesis continues to ship with the Linux kernel"));
+ assert.ok(html.indexOf('id="editions"')<html.indexOf('id="elyn"')&&html.indexOf('id="elyn"')<html.indexOf('id="download"'));
+});
