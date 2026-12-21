@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#101010">
+  <meta name="description" content="An animated, step-by-step EL-OS Genesis 0.0.4 installation guide. Verify the ISO, explore Live mode, and install on a disposable virtual disk.">
+  <title>Install EL-OS · Genesis 0.0.4</title>
+  <link rel="icon" href="banner.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="install.css">
+  <script src="install.js" defer></script>
+</head>
+<body class="guide-page">
+<header class="nav">
+  <a class="brand" href="index.html">EL<span> / </span>OS</a>
+  <nav aria-label="Main navigation">
+    <a href="index.html#about">About</a>
+    <a href="index.html#experience">Desktop</a>
+    <a href="install.html" aria-current="page">Installation</a>
+    <a href="index.html#download">Download</a>
+    <a href="https://github.com/hiihiinnnn-ux/E-OS">GitHub ↗</a>
+  </nav>
+</header>
+<main class="guide-main">
+  <section class="guide-intro">
+    <div class="guide-intro-top"><a href="index.html" class="back-link">← Back to EL-OS</a><span class="tag">Genesis 0.0.4 · x86-64</span></div>
+    <h1>Your first boot.</h1>
+    <p>From the ISO to a running desktop. Follow the animated walkthrough at your own pace, or play the sequence.</p>
+  </section>
+  <section class="guide-player" aria-label="Installation walkthrough">
+    <div class="player-bar guide-controls" hidden>
+      <div class="player-state"><span id="guide-counter">01 / 07</span><progress id="guide-progress" max="7" value="1" aria-label="Walkthrough progress"></progress></div>
+      <div class="player-actions">
+        <button type="button" id="guide-prev" aria-label="Previous step">← <span>Previous</span></button>
+        <button type="button" id="guide-play" aria-pressed="false">▶ Play</button>
+        <button type="button" id="guide-next" aria-label="Next step"><span>Next</span> →</button>
+        <button type="button" id="guide-motion" aria-pressed="false">Reduce motion</button>
+      </div>
+    </div>
+    <p id="guide-status" class="sr-only" aria-live="polite"></p>
+    <div class="guide-scenes" id="guide-scenes">
+      <article class="guide-scene" data-scene="download">
+        <div class="scene-media scene-download" aria-hidden="true">
+          <div class="stage-grid"></div><div class="stage-orbit orbit-one"></div><div class="stage-orbit orbit-two"></div>
+          <div class="visual-shell">
+            <div class="visual-card iso-file floating">
+              <div class="file-mark"><div class="disc"></div><span>ISO</span></div>
+              <div class="visual-kicker">EL-OS GENESIS</div><strong>0.0.4</strong>
+              <div class="visual-file-name">EL-OS-Genesis-amd64.iso</div>
+              <div class="visual-divider"></div><div class="visual-meta"><span>2.00 GB</span><span>AMD64</span><span>LIVE</span></div>
+            </div>
+            <div class="floating-chip chip-bottom"><span class="chip-dot"></span> SHA256SUMS <span class="chip-arrow">↓</span></div>
+            <div class="floating-chip chip-top">RELEASE ASSETS</div>
+          </div>
+          <span class="scene-label">Installation media · illustration</span>
+        </div>
+        <div class="scene-copy">
+          <p class="scene-eyebrow">Step 01 · Download</p><h2>Get the image.</h2>
+          <p>Download the official Genesis 0.0.4 ISO and checksum manifest. Save both files in the same folder.</p>
+          <div class="scene-links"><a class="primary" href="https://github.com/hiihiinnnn-ux/E-OS/releases/download/v0.0.4-genesis/EL-OS-Genesis-amd64.iso">Download ISO ↓</a><a class="secondary" href="https://github.com/hiihiinnnn-ux/E-OS/releases/download/v0.0.4-genesis/SHA256SUMS">SHA256SUMS ↓</a></div>
+          <p class="scene-footnote"><a href="https://github.com/hiihiinnnn-ux/E-OS/releases/tag/v0.0.4-genesis">Release notes &amp; source ↗</a></p>
+        </div>
+      </article>
+      <article class="guide-scene" data-scene="verify">
+        <div class="scene-media scene-verify" aria-hidden="true">
+          <div class="stage-grid"></div><div class="stage-orbit orbit-one"></div>
+          <div class="visual-shell">
+            <div class="visual-card terminal-card floating">
+              <div class="terminal-header"><span><i></i><i></i><i></i></span><span>Integrity check</span></div>
+              <div class="terminal-body"><span class="terminal-prompt">PS ›</span><span> Get-FileHash</span><div class="hash-strip"><span>SHA256</span><code>83310dcb…4f2508</code></div><div class="compare-track"><span>ISO hash</span><span>↔</span><span>Manifest</span></div></div>
+            </div>
+            <div class="floating-chip chip-bottom"><span class="chip-dot"></span> Compare every character</div>
+          </div>
+          <span class="scene-label">Verification · illustrative output</span>
+        </div>
+        <div class="scene-copy">
+          <p class="scene-eyebrow">Step 02 · Verify</p><h2>Trust the bytes.</h2>
+          <p>Open a terminal in your download folder. Compare the computed SHA-256 with the published manifest. Stop if the values differ.</p>
+          <div class="command-box"><span>Windows PowerShell</span><code>Get-FileHash .\EL-OS-Genesis-amd64.iso -Algorithm SHA256</code></div>
+          <div class="command-box"><span>Linux</span><code>sha256sum -c SHA256SUMS</code></div>
+          <details class="guide-details"><summary>Expected SHA-256 for 0.0.4</summary><code>83310dcb00ec52736511504c23e788fa6015a3dd3e99f52b95b4f1f45d4f2508</code></details>
+        </div>
+      </article>
+      <article class="guide-scene" data-scene="prepare">
+        <div class="scene-media scene-prepare" aria-hidden="true">
+          <div class="stage-grid"></div><div class="stage-orbit orbit-one"></div><div class="stage-orbit orbit-two"></div>
+          <div class="visual-shell">
+            <div class="visual-card vm-card floating">
+              <div class="vm-top"><span class="vm-icon"></span><div><div class="visual-kicker">ISOLATED MACHINE</div><strong>EL-OS VM</strong></div></div>
+              <div class="vm-specs"><div><span>Memory</span><b>4 GiB</b></div><div><span>CPU</span><b>2 vCPU</b></div><div><span>Disk</span><b>25 GiB+</b></div></div>
+              <div class="virtual-disk"><span class="disk-indicator"></span><span>Empty virtual disk</span></div>
+            </div>
+            <div class="floating-chip chip-top">ISO attached</div>
+            <div class="floating-chip chip-bottom">No physical disks</div>
+          </div>
+          <span class="scene-label">Virtual machine · illustration</span>
+        </div>
+        <div class="scene-copy">
+          <p class="scene-eyebrow">Step 03 · Prepare</p><h2>Start in isolation.</h2>
+          <p>Create an x86-64 VM with 4 GiB RAM, two virtual CPUs and a fresh empty virtual disk of at least 25 GiB. Attach the ISO as a virtual DVD.</p>
+          <ul class="scene-checks"><li>Use BIOS or UEFI; Secure Boot off inside the VM only.</li><li>Do not attach physical disks or pass through your host storage.</li><li>Boot from the ISO.</li></ul>
+          <p class="scene-footnote"><a href="https://github.com/hiihiinnnn-ux/E-OS/blob/main/distribution/INSTALLATION.md">VM setup reference ↗</a></p>
+        </div>
+      </article>
+      <article class="guide-scene" data-scene="live">
+        <div class="scene-media scene-live">
+          <div class="stage-grid"></div><div class="stage-orbit orbit-one"></div>
+          <div class="visual-shell">
+            <figure class="screen-frame floating"><div class="screen-top"><span><i></i> EL-OS Genesis</span><span>LIVE</span></div><img src="captures/desktop.png" alt="Actual native EL-OS desktop captured during the Genesis 0.0.4 QEMU live boot" width="1280" height="800"><figcaption>Original QEMU framebuffer</figcaption></figure>
+          </div>
+          <span class="scene-label">Actual native system capture</span>
+        </div>
+        <div class="scene-copy">
+          <p class="scene-eyebrow">Step 04 · Live session</p><h2>Meet EL-I.</h2>
+          <p>Choose the <strong>Live</strong> entry in the boot menu. Explore the desktop, Files, Notepad, Terminal and Settings without installing.</p>
+          <ul class="scene-checks"><li>Press Super+Enter to open EL Terminal.</li><li>Run <code>elai doctor</code> to check the bundled terminal tools.</li><li>Live-session changes may disappear after a restart.</li></ul>
+          <p class="scene-footnote"><a href="https://github.com/hiihiinnnn-ux/E-OS/actions/runs/50469583283">Release boot evidence ↗</a></p>
+        </div>
+      </article>
+      <article class="guide-scene" data-scene="install">
+        <div class="scene-media scene-install" aria-hidden="true">
+          <div class="stage-grid"></div><div class="stage-orbit orbit-one"></div>
+          <div class="visual-shell">
+            <div class="visual-card installer-card floating"><div class="visual-kicker">INSTALLATION FLOW</div><strong>Graphical install</strong><div class="installer-steps"><div><span>01</span><span>Language &amp; keyboard</span></div><div><span>02</span><span>Local user &amp; password</span></div><div class="target-step"><span>03</span><span>Empty virtual disk</span></div><div><span>04</span><span>Review &amp; install</span></div></div></div>
+            <div class="floating-chip chip-bottom"><span class="chip-dot"></span> Virtual disk only</div>
+          </div>
+          <span class="scene-label">Installer flow · not a screenshot</span>
+        </div>
+        <div class="scene-copy">
+          <p class="scene-eyebrow">Step 05 · Install in VM</p><h2>Make it yours.</h2>
+          <p>Restart the VM with the ISO attached and choose <strong>Graphical install</strong>. Follow the Debian installer to set your language, keyboard and local account.</p>
+          <div class="guide-warning"><strong>Check your target.</strong><p>Choose only the new empty virtual disk. Review the disk summary before approving writes; selecting the wrong disk can erase data.</p></div>
+          <p class="scene-footnote">This walkthrough does not authorize partitioning or installing on a physical Windows/Linux disk.</p>
+        </div>
+      </article>
+      <article class="guide-scene" data-scene="reboot">
+        <div class="scene-media scene-reboot">
+          <div class="stage-grid"></div><div class="stage-orbit orbit-one"></div>
+          <div class="visual-shell">
+            <figure class="screen-frame floating"><div class="screen-top"><span><i></i> EL Terminal</span><span>GENESIS</span></div><img src="captures/terminal.png" alt="Native EL Terminal test with its Tools menu and two independent Bash panes" width="1140" height="650"><figcaption>Original native terminal test capture</figcaption></figure>
+          </div>
+          <span class="scene-label">Actual native application capture</span>
+        </div>
+        <div class="scene-copy">
+          <p class="scene-eyebrow">Step 06 · First restart</p><h2>Boot from disk.</h2>
+          <p>When installation finishes, detach the ISO and start the VM from its virtual disk. Sign in with your own account and password.</p>
+          <ul class="scene-checks"><li>Open an application and save a test document.</li><li>Restart and confirm the document persists.</li><li>Check the Update Manager and terminal.</li></ul>
+          <p class="scene-footnote">BIOS and UEFI lab boots passed twice per firmware. Manual sign-in and hardware recovery are not yet verified.</p>
+        </div>
+      </article>
+      <article class="guide-scene" data-scene="usb">
+        <div class="scene-media scene-usb" aria-hidden="true">
+          <div class="stage-grid"></div><div class="stage-orbit orbit-one"></div><div class="stage-orbit orbit-two"></div>
+          <div class="visual-shell">
+            <div class="usb-assembly floating"><div class="usb-connector"><i></i><i></i></div><div class="usb-body"><div class="usb-brand">EL<span>/</span>OS</div><span>LIVE USB</span><b>8 GB+</b></div></div>
+            <div class="floating-chip chip-top">Verified ISO</div><div class="floating-chip chip-bottom">Live only · no install</div>
+          </div>
+          <span class="scene-label">USB boot media · illustration</span>
+        </div>
+        <div class="scene-copy">
+          <p class="scene-eyebrow">Step 07 · Physical PC trial</p><h2>Try real hardware carefully.</h2>
+          <p>Only after VM testing, make a Live USB on an empty removable drive of at least 8 GB using a reputable image writer such as <a href="https://rufus.ie/">Rufus</a>. Confirm the exact USB device before writing: the USB contents will be erased.</p>
+          <ul class="scene-checks"><li>Back up the PC and save recovery keys separately.</li><li>Use a one-time USB boot menu and select Live, not Install.</li><li>If Secure Boot blocks startup, stop; do not change firmware settings or partitions just to test.</li></ul>
+          <div class="guide-warning"><strong>Physical installation is not certified.</strong><p>Secure Boot, dual boot, encryption and recovery remain unverified. A separate disposable test disk is the next step, not a drive containing your existing OS.</p></div>
+          <p class="scene-footnote"><a href="https://support.microsoft.com/en-us/windows/security/encryption/back-up-your-bitlocker-recovery-key">BitLocker recovery keys ↗</a></p>
+        </div>
+      </article>
+    </div>
+    <nav id="guide-chapters" class="guide-chapters guide-controls" aria-label="Walkthrough steps" hidden></nav>
+  </section>
+  <section class="guide-close">
+    <div><h2>Ready to explore?</h2><p>Genesis is an official release with verified virtual BIOS and UEFI boot and installation evidence. Physical compatibility is a separate milestone.</p></div>
+    <div class="scene-links"><a class="primary" href="index.html#download">Get EL-OS ↓</a><a class="secondary" href="https://github.com/hiihiinnnn-ux/E-OS/blob/main/distribution/INSTALLATION.md">Written guide ↗</a></div>
+  </section>
+</main>
+<footer><span>EL-OS · Founded by Eng. Ali Raed</span><a href="https://github.com/hiihiinnnn-ux/E-OS">Open source on GitHub ↗</a><span>Genesis 0.0.4 · x86-64</span></footer>
+</body>
+</html>
