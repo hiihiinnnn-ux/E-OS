@@ -37,6 +37,39 @@ async function main() {
       assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),"Overflow at width "+width);
       assert.equal(await page.locator("#iso-digest").textContent(),release.assets.find(a=>a.name.endsWith(".iso")).digest.slice(7));
       assert.equal(await page.locator("#release-details").getAttribute("href"),release.html_url);
+      // Follow the new standalone cinematic guide from the real site navigation.
+      await page.getByRole("link",{name:"Installation",exact:true}).click();
+      assert.match(page.url(),/\/install\.html$/);
+      assert.equal(await page.locator(".guide-scene:not([hidden])").count(),1);
+      assert.equal(await page.locator("#guide-counter").textContent(),"01 / 07");
+      assert.equal(await page.locator(".scene-download + .scene-copy a.primary").getAttribute("href"),iso);
+      assert(await page.locator("#guide-prev").isDisabled());
+      assert(await page.locator("#guide-play").isDisabled());
+      await page.screenshot({path:"build/site-check/install-"+width+".png"});
+      for(let step=1;step<7;step++){
+        await page.locator("#guide-next").click();
+        assert.equal(await page.locator(".guide-scene:not([hidden])").count(),1);
+        assert.equal(await page.locator("#guide-progress").getAttribute("value"),String(step+1));
+        assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),"Guide overflow at width "+width+", step "+step);
+        if(step===3){
+          await page.locator(".guide-scene:not([hidden]) img").evaluate(image=>image.decode());
+          await page.screenshot({path:"build/site-check/install-live-"+width+".png"});
+        }
+      }
+      assert(await page.locator("#guide-next").isDisabled());
+      assert.match(await page.locator(".guide-scene:not([hidden])").innerText(),/Physical installation is not certified/);
+      await page.locator("#guide-chapters button").nth(0).click();
+      assert.equal(await page.locator("#guide-counter").textContent(),"01 / 07");
+      if(width===1366){
+        // Exercise the playback controls in a motion-enabled browser, without waiting ten seconds.
+        await page.emulateMedia({reducedMotion:"no-preference"});
+        await page.waitForFunction(()=>!document.querySelector("#guide-play").disabled);
+        await page.locator("#guide-play").click();
+        assert.equal(await page.locator("#guide-play").getAttribute("aria-pressed"),"true");
+        await page.locator("#guide-motion").click();
+        assert.equal(await page.locator("#guide-play").getAttribute("aria-pressed"),"false");
+        assert(await page.locator("#guide-play").isDisabled());
+      }
       assert.deepEqual(errors,[]);
       console.log("Passed",width,iso);
       await page.close();
