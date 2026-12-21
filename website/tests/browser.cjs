@@ -37,6 +37,20 @@ async function main() {
       assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),"Overflow at width "+width);
       assert.equal(await page.locator("#iso-digest").textContent(),release.assets.find(a=>a.name.endsWith(".iso")).digest.slice(7));
       assert.equal(await page.locator("#release-details").getAttribute("href"),release.html_url);
+      // EL-I view controls must remain readable against either selected state.
+      await page.getByRole("link",{name:"Desktop",exact:true}).click();
+      await page.locator('[data-view="settings"]').click();
+      await page.locator("#capture-settings").evaluate(image=>image.decode());
+      assert.equal(await page.locator('[data-view="settings"]').getAttribute("aria-pressed"),"true");
+      assert.match(await page.locator("#view-caption").textContent(),/Settings/);
+      const contrast=await page.locator(".view-controls button").evaluateAll(buttons=>buttons.map(button=>{
+        const rgb=value=>value.match(/[0-9.]+/g).slice(0,3).map(Number);
+        const luminance=value=>rgb(value).map(v=>v/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4).reduce((sum,v,i)=>sum+v*[.2126,.7152,.0722][i],0);
+        const css=getComputedStyle(button), a=luminance(css.color), b=luminance(css.backgroundColor);
+        return (Math.max(a,b)+.05)/(Math.min(a,b)+.05);
+      }));
+      assert(contrast.every(value=>value>=4.5),"EL-I view control contrast: "+contrast);
+      await page.screenshot({path:"build/site-check/settings-"+width+".png"});
       // Follow the new standalone cinematic guide from the real site navigation.
       await page.getByRole("link",{name:"Installation",exact:true}).click();
       assert.match(page.url(),/\/install\.html$/);
