@@ -15,6 +15,16 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends gjs gir1.2-gtk-3.0 gir1.2-gtklayershell-0.1 gir1.2-soup-3.0 glib-networking openssl xvfb xauth xdotool sway swaybg swaylock grim slurp wtype gir1.2-vte-2.91 librsvg2-common foot dbus-x11 xwayland xterm
+      - name: Verify Settings navigation contrast and capture its real native window
+        run: |
+          mkdir -p build
+          GDK_BACKEND=x11 G_DEBUG=fatal-criticals xvfb-run -a -s '-screen 0 1280x800x24' timeout 30s bash scripts/run-desktop.sh --preview --settings-capture
+          test -s build/settings-native.png
+      - uses: actions/upload-artifact@v4
+        with:
+          name: settings-contrast-native
+          path: build/settings-native.png
+          if-no-files-found: error
       - run: bash scripts/test-desktop.sh preview
       - run: bash scripts/test-desktop.sh wayland
       - name: Test native EL Files with isolated local fixtures
