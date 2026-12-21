@@ -20,13 +20,14 @@ jobs:
           python3 - <<'PY'
           from html.parser import HTMLParser
           from pathlib import Path
+          from urllib.parse import urlsplit
           class Check(HTMLParser):
               def handle_starttag(self, tag, attrs):
                   a=dict(attrs)
                   for key in ('src','href'):
                       v=a.get(key,'')
                       if v and not v.startswith(('https://','#')):
-                          assert (Path('website')/v).is_file(), v
+                          assert (Path('website')/urlsplit(v).path).is_file(), v
           for page in ('index.html','install.html'):
               p=Check()
               p.feed((Path('website')/page).read_text())
