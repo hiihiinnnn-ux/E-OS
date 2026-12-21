@@ -28,8 +28,10 @@ const flags = new Set(ARGV);
 const preview = flags.has("--preview");
 const smoke = flags.has("--smoke");
 const guestSmoke = flags.has("--guest-smoke");
-if (ARGV.some(x => x !== "--preview" && x !== "--smoke" && x !== "--guest-smoke") ||
-    (guestSmoke && (preview || smoke))) throw new Error("Unknown or incompatible desktop option");
+const settingsCapture = flags.has("--settings-capture");
+if (ARGV.some(x => x !== "--preview" && x !== "--smoke" && x !== "--guest-smoke" && x !== "--settings-capture") ||
+    (guestSmoke && (preview || smoke)) || (settingsCapture && (!preview || smoke || guestSmoke)))
+  throw new Error("Unknown or incompatible desktop option");
 Gtk.init(null);
 if (!preview && !LayerShell.is_supported()) throw new Error("A layer-shell Wayland compositor is required. Use --preview for a regular GTK window.");
 const root = GLib.getenv("EL_OS_ROOT");
@@ -37,7 +39,7 @@ const node = GLib.find_program_in_path("node");
 if (!root || !node) throw new Error("Launch via scripts/run-desktop.sh with Node.js 24.");
 const colors = elI.colors;
 const manager=preview?null:createWindowManager();
-let preferences=smoke||guestSmoke?{pins:[...defaultPins],primary:null as string|null}:loadDesktopPreferences();
+let preferences=smoke||guestSmoke||settingsCapture?{pins:[...defaultPins],primary:null as string|null}:loadDesktopPreferences();
 function desktopError(error:unknown){
   const dialog=new Gtk.MessageDialog({message_type:Gtk.MessageType.ERROR,buttons:Gtk.ButtonsType.CLOSE,text:"Desktop operation failed",secondary_text:String(error).slice(0,240)});
   dialog.connect("response",()=>dialog.destroy());dialog.show_all();
@@ -93,6 +95,20 @@ menuitem label { color: ${colors.text}; }
 .el-shortcut-window entry:focus { border-color: #b8b8b8; box-shadow: none; }
 .el-shortcut-window row { padding: 8px 10px; }
 .el-shortcut-window row:selected, .el-shortcut-window row:hover { background-color: #434343; color: ${colors.text}; }
+.el-settings-sidebar, .el-settings-sidebar scrolledwindow, .el-settings-sidebar viewport, .el-settings-sidebar list {
+  background-color: ${colors.surface}; color: ${colors.text};
+}
+.el-settings-sidebar list row {
+  background-color: ${colors.surface}; color: ${colors.text};
+  border: 1px solid transparent; border-radius: 8px; padding: 6px 9px;
+}
+.el-settings-sidebar list row label { color: ${colors.text}; }
+.el-settings-sidebar list row:hover { background-color: #3a3a3a; color: ${colors.text}; }
+.el-settings-sidebar list row:selected, .el-settings-sidebar list row:selected:hover {
+  background-color: #4a4a4a; color: #ffffff; border-color: #c3c3c3;
+}
+.el-settings-sidebar list row:selected label { color: #ffffff; font-weight: bold; }
+.el-settings-sidebar list row:focus { border-color: #f1f1f1; }
 button { background-image: none; background-color: ${colors.raised}; color: ${colors.text}; border: 1px solid #4c4c4c; border-radius: ${elI.radius.control}px; padding: 8px 14px; transition: background-color ${elI.motion.fastMs}ms ease-out; }
 button:hover { background-color: #454545; }
 button:focus { border-color: #dedede; }
@@ -108,6 +124,7 @@ const buttons = new Map<App,any>();
 let reduceMotion = !Gtk.Settings.get_default().gtk_enable_animations;
 let metricsOk = false;
 const settingsSmokePages=new Set<string>();
+let settingsSidebar:any=null;
 let monitorBusy = false;
 let monitorLabel: any = null;
 let timer = 0;
@@ -232,6 +249,8 @@ function openApp(id: App) {
     if(manager)stack.add_titled(createDisplayPage(manager,()=>preferences.primary,selectPrimaryPanel),"displays","Displays");
     stack.add_titled(card("About EL-OS","C + TypeScript · Linux\nDevelopment preview. Settings apply only to this session."),"about","About");
     const switcher = new Gtk.StackSidebar({stack});
+    switcher.get_style_context().add_class("el-settings-sidebar");
+    settingsSidebar = switcher;
     const split=box(false,12);split.pack_start(switcher,false,false,0);split.pack_start(stack,true,true,0);
     content.pack_start(split,true,true,0);
     win.connect("destroy",() => { const index = stacks.indexOf(stack); if (index >= 0) stacks.splice(index,1); });
@@ -381,7 +400,7 @@ function togglePin(id:string){
 }
 const shortcuts=installShortcutService(apps,{files:launchFiles,settings:()=>openApp("settings"),terminal:launchTerminal,
   tasks:()=>launchSystemApp("tasks"),overview:showOverview},
-{manager:manager??undefined,register:!preview&&!smoke&&!guestSmoke,root,pin:togglePin});
+{manager:manager??undefined,register:!preview&&!smoke&&!guestSmoke&&!settingsCapture,root,pin:togglePin});
 launcher.connect("clicked",()=>shortcuts.showLauncher(false));
 taskbar.pack_start(launcher,false,false,0);
 const separator = new Gtk.Separator({orientation:Gtk.Orientation.VERTICAL});
@@ -506,6 +525,56 @@ if (!preview && !smoke && !guestSmoke && GLib.getenv("EL_OS_ROOT")==="/opt/el-os
     return GLib.SOURCE_CONTINUE;
   });
 }
+// Test-only native GTK capture: no host services, network or disk mutation.
+let settingsCapturePassed = false;
+if (settingsCapture) {
+  function descendants(widget:any, klass:any):any[] {
+    const result:any[] = widget instanceof klass ? [widget] : [];
+    if (typeof widget.get_children === "function")
+      for (const child of widget.get_children()) result.push(...descendants(child, klass));
+    return result;
+  }
+  function luminance(color:any) {
+    const linear = (v:number) => v <= .04045 ? v/12.92 : ((v+.055)/1.055)**2.4;
+    return .2126*linear(color.red) + .7152*linear(color.green) + .0722*linear(color.blue);
+  }
+  GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
+    openApp("settings");
+    return GLib.SOURCE_REMOVE;
+  });
+  let attempts = 0;
+  GLib.timeout_add(GLib.PRIORITY_DEFAULT, 250, () => {
+    const win = windows.get("settings");
+    // Wait for native layout and paint, then inspect the real widget states.
+    if (++attempts < 3 || !win?.get_mapped()) {
+      if (attempts < 40) return GLib.SOURCE_CONTINUE;
+      print("Settings capture timed out"); Gtk.main_quit(); return GLib.SOURCE_REMOVE;
+    }
+    try {
+      const rows = descendants(settingsSidebar, Gtk.ListBoxRow);
+      if (rows.length < 11 || !rows.some(row => row.is_selected()) || !rows.some(row => !row.is_selected()))
+        throw Error("Settings navigation rows or selection missing");
+      for (const row of rows) {
+        const text = descendants(row, Gtk.Label).find(label => label.get_text().trim());
+        if (!text) throw Error("Settings navigation label missing");
+        const foreground = text.get_style_context().get_color(text.get_state_flags());
+        const background = row.get_style_context().get_background_color(row.get_state_flags());
+        if (background.alpha < .99 || foreground.alpha < .99) throw Error("Navigation colors are not opaque");
+        const a = luminance(foreground), b = luminance(background);
+        const contrast = (Math.max(a,b)+.05)/(Math.min(a,b)+.05);
+        if (contrast < 4.5) throw Error("Low contrast in "+text.get_text()+": "+contrast.toFixed(2));
+        print("Settings contrast "+text.get_text()+": "+contrast.toFixed(2)+":1");
+      }
+      const pixbuf=Gdk.pixbuf_get_from_window(win.get_window(),0,0,win.get_allocated_width(),win.get_allocated_height());
+      if(!pixbuf) throw Error("Could not capture native Settings pixels");
+      pixbuf.savev(root+"/build/settings-native.png","png",[],[]);
+      settingsCapturePassed = true;
+      print("EL_SETTINGS_CONTRAST_CAPTURE_PASS");
+    } catch (error) { print("Settings capture failed: "+String(error)); }
+    Gtk.main_quit();
+    return GLib.SOURCE_REMOVE;
+  });
+}
 let smokePassed = false;
 if (smoke) {
   GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE,() => {
@@ -592,6 +661,7 @@ if (wallpaperProcess) wallpaperProcess.force_exit();
 if (browserProcess) browserProcess.force_exit();
 if (filesProcess) filesProcess.force_exit();
 if (timer) GLib.source_remove(timer);
+if (settingsCapture && !settingsCapturePassed) throw Error("Settings contrast capture failed");
 if (smoke) {
   if (!smokePassed) throw new Error("Desktop smoke test failed");
   print("EL Desktop smoke passed: native windows, bottom taskbar, wallpaper asset and live IPC metrics ("+(preview ? "X11 preview" : "Wayland layer shell")+")");
