@@ -43,6 +43,9 @@ async function main() {
       await page.locator("#capture-settings").evaluate(image=>image.decode());
       assert.equal(await page.locator('[data-view="settings"]').getAttribute("aria-pressed"),"true");
       assert.match(await page.locator("#view-caption").textContent(),/Settings/);
+      assert.equal(await page.locator("#view-source").textContent(),"Native GTK · preview");
+      assert.equal(await page.locator("#capture-settings").getAttribute("src"),"captures/settings-contrast.png");
+      assert.equal(await page.locator("#capture-settings").evaluate(image=>image.naturalWidth),760);
       const contrast=await page.locator(".view-controls button").evaluateAll(buttons=>buttons.map(button=>{
         const rgb=value=>value.match(/[0-9.]+/g).slice(0,3).map(Number);
         const luminance=value=>rgb(value).map(v=>v/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4).reduce((sum,v,i)=>sum+v*[.2126,.7152,.0722][i],0);
