@@ -21,4 +21,10 @@ Evidence: [native desktop](https://github.com/hiihiinnnn-ux/E-OS/actions/runs/50
 - [ ] 0.5 Hardware preview: documented compatibility, performance, upgrades and recovery.
 - [ ] 1.0: security, stability and licensing gates.
 
-Independent EL Kernel research is experimental, has no implementation yet and does not block the Linux distribution.
+## Independent [EL Kernel research](research/el-kernel/README.md)
+
+- [x] Experimental x86-64 Multiboot2 entry, protected pages, early frame allocation and QEMU BIOS/UEFI tests.
+- [ ] Checked ACPI table access, interrupts, timers and scheduling.
+- [ ] Process isolation, drivers and application compatibility tests.
+
+Genesis continues to ship Linux independently of these experiments.

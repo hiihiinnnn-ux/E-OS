@@ -29,4 +29,4 @@ TypeScript/GTK/AGS shell evaluation on Wayland starts with Sway and the opaque E
 
 ## Kernel track
 
-Independent C/Assembly kernel research is isolated. Do not replace Linux until driver, memory, scheduling, security, and application compatibility milestones are met. C and TypeScript remain primary languages.
+The independent [EL Kernel experiment](../../research/el-kernel/README.md) has a separate x86-64 boot path, memory allocator and virtual firmware tests. It does not participate in Genesis builds. Do not replace Linux until driver, memory, scheduling, security, and application compatibility milestones are met. C and TypeScript remain primary languages.
