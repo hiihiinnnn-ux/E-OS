@@ -1,0 +1,41 @@
+name: EL Kernel research
+on:
+  workflow_dispatch:
+  pull_request:
+    paths: ['research/el-kernel/**', '.github/workflows/el-kernel-ci.yml']
+  push:
+    branches: [main, 'research/el-kernel-x86_64']
+    paths: ['research/el-kernel/**', '.github/workflows/el-kernel-ci.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  kernel:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        cc: [gcc, clang]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Test firmware input and allocation with ASan and UBSan
+        run: make -C research/el-kernel CC=${{ matrix.cc }} test
+      - name: Install virtual firmware and GRUB in the disposable runner
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends grub-common grub-pc-bin grub-efi-amd64-bin \
+            xorriso mtools dosfstools qemu-system-x86 seabios ovmf
+      - name: Boot the kernel under BIOS and UEFI and test protection failures
+        run: make -C research/el-kernel CC=${{ matrix.cc }} boot
+      - name: Retain serial and diagnostic logs only
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: el-kernel-${{ matrix.cc }}-logs
+          path: research/el-kernel/build/logs/
+          if-no-files-found: warn
+          retention-days: 7
