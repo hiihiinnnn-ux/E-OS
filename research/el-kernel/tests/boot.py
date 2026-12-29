@@ -14,12 +14,13 @@ NX = "ELK: execute disable fault verified"
 REJECT = "ELK: unsupported CPU"
 
 
-def run(name, machine, ram, cpu, expected, *, uefi=False):
+def run(name, machine, ram, cpu, expected, *, uefi=False, acpi=True):
     serial = LOGS / f"{name}.serial"
     debug = LOGS / f"{name}.debug"
     image = {FAULT: "wp.iso", NX: "nx.iso"}.get(expected, "kernel.iso")
     args = [
-        "qemu-system-x86_64", "-machine", machine, "-accel", "tcg",
+        "qemu-system-x86_64", "-machine", machine if acpi else machine + ",acpi=off",
+        "-accel", "tcg",
         "-cpu", cpu, "-m", str(ram), "-smp", "1", "-nic", "none",
         "-display", "none", "-monitor", "none", "-no-reboot",
         "-serial", f"file:{serial}", "-debugcon", f"file:{debug}",
@@ -51,9 +52,12 @@ def run(name, machine, ram, cpu, expected, *, uefi=False):
                         raise RuntimeError("unsupported CPU reached C")
                     return 0
                 if expected != REJECT and expected in log.splitlines():
-                    stats = re.search(r"ELK: free_pages=(\d+) modules=1\n", log)
+                    stats = re.search(r"ELK: free_pages=(\d+) modules=1 acpi_root=(\w+)\n", log)
                     if not stats or "ELK: x86_64 Multiboot2" not in log:
                         raise RuntimeError(f"{name}: invalid boot report")
+                    root = ("xsdt" if uefi else "rsdt") if acpi else "none"
+                    if stats[2] != root:
+                        raise RuntimeError(f"{name}: expected ACPI root {root}")
                     pages = int(stats[1])
                     if not ram * 128 < pages < ram * 256:
                         raise RuntimeError(f"{name}: implausible memory count")
@@ -81,4 +85,5 @@ if __name__ == "__main__":
     run("bios-write-protect", "pc", 128, "qemu64", FAULT)
     run("uefi-execute-disable", "q35", 256, "qemu64", NX, uefi=True)
     run("bios-no-nx", "pc", 64, "qemu64,-nx", REJECT)
+    run("bios-no-acpi", "pc", 96, "qemu64", PASS, acpi=False)
     print("EL Kernel: all boot checks passed")

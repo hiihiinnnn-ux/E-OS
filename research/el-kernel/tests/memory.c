@@ -1,6 +1,7 @@
 #include "memory.h"
 #include <assert.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 static struct frame_pool pool;
@@ -65,6 +66,15 @@ static void boot_tests(void)
 
     for (size_t n = 0; n < 192; n++)
         assert(!parse(n));
+    /* Supply only the declared bytes, so ASan can detect a read past a tag. */
+    for (size_t n = 16; n < 192; n += 8) {
+        uint8_t *prefix = malloc(n);
+        assert(prefix);
+        memcpy(prefix, data, n);
+        prefix[0] = (uint8_t)n;
+        assert(!parse_multiboot2(&map, prefix, n, 0x105000, 0x100000, 0x100001));
+        free(prefix);
+    }
     assert(!parse_multiboot2(&map, data, 192, 0x105001, 0x100000, 0x101000));
     assert(!parse_multiboot2(&map, data, 192, DIRECT_LIMIT - 8, 0x100000, 0x101000));
     assert(!parse_multiboot2(&map, data, 192, 0x100008, 0x100000, 0x101000));
@@ -101,6 +111,45 @@ static void boot_tests(void)
     assert(!frame_take(&pool));
 }
 
+static void checksum(uint8_t *p, size_t length, size_t field)
+{
+    p[field] = 0;
+    for (size_t i = 0; i < length; i++)
+        if (i != field)
+            p[field] = (uint8_t)(p[field] - p[i]);
+}
+
+static void acpi_tests(void)
+{
+    fixture();
+    put(0, 272, 4);
+    tag(184, 14, 28);
+    memcpy(data + 192, "RSD PTR ", 8);
+    put(208, 0xf0000, 4);
+    checksum(data + 192, 20, 8);
+    tag(216, 15, 44);
+    memcpy(data + 224, "RSD PTR ", 8);
+    data[239] = 2;
+    put(244, 36, 4);
+    put(248, DIRECT_LIMIT + PAGE_SIZE, 8);
+    checksum(data + 224, 20, 8);
+    checksum(data + 224, 36, 32);
+    tag(264, 0, 8);
+    assert(parse(272) && map.xsdt && map.acpi_root == DIRECT_LIMIT + PAGE_SIZE);
+
+    data[256]++; /* Bad extended checksum must leave the legacy pointer intact. */
+    assert(parse(272) && !map.xsdt && map.acpi_root == 0xf0000);
+    data[200]++;
+    assert(parse(272) && !map.acpi_root);
+    put(244, UINT32_MAX, 4);
+    assert(parse(272) && !map.acpi_root);
+    put(244, 36, 4);
+    data[224] = 'X';
+    checksum(data + 224, 20, 8);
+    checksum(data + 224, 36, 32);
+    assert(parse(272) && !map.acpi_root);
+}
+
 static void allocator_tests(void)
 {
     map.count = 3;
@@ -135,6 +184,7 @@ static void allocator_tests(void)
 int main(void)
 {
     boot_tests();
+    acpi_tests();
     allocator_tests();
     puts("EL Kernel: boot map and frame allocation tests passed");
     return 0;

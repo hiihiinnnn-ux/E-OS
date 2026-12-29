@@ -133,7 +133,8 @@ _Noreturn void kernel_main(uintptr_t info)
     number(frames.remaining);
     print(" modules=");
     number(map.modules);
-    print("\n");
+    print(" acpi_root=");
+    print(map.xsdt ? "xsdt\n" : map.acpi_root ? "rsdt\n" : "none\n");
     const uint64_t first = frame_take(&frames), second = frame_take(&frames);
     if (!first || !second || first == second)
         finish("ELK: FAIL insufficient memory\n");

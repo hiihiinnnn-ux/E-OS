@@ -1,7 +1,8 @@
 #include "memory.h"
 
 enum tag {
-    END = 0, MODULE = 3, MEMORY_MAP = 6, FRAMEBUFFER = 8, EFI_SERVICES_LIVE = 18
+    END = 0, MODULE = 3, MEMORY_MAP = 6, FRAMEBUFFER = 8,
+    ACPI_OLD = 14, ACPI_NEW = 15, EFI_SERVICES_LIVE = 18
 };
 
 /* Decode the wire format without unaligned struct loads or aliasing assumptions. */
@@ -14,6 +15,44 @@ static uint32_t u32(const uint8_t *p)
 static uint64_t u64(const uint8_t *p)
 {
     return u32(p) | (uint64_t)u32(p + 4) << 32;
+}
+
+static bool checksum_ok(const uint8_t *p, size_t length)
+{
+    uint8_t sum = 0;
+    for (size_t i = 0; i < length; i++)
+        sum = (uint8_t)(sum + p[i]);
+    return sum == 0;
+}
+
+/* Only inspect the RSDP copy inside the checked tag. Firmware-provided
+   physical pointers need an independent mapping policy before use. */
+static void read_rsdp(struct boot_map *map, const uint8_t *p, size_t size, bool modern)
+{
+    static const uint8_t signature[] = "RSD PTR ";
+    if (size < 20 || map->xsdt)
+        return;
+    for (size_t i = 0; i < 8; i++)
+        if (p[i] != signature[i])
+            return;
+    if (!checksum_ok(p, 20))
+        return;
+    if (modern) {
+        if (size < 36 || p[15] < 2)
+            return;
+        const uint32_t length = u32(p + 20);
+        if (length < 36 || length > size || !checksum_ok(p, length))
+            return;
+        if (u64(p + 24)) {
+            map->acpi_root = u64(p + 24);
+            map->xsdt = true;
+            return;
+        }
+    } else if (p[15] != 0) {
+        return;
+    }
+    if (!map->acpi_root)
+        map->acpi_root = u32(p + 16);
 }
 
 static bool add(struct boot_map *map, uint64_t begin, uint64_t length, bool usable)
@@ -92,6 +131,10 @@ static bool parse(struct boot_map *map, const uint8_t *bytes, size_t available,
                 return false;
             break;
         }
+        case ACPI_OLD:
+        case ACPI_NEW:
+            read_rsdp(map, tag + 8, size - 8, type == ACPI_NEW);
+            break;
         case EFI_SERVICES_LIVE:
             return false; /* This kernel requires GRUB to exit boot services. */
         default:
@@ -106,8 +149,12 @@ bool parse_multiboot2(struct boot_map *map, const uint8_t *bytes, size_t availab
                       uint64_t physical, uint64_t kernel_begin, uint64_t kernel_end)
 {
     map->count = map->modules = 0;
+    map->acpi_root = 0;
+    map->xsdt = false;
     if (parse(map, bytes, available, physical, kernel_begin, kernel_end))
         return true;
     map->count = map->modules = 0;
+    map->acpi_root = 0;
+    map->xsdt = false;
     return false;
 }

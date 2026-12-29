@@ -21,6 +21,8 @@ struct boot_map {
     struct region regions[MAX_REGIONS];
     size_t count;
     size_t modules;
+    uint64_t acpi_root; /* Reported physical address only. Never dereference directly. */
+    bool xsdt;
 };
 
 bool parse_multiboot2(struct boot_map *map, const uint8_t *bytes, size_t available,
