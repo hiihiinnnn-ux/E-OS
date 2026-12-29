@@ -54,6 +54,15 @@ async function main() {
       }));
       assert(contrast.every(value=>value>=4.5),"EL-I view control contrast: "+contrast);
       await page.screenshot({path:"build/site-check/settings-"+width+".png"});
+      await page.getByRole("link",{name:"Kernel",exact:true}).click();
+      assert.equal(new URL(page.url()).hash,"#kernel");
+      const kernel=page.locator("#kernel");
+      assert.equal(await kernel.locator("tbody tr").count(),7);
+      assert.equal(await kernel.locator(".kernel-score").textContent(),"14/14 checks passed");
+      assert(await kernel.getByRole("link",{name:/Test logs/}).isVisible());
+      assert(await kernel.evaluate(el=>el.scrollWidth<=el.clientWidth),"Kernel overflow at "+width);
+      assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),"Page overflow at "+width);
+      await kernel.screenshot({path:"build/site-check/kernel-"+width+".png"});
       // Follow the new standalone cinematic guide from the real site navigation.
       await page.getByRole("link",{name:"Installation",exact:true}).click();
       assert.match(page.url(),/\/install\.html$/);

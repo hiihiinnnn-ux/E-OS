@@ -22,6 +22,19 @@ test("only official releases can become the primary download",()=>{
  assert.equal(officialDownload(releases).version,"0.0.10");
  assert.equal(officialDownload(releases.slice(0,1)),undefined);
 });
+test("the kernel report links to the tested revision and stays outside the ISO feed",()=>{
+ const html=readFileSync(new URL("../index.html",import.meta.url),"utf8");
+ const report=html.match(/<article id="kernel"[^>]*>([\s\S]*?)<\/article>/)?.[1];
+ assert.ok(report);
+ assert.equal((report.match(/scope="row"/g)||[]).length,7);
+ assert.match(report,/GCC and Clang/);
+ assert.match(report,/virtual machines only/);
+ assert.doesNotMatch(report,/\.iso|releases\/download/);
+ for(const document of [report,...["README.md","README.ar.md"].map(name=>readFileSync(new URL("../../"+name,import.meta.url),"utf8"))]){
+   assert.ok(document.includes("https://github.com/hiihiinnnn-ux/E-OS/actions/runs/52596465224"));
+   assert.ok(document.includes("https://github.com/hiihiinnnn-ux/E-OS/tree/732b8c38bc3b3492f425e31202cf880c8e71d8a3/research/el-kernel"));
+ }
+});
 test("offline download links and release metadata match",()=>{
  const r=officialDownload(parseReleases(snapshot.releases));
  const html=readFileSync(new URL("../index.html",import.meta.url),"utf8");
