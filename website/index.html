@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101010"><meta name="description" content="Download EL-OS Genesis 0.0.4 for x86-64. Explore the EL-I desktop, split terminals, EL.ai, Codex, GitHub CLI and Update Manager."><title>EL-OS Genesis 0.0.4 — Official release</title><link rel="icon" href="banner.svg" type="image/svg+xml"><link rel="stylesheet" href="style.css"><script src="app.js" defer></script><script type="module" src="live-updates.mjs"></script></head>
-<body><header class="nav"><a class="brand" href="#home">EL<span> / </span>OS</a><nav aria-label="Main navigation"><a href="#about">About</a><a href="#experience">Desktop</a><a href="#updates">Live updates</a><a href="install.html">Installation</a><a href="#download">Download</a><a href="https://github.com/hiihiinnnn-ux/E-OS">GitHub ↗</a></nav></header>
+<body><header class="nav"><a class="brand" href="#home">EL<span> / </span>OS</a><nav aria-label="Main navigation"><a href="#about">About</a><a href="#experience">Desktop</a><a href="#updates">Live updates</a><a href="#kernel">Kernel</a><a href="install.html">Installation</a><a href="#download">Download</a><a href="https://github.com/hiihiinnnn-ux/E-OS">GitHub ↗</a></nav></header>
 <main id="home"><section class="hero"><div class="eyebrow"><i></i> FIRST OFFICIAL RELEASE · V0.0.4</div>
 <h1>EL-OS Genesis</h1>
 <p>A Linux desktop for developers. Open a project in EL Files, split your terminal and work with Git, Codex and EL.ai in the same folder.</p>
@@ -16,7 +16,39 @@
 <div class="view-layout"><div class="view-stage"><div class="view-top"><span><i></i> EL-OS Genesis</span><span id="view-source">QEMU · 1280 × 800</span></div><div class="view-screen"><img id="capture-desktop" class="capture active" src="captures/desktop.png" alt="Actual EL-OS desktop after normal BIOS live boot"><img id="capture-settings" class="capture" src="captures/settings-contrast.png" alt="Actual native EL-OS Settings preview with readable light navigation labels" aria-hidden="true"></div><div class="view-controls"><div class="view-tabs" role="group" aria-label="Select system capture"><button data-view="desktop" aria-pressed="true">01 Desktop</button><button data-view="settings" aria-pressed="false">02 Settings</button></div><button id="play" aria-pressed="false">Play views</button><button id="motion" aria-pressed="false">Reduce motion</button></div><div class="view-caption" aria-live="polite" id="view-caption">Normal live desktop — original framebuffer, 19 Dec 2026.</div></div><div class="view-steps"><article data-step="desktop"><p class="eyebrow">01 / DESKTOP</p><h3>EL-I</h3><p>Native Wayland desktop with an original monochrome wallpaper, Start menu, taskbar, application shortcuts and clock.</p><a href="https://github.com/hiihiinnnn-ux/E-OS/actions/runs/50469587545">Normal boot evidence ↗</a></article><article data-step="settings"><p class="eyebrow">02 / SYSTEM SETTINGS</p><h3>System controls</h3><p>Native Settings for network, Bluetooth, sound, power, hardware and appearance. Quick Settings is integrated into the taskbar.</p><a href="https://github.com/hiihiinnnn-ux/E-OS/actions/runs/50816342038">Native Settings contrast test ↗</a><a href="captures/settings-contrast.png">Open full-size capture ↗</a></article></div></div><p class="capture-note">Desktop: Genesis 0.0.4 QEMU framebuffer (7951919). Settings: corrected native GTK development preview (fe0f941, 21 Dec 2026); not yet included in the released ISO. The website adds transitions between still images.</p>
 </section>
 <section id="updates" class="updates"><div class="sectionhead"><div><p class="eyebrow">03 / DEVELOPMENT &amp; RELEASES</p><h2>LIVE UPDATES</h2></div><p>Explore the release history and the code changes behind each milestone, newest first.</p></div><div class="updates-layout"><div class="updates-stage"><div class="updates-top"><span>EL-OS · RELEASE TRACKER</span><span id="feed-status" role="status">Loading verified snapshot…</span></div><div class="updates-card" id="update-card" aria-live="polite"><p class="eyebrow" id="update-kind">Published release</p><h3 id="update-title">Genesis v0.0.4</h3><p id="update-date">19 Dec 2026</p><p id="update-description">First official release · EL Terminal, Update Manager and the EL-I desktop.</p><a id="update-link" href="https://github.com/hiihiinnnn-ux/E-OS/releases/tag/v0.0.4-genesis">Release details ↗</a></div><div class="update-controls"><button id="update-prev" type="button">Previous</button><button id="update-play" type="button" aria-pressed="false">Play updates</button><button id="update-next" type="button">Next</button><span id="update-count"></span></div></div><div id="update-timeline" class="update-timeline" aria-label="Development milestones and published releases"></div></div><p class="capture-note">The timeline is a website presentation of merged PRs and published releases. See the Desktop section for native window captures.</p></section>
-<section id="editions"><div class="sectionhead"><div><p class="eyebrow">04 / TWO TRACKS</p><h2>EL-OS editions</h2></div><p>Linux distribution and independent kernel research are maintained in the same repository.</p></div><div class="editions"><article><span class="tag">LINUX · OFFICIAL RELEASE</span><h3>Genesis</h3><p>Debian 13, x86-64. Hybrid live image with a graphical installer. BIOS and UEFI live boot tested in QEMU.</p><a href="#download">View release details ↗</a></article><article><span class="tag">RESEARCH · IN DEVELOPMENT</span><h3>EL Kernel</h3><p>Independent C and Assembly kernel research. Memory management, interrupts, scheduling and device support are future milestones. Genesis ships with the Linux kernel.</p><a href="https://github.com/hiihiinnnn-ux/E-OS/blob/main/ROADMAP.md">Research roadmap ↗</a></article></div>
+<section id="editions"><div class="sectionhead"><div><p class="eyebrow">04 / TWO TRACKS</p><h2>EL-OS editions</h2></div><p>Genesis ships with Linux. The independent EL Kernel runs in a separate research environment.</p></div>
+<div class="editions">
+<article><span class="tag">LINUX · OFFICIAL RELEASE</span><h3>Genesis</h3><p>Debian 13, x86-64. Hybrid live image with a graphical installer. BIOS and UEFI live boot tested in QEMU.</p><a href="#download">View release details ↗</a></article>
+<article><span class="tag">RESEARCH · IN DEVELOPMENT</span><h3>EL Kernel</h3><p>Our independent kernel now boots in QEMU, allocates memory and protects its code and data. It is separate from the Genesis ISO.</p><a href="#kernel">View boot results ↓</a></article>
+</div>
+<article id="kernel" aria-labelledby="kernel-title">
+  <div class="kernel-intro">
+    <p class="eyebrow">EL KERNEL / X86-64 RESEARCH</p>
+    <h3 id="kernel-title">First boot</h3>
+    <p>The same kernel image booted through BIOS and UEFI. It allocated two memory pages, checked that writes stayed separate and halted.</p>
+    <div class="kernel-score"><strong>14<span>/14</span></strong> checks passed</div>
+    <p>Seven QEMU configurations tested with both GCC and Clang. These results cover virtual machines only.</p>
+    <div class="kernel-links">
+      <a href="https://github.com/hiihiinnnn-ux/E-OS/actions/runs/52596465224">Test logs ↗</a>
+      <a href="https://github.com/hiihiinnnn-ux/E-OS/tree/732b8c38bc3b3492f425e31202cf880c8e71d8a3/research/el-kernel">Source at 732b8c3 ↗</a>
+    </div>
+  </div>
+  <div class="kernel-report">
+    <table aria-label="EL Kernel results for GCC and Clang">
+      <thead><tr><th scope="col">QEMU test</th><th scope="col">Result on both builds</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">BIOS · 64 MiB</th><td>Booted with legacy ACPI</td></tr>
+        <tr><th scope="row">UEFI · 512 MiB</th><td>Booted with extended ACPI</td></tr>
+        <tr><th scope="row">Write to code</th><td>Processor blocked the write</td></tr>
+        <tr><th scope="row">Run data as code</th><td>Processor blocked execution</td></tr>
+        <tr><th scope="row">CPU without NX</th><td>Stopped before entering C</td></tr>
+        <tr><th scope="row">ACPI disabled</th><td>Booted without ACPI tables</td></tr>
+        <tr><th scope="row">4.5 GiB RAM</th><td>Detected RAM above 4 GiB and left it unused</td></tr>
+      </tbody>
+    </table>
+    <p><strong>Next</strong> · Interrupts, timers and scheduling. This kernel cannot run Linux applications yet.</p>
+  </div>
+</article>
 <aside id="elyn" class="ecosystem-callout" aria-labelledby="elyn-title"><div><span class="tag">EL ECOSYSTEM · SYSTEMS PROGRAMMING LANGUAGE</span><h3 id="elyn-title">ELYN</h3><p>A programming language created by Eng. Ali Raed for systems programming, kernel engineering and low-level development. TypeScript-inspired syntax with a TypeScript-based compiler architecture targeting native code through LLVM.</p><p>ELYN is a separate project in the EL ecosystem; Genesis continues to ship with the Linux kernel.</p></div><a class="secondary" href="https://github.com/hiihiinnnn-ux/ELYN" target="_blank" rel="noopener noreferrer">Explore ELYN ↗</a></aside></section>
 <section id="download"><div class="sectionhead"><div><p class="eyebrow">05 / OFFICIAL RELEASE</p><h2>Download EL-OS</h2></div><p>Try Live mode first. Back up your data before installing. Physical hardware, Secure Boot and dual boot remain unverified.</p></div>
 <div class="download"><div><span class="tag" id="download-version">v0.0.4 · OFFICIAL RELEASE</span><h3>EL-OS-Genesis-amd64.iso</h3><p id="download-meta">2.00 GB · AMD64 · Live + graphical installer</p>

@@ -4,6 +4,8 @@
 
 **[Download Genesis 0.0.4](https://e-os.space/#download)** · [Release notes and source](https://github.com/hiihiinnnn-ux/E-OS/releases/tag/v0.0.4-genesis) · [SHA-256](https://github.com/hiihiinnnn-ux/E-OS/releases/download/v0.0.4-genesis/SHA256SUMS) · [Installation guide](distribution/INSTALLATION.md)
 
+[EL Kernel boot results](#el-kernel-research) · [العربية](README.ar.md)
+
 ## About
 
 EL-OS is a Linux desktop for developers on x86-64 PCs. Genesis 0.0.4 is its first official release. The EL-I desktop runs on Debian 13 with a native GTK interface, a Wayland compositor, a TypeScript runtime for each user and system utilities written in C.
@@ -29,11 +31,27 @@ Run `elai doctor` to check the bundled terminal tools offline. Sign in separatel
 
 Verify the ISO against **SHA256SUMS** and start in Live mode in a VM. The [release workflow](https://github.com/hiihiinnnn-ux/E-OS/actions/runs/50469583283) checks BIOS and UEFI live boot, then installs on disposable virtual disks and boots each disk twice. The lab uses automated login. Manual sign-in, physical devices, Secure Boot, dual boot and recovery remain unverified. Back up your files before partitioning.
 
+## EL Kernel research
+
+Genesis ships with Linux. Our independent C and Assembly kernel reached its first x86-64 boot in QEMU. The same image booted through BIOS and UEFI, allocated two distinct 4 KiB pages and halted after verifying their contents.
+
+**14 of 14 checks passed** at [`732b8c3`](https://github.com/hiihiinnnn-ux/E-OS/tree/732b8c38bc3b3492f425e31202cf880c8e71d8a3/research/el-kernel). GCC and Clang each ran all seven configurations. The boot information parser and frame allocator also passed AddressSanitizer and UndefinedBehaviorSanitizer tests.
+
+| QEMU configuration | Observed on both builds |
+| --- | --- |
+| BIOS, 64 MiB / UEFI, 512 MiB | Detected the legacy and extended ACPI root descriptors respectively |
+| Write to kernel code / execute data | The processor raised the expected page fault in each test |
+| CPU without NX | Stopped before entering C |
+| ACPI disabled | Allocated memory without ACPI |
+| 4.5 GiB RAM | Detected RAM above 4 GiB and excluded it from early allocation |
+
+The prototype uses one CPU and cannot run Linux applications. Physical hardware remains untested. Interrupts, timers and scheduling are next.
+
+[Boot results](https://e-os.space/#kernel) · [CI logs](https://github.com/hiihiinnnn-ux/E-OS/actions/runs/52596465224) · [Research PR #47](https://github.com/hiihiinnnn-ux/E-OS/pull/47)
+
 ## Build and contribute
 
 [Architecture](docs/architecture/overview.md) · [Desktop and terminal](desktop/README.md) · [Build the ISO](distribution/README.md) · [Development guide](docs/development/getting-started.md) · [Roadmap](ROADMAP.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
-
-Genesis uses the Linux kernel. Independent EL Kernel research is a separate project track.
 
 Founded by Eng. Ali Raed Hadi
 

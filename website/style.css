@@ -42,3 +42,23 @@ details code{display:block;margin-top:6px;padding:10px;border-radius:9px;backgro
 .ecosystem-callout p+p{margin-top:8px;font-size:13px}
 .ecosystem-callout>a{flex-shrink:0;max-width:100%}
 @media(max-width:640px){.ecosystem-callout{padding:20px;gap:16px}.ecosystem-callout>a{width:100%}}
+
+/* Pinned EL Kernel test results, kept separate from the release feed. */
+#kernel{scroll-margin-top:94px;margin-top:14px;display:grid;grid-template-columns:minmax(0,4fr) minmax(0,6fr);gap:clamp(24px,5vw,72px);align-items:center;padding:clamp(26px,4vw,54px);border:1px solid #404040;border-radius:18px;background:linear-gradient(120deg,#252525,#161616 70%)}
+#kernel h3{margin:12px 0 18px;font-size:clamp(40px,4.8vw,62px);line-height:1;letter-spacing:-.055em}
+.kernel-intro>p:not(.eyebrow){font-size:15px;color:#bebebe;max-width:43ch}
+.kernel-score{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin:28px 0 8px;font-size:14px;color:#ddd}
+.kernel-score strong{font-size:clamp(36px,3.5vw,50px);line-height:1;font-weight:550;letter-spacing:-.05em;color:#f5f5f5}
+.kernel-score span{color:#aaa;font-weight:400}
+.kernel-links{display:flex;flex-wrap:wrap;gap:8px 22px;margin-top:20px}
+.kernel-links a{padding:6px 0;font-size:14px;text-decoration:underline;text-underline-offset:5px;text-decoration-color:#888}
+.kernel-links a:hover{text-decoration-color:#fff}
+.kernel-report table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:14px;line-height:1.45;text-align:left}
+.kernel-report th,.kernel-report td{padding:13px 0;border-bottom:1px solid #3a3a3a;font-weight:500}
+.kernel-report th:first-child{width:41%;padding-right:14px}
+.kernel-report td{font-weight:400;color:#c5c5c5}
+.kernel-report thead th{padding-top:0;font:11px/1.5 ui-monospace,monospace;text-transform:uppercase;color:#aaa;letter-spacing:.07em;border-color:#666}
+.kernel-report p{font-size:13px;margin-top:18px}
+.kernel-report strong{color:#eee;font-weight:550}
+@media(max-width:900px){#kernel{grid-template-columns:1fr}.kernel-intro>p:not(.eyebrow){max-width:62ch}}
+@media(max-width:520px){#kernel{padding:22px 17px;scroll-margin-top:12px}.kernel-report table{font-size:13px}.kernel-links{gap:6px 15px}.kernel-links a{font-size:13px}.kernel-report th:first-child{width:42%;padding-right:10px}}
