@@ -129,10 +129,16 @@ _Noreturn void kernel_main(uintptr_t info)
 
     protect_pages();
     frames_init(&frames, &map);
+    bool high_ram = false;
+    for (size_t i = 0; i < map.count; i++)
+        if (map.regions[i].usable && map.regions[i].end > DIRECT_LIMIT)
+            high_ram = true;
     print("ELK: free_pages=");
     number(frames.remaining);
     print(" modules=");
     number(map.modules);
+    print(" high_ram=");
+    number(high_ram);
     print(" acpi_root=");
     print(map.xsdt ? "xsdt\n" : map.acpi_root ? "rsdt\n" : "none\n");
     const uint64_t first = frame_take(&frames), second = frame_take(&frames);

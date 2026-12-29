@@ -145,16 +145,19 @@ static bool parse(struct boot_map *map, const uint8_t *bytes, size_t available,
     return false;
 }
 
-bool parse_multiboot2(struct boot_map *map, const uint8_t *bytes, size_t available,
-                      uint64_t physical, uint64_t kernel_begin, uint64_t kernel_end)
+static void reset_map(struct boot_map *map)
 {
     map->count = map->modules = 0;
     map->acpi_root = 0;
     map->xsdt = false;
+}
+
+bool parse_multiboot2(struct boot_map *map, const uint8_t *bytes, size_t available,
+                      uint64_t physical, uint64_t kernel_begin, uint64_t kernel_end)
+{
+    reset_map(map);
     if (parse(map, bytes, available, physical, kernel_begin, kernel_end))
         return true;
-    map->count = map->modules = 0;
-    map->acpi_root = 0;
-    map->xsdt = false;
+    reset_map(map);
     return false;
 }

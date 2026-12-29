@@ -52,14 +52,19 @@ def run(name, machine, ram, cpu, expected, *, uefi=False, acpi=True):
                         raise RuntimeError("unsupported CPU reached C")
                     return 0
                 if expected != REJECT and expected in log.splitlines():
-                    stats = re.search(r"ELK: free_pages=(\d+) modules=1 acpi_root=(\w+)\n", log)
+                    stats = re.search(
+                        r"ELK: free_pages=(\d+) modules=1 high_ram=([01]) acpi_root=(\w+)\n",
+                        log,
+                    )
                     if not stats or "ELK: x86_64 Multiboot2" not in log:
                         raise RuntimeError(f"{name}: invalid boot report")
                     root = ("xsdt" if uefi else "rsdt") if acpi else "none"
-                    if stats[2] != root:
+                    if stats[3] != root:
                         raise RuntimeError(f"{name}: expected ACPI root {root}")
+                    if bool(int(stats[2])) != (ram > 4096):
+                        raise RuntimeError(f"{name}: unexpected high RAM report")
                     pages = int(stats[1])
-                    if not ram * 128 < pages < ram * 256:
+                    if not ram * 128 < pages < min(ram, 4096) * 256:
                         raise RuntimeError(f"{name}: implausible memory count")
                     return pages
                 time.sleep(0.1)
@@ -86,4 +91,5 @@ if __name__ == "__main__":
     run("uefi-execute-disable", "q35", 256, "qemu64", NX, uefi=True)
     run("bios-no-nx", "pc", 64, "qemu64,-nx", REJECT)
     run("bios-no-acpi", "pc", 96, "qemu64", PASS, acpi=False)
+    run("bios-high-ram", "pc", 4608, "qemu64", PASS)
     print("EL Kernel: all boot checks passed")
