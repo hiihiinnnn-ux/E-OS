@@ -18,8 +18,10 @@ build/entry.o: x86_64/entry.S | build
 build/%.o: %.c memory.h | build
 	$(CC) $(KFLAGS) -c $< -o $@
 
-build/kernel.o build/wp.o: x86_64/kernel.c memory.h | build
-	$(CC) $(KFLAGS) $(if $(filter build/wp.o,$@),-DEL_TEST_WP) -c $< -o $@
+build/wp.o: PROBE := -DEL_TEST_WP
+build/nx.o: PROBE := -DEL_TEST_NX
+build/kernel.o build/wp.o build/nx.o: x86_64/kernel.c memory.h | build
+	$(CC) $(KFLAGS) $(PROBE) -c $< -o $@
 
 build/%.elf: build/%.o $(OBJS) x86_64/kernel.ld
 	$(LD) $(LDFLAGS) $(filter %.o,$^) -o $@
@@ -40,7 +42,7 @@ build/%.iso: build/%.elf tests/grub.cfg
 	printf 'EL Kernel module reservation test\n' > build/$*-root/boot/probe
 	grub-mkrescue -o $@ build/$*-root
 
-boot: build/kernel.iso build/wp.iso
+boot: build/kernel.iso build/wp.iso build/nx.iso
 	python3 tests/boot.py
 
 check: test boot

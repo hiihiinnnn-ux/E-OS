@@ -10,13 +10,14 @@ LOGS = BUILD / "logs"
 OVMF = Path("/usr/share/OVMF")
 PASS = "ELK: PASS frame isolation"
 FAULT = "ELK: write protection fault verified"
+NX = "ELK: execute disable fault verified"
 REJECT = "ELK: unsupported CPU"
 
 
 def run(name, machine, ram, cpu, expected, *, uefi=False):
     serial = LOGS / f"{name}.serial"
     debug = LOGS / f"{name}.debug"
-    image = "wp.iso" if expected == FAULT else "kernel.iso"
+    image = {FAULT: "wp.iso", NX: "nx.iso"}.get(expected, "kernel.iso")
     args = [
         "qemu-system-x86_64", "-machine", machine, "-accel", "tcg",
         "-cpu", cpu, "-m", str(ram), "-smp", "1", "-nic", "none",
@@ -41,6 +42,8 @@ def run(name, machine, ram, cpu, expected, *, uefi=False):
             while time.monotonic() < deadline:
                 log = serial.read_text(errors="replace")
                 trace = debug.read_text(errors="replace")
+                if "error:" in log or "WARNING: no console" in log:
+                    raise RuntimeError(f"{name}: GRUB reported a boot problem")
                 if "ELK: FAIL" in log or vm.poll() is not None:
                     raise RuntimeError(f"{name}: unexpected halt or failure")
                 if expected == REJECT and REJECT in trace.splitlines():
@@ -76,5 +79,6 @@ if __name__ == "__main__":
     if large <= small:
         raise RuntimeError("additional RAM not detected")
     run("bios-write-protect", "pc", 128, "qemu64", FAULT)
+    run("uefi-execute-disable", "q35", 256, "qemu64", NX, uefi=True)
     run("bios-no-nx", "pc", 64, "qemu64,-nx", REJECT)
     print("EL Kernel: all boot checks passed")

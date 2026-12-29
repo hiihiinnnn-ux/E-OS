@@ -7,6 +7,9 @@ header:
     .short 1, 0                   /* Require the memory map. */
     .long 12, 6
     .balign 8
+    .short 5, 1                   /* Optional framebuffer, no fixed video mode. */
+    .long 20, 0, 0, 0
+    .balign 8
     .short 0, 0
     .long 8
 header_end:

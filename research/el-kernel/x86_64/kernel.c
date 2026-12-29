@@ -7,6 +7,9 @@ extern void fatal_exception(void), page_fault(void);
 static struct boot_map map;
 static struct frame_pool frames;
 static _Alignas(PAGE_SIZE) uint64_t tables[1024];
+#ifdef EL_TEST_NX
+static volatile uint8_t data_probe = 0xc3; /* RET if the CPU executes data. */
+#endif
 
 static inline void out(uint16_t port, uint8_t value)
 {
@@ -66,6 +69,9 @@ _Noreturn void kernel_fault(uint64_t error, uint64_t address)
 #ifdef EL_TEST_WP
     if (error == 3 && address == (uintptr_t)kernel_begin)
         finish("ELK: write protection fault verified\n");
+#elif defined(EL_TEST_NX)
+    if (error == 17 && address == (uintptr_t)&data_probe)
+        finish("ELK: execute disable fault verified\n");
 #endif
     print("ELK: exception error=");
     number(error);
@@ -142,6 +148,9 @@ _Noreturn void kernel_main(uintptr_t info)
 #ifdef EL_TEST_WP
     __asm__ volatile ("movb $0, (%0)" : : "r"(kernel_begin) : "memory");
     finish("ELK: FAIL kernel text writable\n");
+#elif defined(EL_TEST_NX)
+    __asm__ volatile ("call *%0" : : "r"(&data_probe) : "memory");
+    finish("ELK: FAIL kernel data executable\n");
 #else
     finish("ELK: PASS frame isolation\n");
 #endif
