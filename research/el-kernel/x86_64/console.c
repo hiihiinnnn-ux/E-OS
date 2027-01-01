@@ -31,8 +31,10 @@ void x86_console_init(void)
         console = SERIAL;
     else
         fallback();
-    hal_write(console == SERIAL ? "ELK: console=uart16550\n" :
-                                  "ELK: console=debugcon\n");
+    /* GRUB can leave a cursor-control sequence on the current line. */
+    if (console != SILENT)
+        hal_write(console == SERIAL ? "\nELK: console=uart16550\n" :
+                                      "\nELK: console=debugcon\n");
 }
 
 void hal_write(const char *text)
