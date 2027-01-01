@@ -4,11 +4,50 @@ EL Kernel is an independent x86-64 experiment in freestanding C17 and GNU assemb
 Genesis continues to use Linux. This directory has its own build, boot media and
 test workflow. Nothing here is installed on the host or in the distribution.
 
+## Try the interactive kernel
+
+Install [QEMU](https://www.qemu.org/download/) with x86 system emulation.
+Extract the lab bundle and run `run-windows.cmd` or `sh run-linux.sh` next to
+`el-kernel.elf`. Both launchers use one emulated CPU, 128 MiB of guest RAM,
+a serial terminal, no attached disks and no NIC. No administrator access is
+needed to run the guest. From a Linux source checkout, run
+`make -C research/el-kernel build/el-kernel.elf` and copy the launchers into
+the build directory first.
+
+At the `el> ` prompt, enter each line separately.
+
+```text
+help
+mem
+pci
+uptime
+write hello First boot of EL Kernel
+append hello A second line
+ls
+cat hello
+rm hello
+exit
+```
+
+The serial monitor runs in kernel mode. Commands are case-sensitive ASCII.
+Use Backspace or Ctrl+U to edit. Invalid or overlong lines are rejected as a
+whole. The line limit is 127 bytes. Each of the 16 temporary files holds up to
+1023 bytes. Names accept 1–23 ASCII letters, digits, periods, underscores and
+hyphens, except for `.` and `..`. Write replaces content. Append starts a new
+line. Unused files can be removed to free their slots. All files disappear
+when the guest stops. Do not store secrets. There is no disk persistence.
+
+The direct launcher uses the QEMU Multiboot 1 loader and a 32-bit ELF
+transport for the x86-64 kernel. It accepts only a trusted QEMU boot map
+without an initrd or framebuffer. It exits using the attached virtual debug
+exit device (status 33). GRUB test images continue using Multiboot2 and halt
+on exit. Neither path changes the host boot configuration.
+
 ## Hardware abstraction
 
 The common [kernel core](kernel.c) uses [hal.h](hal.h) to obtain the boot map,
 report diagnostics, identify an optional PCI host bridge, translate allocated
-frames and halt. The linker selects a platform implementation. A hosted test
+frames, handle serial input, read ticks and halt. The linker selects a platform implementation. A hosted test
 links the same core to a substitute implementation without privileged instructions.
 
 | Component | Responsibility |
@@ -23,9 +62,9 @@ The design follows the separation of [device I/O](https://docs.kernel.org/driver
 and [PCI configuration access](https://docs.kernel.org/PCI/pci.html) in Linux.
 EL implements its own small C interfaces. Linux drivers and modules cannot load here.
 
-The PC backend probes only the host bridge at 00:00.0 with PCI mechanism 1.
+The PC backend probes the host bridge and scans all 32 slots and eight functions on bus 00 on demand with PCI mechanism 1.
 It restores the address selector and never writes device configuration data.
-The selector/data sequence relies on one CPU with interrupts masked.
+The selector/data sequence relies on one CPU and an IRQ0 handler that never uses PCI.
 The early RAM check does not prove ownership, map MMIO, validate firmware tables
 or create a new page mapping. Only pass frames returned by the allocator.
 
@@ -55,7 +94,11 @@ size and 4 GiB direct-map ceiling are shared bootstrap constraints.
    reservations override available RAM in any order. It excludes low memory,
    kernel and boot structures, modules and the reported framebuffer. The guest
    checks two allocations using distinct writes and reads, reports the result
-   and halts with interrupts disabled.
+   and enters the serial shell. With no COM1 it halts after diagnostics.
+6. The interactive path remaps the PIC, unmasks IRQ0 only and configures
+   the PIT for approximately 100 Hz. The idle CPU executes HLT between
+   serial polls. The interrupt stub increments a counter, acknowledges the
+   PIC and returns. Uptime measures guest ticks since shell startup.
 
 ## Reproduce in a disposable Linux environment
 
@@ -77,7 +120,7 @@ aliased frames and the complete core with a hosted HAL.
 The second builds a Multiboot2 ELF and temporary GRUB media in `build/` and runs
 [QEMU](https://www.qemu.org/docs/master/system/invocation.html) with software CPU
 emulation, no network and no host storage devices. UEFI uses a disposable copy of
-the variable store. Only diagnostic and serial logs are retained by
+the variable store. Serial logs and the tested GCC direct kernel with launchers and notices are retained for seven days by
 [CI](../../.github/workflows/el-kernel-ci.yml).
 
 | Virtual configuration | Expected observation |
@@ -91,6 +134,11 @@ the variable store. Only diagnostic and serial logs are retained by
 | SeaBIOS, ACPI disabled, 96 MiB | No root descriptor, allocation still works |
 | SeaBIOS, 4608 MiB | RAM above 4 GiB detected and excluded from early allocation |
 
+[Session tests](tests/session.py) send input to the actual guest and inspect
+replies on BIOS, UEFI and direct boot, including file editing, PCI discovery,
+advancing timer ticks and exit. [Hosted tests](tests/hal.c) cover full capacity,
+malformed lines, invalid names and input cancellation.
+
 The fault probes use separate test builds. A timeout, reboot, GRUB error,
 incorrect page-fault address or error code, or missing guest result fails the run.
 
@@ -100,10 +148,9 @@ incorrect page-fault address or error code, or missing guest result fails the ru
   Parsing is capped at 1 MiB and 512 total memory regions including reservations.
   Early mappings include device holes. Only reported, usable RAM is allocated.
 - One bootstrap CPU, no allocator reclamation, no usable memory above 4 GiB,
-  no general PCI enumeration, no storage or graphics drivers and no interrupt-driven scheduling.
+  no PCI bridge traversal, no disk or graphics drivers and no interrupt-driven scheduling.
   The early fault handlers have no dedicated emergency stack.
-- No userspace, Linux syscall ABI, binary compatibility, filesystem or desktop.
+- No userspace, Linux syscall ABI, binary compatibility, persistent filesystem or desktop.
   Physical hardware and Secure Boot are untested.
 - Next, establish a separate checked firmware mapping API before reading ACPI tables,
-  add separate fault stacks and interrupt handling, then build timer and
-  scheduling tests. Keep the distribution on Linux throughout this work.
+  add separate fault stacks, interrupt-driven input and scheduling tests. Keep the distribution on Linux throughout this work.

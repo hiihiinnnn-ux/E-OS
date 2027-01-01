@@ -33,21 +33,11 @@ Verify the ISO against **SHA256SUMS** and start in Live mode in a VM. The [relea
 
 ## EL Kernel research
 
-Genesis ships with Linux. Our independent C and Assembly kernel reached its first x86-64 boot in QEMU. The same image booted through BIOS and UEFI, allocated two distinct 4 KiB pages and halted after verifying their contents.
+Our independent C and Assembly kernel boots into a [serial shell](research/el-kernel/README.md#try-the-interactive-kernel) in QEMU. Inspect PCI functions on bus 00, check free memory and uptime, and write or read temporary files. The kernel runs on one virtual x86-64 CPU. Genesis continues to ship Linux.
 
-**14 of 14 checks passed** at [`732b8c3`](https://github.com/hiihiinnnn-ux/E-OS/tree/732b8c38bc3b3492f425e31202cf880c8e71d8a3/research/el-kernel). GCC and Clang each ran all seven configurations. The boot information parser and frame allocator also passed AddressSanitizer and UndefinedBehaviorSanitizer tests.
+[Interactive test logs](https://github.com/hiihiinnnn-ux/E-OS/actions/runs/53175512163) · [Shell PR #50](https://github.com/hiihiinnnn-ux/E-OS/pull/50) · [First boot](https://github.com/hiihiinnnn-ux/E-OS/pull/47)
 
-| QEMU configuration | Observed on both builds |
-| --- | --- |
-| BIOS, 64 MiB / UEFI, 512 MiB | Detected the legacy and extended ACPI root descriptors respectively |
-| Write to kernel code / execute data | The processor raised the expected page fault in each test |
-| CPU without NX | Stopped before entering C |
-| ACPI disabled | Allocated memory without ACPI |
-| 4.5 GiB RAM | Detected RAM above 4 GiB and excluded it from early allocation |
-
-The prototype uses one CPU and cannot run Linux applications. Physical hardware remains untested. Interrupts, timers and scheduling are next.
-
-[Boot results](https://e-os.space/#kernel) · [CI logs](https://github.com/hiihiinnnn-ux/E-OS/actions/runs/52596465224) · [Research PR #47](https://github.com/hiihiinnnn-ux/E-OS/pull/47)
+GCC and Clang each passed eight boot checks and three interactive sessions at [`182c7dd`](https://github.com/hiihiinnnn-ux/E-OS/tree/182c7dde1cc509fbc678ee88c3673520217ca82f/research/el-kernel). Tests cover BIOS, UEFI, direct QEMU boot, memory protection faults, missing NX, absent COM1 and ACPI, and memory above 4 GiB. The shell runs inside the kernel. There is no persistent storage, userspace or Linux application support. Physical hardware remains untested.
 
 ## Build and contribute
 

@@ -55,7 +55,8 @@ def run(mode):
             return reply
 
         try:
-            assert b"PASS frame isolation" in until(timeout=40)
+            if b"PASS frame isolation" not in until(timeout=40):
+                raise RuntimeError("missing isolation result")
             command(b"help", b"RAM files")
             command(b"mem", b"KiB available")
             command(b"pci", b"8086:29c0" if mode == "uefi" else b"8086:1237")
@@ -75,7 +76,7 @@ def run(mode):
             if ticks() <= first:
                 raise RuntimeError("timer stalled")
             vm.stdin.write(b"exit\r")
-            until(b"Session ended.")
+            until(b"Session ended. RAM files discarded.")
             if mode == "direct" and vm.wait(timeout=5) != 33:
                 raise RuntimeError("wrong QEMU exit status")
             print("PASS serial interaction", mode, flush=True)

@@ -180,9 +180,10 @@ static void execute(char *line, size_t pages)
     char *cmd = token(&line);
     if (!*cmd)
         return;
-    if (equal(cmd, "echo"))
-        hal_write(line), hal_write("\n");
-    else if (equal(cmd, "write") || equal(cmd, "append") ||
+    if (equal(cmd, "echo")) {
+        hal_write(line);
+        hal_write("\n");
+    } else if (equal(cmd, "write") || equal(cmd, "append") ||
              equal(cmd, "rm") || equal(cmd, "cat"))
         file_command(cmd, line);
     else if (*line)
