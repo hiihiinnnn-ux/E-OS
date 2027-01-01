@@ -15,8 +15,18 @@ if not exist "%~dp0el-kernel.elf" (
   pause
   exit /b 1
 )
-"%QEMU%" -machine pc -accel tcg -cpu qemu64 -m 128 -smp 1 -nic none -monitor none -display none -serial stdio -no-reboot -kernel "%~dp0el-kernel.elf" -device isa-debug-exit,iobase=0xf4,iosize=0x04
-if "%ERRORLEVEL%"=="33" exit /b 0
+pushd "%~dp0" || exit /b 1
+powershell.exe -NoProfile -NonInteractive -Command "$ErrorActionPreference='Stop'; $p=[IO.Path]::Combine((Get-Location).Path,'el-notes.img'); if (-not [IO.File]::Exists($p)) { [IO.File]::Copy([IO.Path]::Combine((Get-Location).Path,'blank.img'),$p,$false) }; $item=Get-Item -LiteralPath $p -Force; if ($item.Length -ne 1048576 -or ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) -or $item.LinkType -eq 'HardLink') { throw 'Expected a private 1 MiB el-notes.img regular file.' }"
+if errorlevel 1 (
+  popd
+  echo Cannot prepare el-notes.img. Check that the extracted folder is writable.
+  pause
+  exit /b 1
+)
+"%QEMU%" -machine pc -accel tcg -cpu qemu64 -m 128 -smp 1 -nic none -monitor none -display none -serial stdio -no-reboot -kernel "%~dp0el-kernel.elf" -blockdev driver=file,node-name=backing,filename=el-notes.img -blockdev driver=raw,file=backing,node-name=notes -device ide-hd,drive=notes,bus=ide.0,unit=0,serial=ELNOTES0000000000001 -device isa-debug-exit,iobase=0xf4,iosize=0x04
+set "LABSTATUS=%ERRORLEVEL%"
+popd
+if "%LABSTATUS%"=="33" exit /b 0
 echo QEMU ended unexpectedly. See the message above.
 pause
 exit /b 1

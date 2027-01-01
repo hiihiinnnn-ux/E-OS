@@ -1,4 +1,8 @@
 #include "hal.h"
+#include "block.h"
+#ifndef EL_DIRECT
+const struct block_io *hal_notes_disk(void) { return NULL; }
+#endif
 #ifdef EL_DIRECT
 #include "direct.h"
 #endif

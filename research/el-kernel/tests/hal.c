@@ -1,5 +1,7 @@
 /* Link the real kernel core to a hosted platform with no privileged I/O. */
 #include "hal.h"
+#include "block.h"
+const struct block_io *hal_notes_disk(void) { return NULL; }
 #include "kernel.h"
 #include "drivers/uart16550.h"
 #include <assert.h>
