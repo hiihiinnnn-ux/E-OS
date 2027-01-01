@@ -14,7 +14,7 @@ NX = "ELK: execute disable fault verified"
 REJECT = "ELK: unsupported CPU"
 
 
-def run(name, machine, ram, cpu, expected, *, uefi=False, acpi=True):
+def run(name, machine, ram, cpu, expected, *, uefi=False, acpi=True, uart=True):
     serial = LOGS / f"{name}.serial"
     debug = LOGS / f"{name}.debug"
     image = {FAULT: "wp.iso", NX: "nx.iso"}.get(expected, "kernel.iso")
@@ -23,7 +23,7 @@ def run(name, machine, ram, cpu, expected, *, uefi=False, acpi=True):
         "-accel", "tcg",
         "-cpu", cpu, "-m", str(ram), "-smp", "1", "-nic", "none",
         "-display", "none", "-monitor", "none", "-no-reboot",
-        "-serial", f"file:{serial}", "-debugcon", f"file:{debug}",
+        "-serial", f"file:{serial}" if uart else "none", "-debugcon", f"file:{debug}",
         "-boot", "order=d", "-cdrom", str(BUILD / image),
     ]
     if uefi:
@@ -41,8 +41,9 @@ def run(name, machine, ram, cpu, expected, *, uefi=False, acpi=True):
         try:
             deadline = time.monotonic() + 60
             while time.monotonic() < deadline:
-                log = serial.read_text(errors="replace")
+                stream = serial.read_text(errors="replace")
                 trace = debug.read_text(errors="replace")
+                log = stream if uart else trace
                 if "error:" in log or "WARNING: no console" in log:
                     raise RuntimeError(f"{name}: GRUB reported a boot problem")
                 if "ELK: FAIL" in log or vm.poll() is not None:
@@ -52,6 +53,9 @@ def run(name, machine, ram, cpu, expected, *, uefi=False, acpi=True):
                         raise RuntimeError("unsupported CPU reached C")
                     return 0
                 if expected != REJECT and expected in log.splitlines():
+                    backend = "uart16550" if uart else "debugcon"
+                    if f"ELK: console={backend}" not in log.splitlines():
+                        raise RuntimeError(f"{name}: wrong early console")
                     stats = re.search(
                         r"ELK: free_pages=(\d+) modules=1 high_ram=([01]) acpi_root=(\w+)\n",
                         log,
@@ -84,6 +88,9 @@ def run(name, machine, ram, cpu, expected, *, uefi=False, acpi=True):
 if __name__ == "__main__":
     LOGS.mkdir(parents=True, exist_ok=True)
     small = run("bios-pc", "pc", 64, "qemu64", PASS)
+    fallback = run("bios-no-uart", "pc", 64, "qemu64", PASS, uart=False)
+    if fallback != small:
+        raise RuntimeError("unexpected frame count without COM1")
     large = run("uefi-q35", "q35", 512, "max", PASS, uefi=True)
     if large <= small:
         raise RuntimeError("additional RAM not detected")
