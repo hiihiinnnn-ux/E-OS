@@ -37,9 +37,10 @@ jobs:
           lab=research/el-kernel/build/lab
           mkdir -p "$lab"
           cp research/el-kernel/build/el-kernel.elf research/el-kernel/run-* research/el-kernel/README.md LICENSE NOTICE THIRD_PARTY_NOTICES.md "$lab/"
-          echo "EL Kernel (Apache-2.0), standalone x86-64 QEMU guest. No OS packages, firmware, bootloader or emulator included." > "$lab/INVENTORY.txt"
+          cp research/el-kernel/build/blank.img "$lab/blank.img"
+          echo "EL Kernel (Apache-2.0), standalone x86-64 QEMU guest and empty EL Notes template. No OS packages, firmware, bootloader or emulator included." > "$lab/INVENTORY.txt"
           echo "Source https://github.com/hiihiinnnn-ux/E-OS/tree/$GITHUB_SHA/research/el-kernel" >> "$lab/INVENTORY.txt"
-          (cd "$lab" && sha256sum el-kernel.elf run-linux.sh run-windows.cmd > SHA256SUMS)
+          (cd "$lab" && sha256sum blank.img el-kernel.elf run-linux.sh run-windows.cmd > SHA256SUMS)
           python3 research/el-kernel/tests/launcher.py "$lab"
       - name: Retain tested direct-boot kernel with notices (no GRUB or firmware)
         if: success() && matrix.cc == 'gcc'

@@ -57,7 +57,7 @@ def run(mode):
         try:
             if b"PASS frame isolation" not in until(timeout=40):
                 raise RuntimeError("missing isolation result")
-            command(b"help", b"RAM files")
+            command(b"help", b"cp FROM TO")
             command(b"mem", b"KiB available")
             command(b"pci", b"8086:29c0" if mode == "uefi" else b"8086:1237")
             command(b"write hello Hello EL", b"Saved in RAM")

@@ -9,33 +9,63 @@ test workflow. Nothing here is installed on the host or in the distribution.
 Install [QEMU](https://www.qemu.org/download/) with x86 system emulation.
 Extract the lab bundle and run `run-windows.cmd` or `sh run-linux.sh` next to
 `el-kernel.elf`. Both launchers use one emulated CPU, 128 MiB of guest RAM,
-a serial terminal, no attached disks and no NIC. No administrator access is
+a serial terminal, one dedicated virtual notes disk and no NIC. No administrator access is
 needed to run the guest. From a Linux source checkout, run
-`make -C research/el-kernel build/el-kernel.elf` and copy the launchers into
+`make -C research/el-kernel build/el-kernel.elf build/blank.img` and copy the launchers into
 the build directory first.
 
 At the `el> ` prompt, enter each line separately.
 
 ```text
 help
+storage
 mem
 pci
 uptime
 write hello First boot of EL Kernel
 append hello A second line
+cp hello backup
+mv backup copy
 ls
 cat hello
-rm hello
 exit
 ```
 
+Reopen the same launcher from the same folder. Run `cat copy` to verify
+that both lines survived. Use `rm copy` to remove the copy. The command
+`storage` reports whether changes persist. The launchers create
+`el-notes.img` from the bundled empty template `blank.img` only on first
+use. Keep the folder writable. Never attach a physical drive. Do not run
+two guests on the same file. Back up `el-notes.img` while the VM is off.
+To upgrade, extract into a fresh folder and copy your saved image there
+before the first launch.
+
 The serial monitor runs in kernel mode. Commands are case-sensitive ASCII.
 Use Backspace or Ctrl+U to edit. Invalid or overlong lines are rejected as a
-whole. The line limit is 127 bytes. Each of the 16 temporary files holds up to
+whole. The line limit is 127 bytes. Each of the 16 files holds up to
 1023 bytes. Names accept 1–23 ASCII letters, digits, periods, underscores and
 hyphens, except for `.` and `..`. Write replaces content. Append starts a new
-line. Unused files can be removed to free their slots. All files disappear
-when the guest stops. Do not store secrets. There is no disk persistence.
+line. Unused files can be removed to free their slots. The files are plain text. Removed
+content may remain in the previous snapshot. Do not store secrets.
+GRUB and direct boots without the matching disk remain RAM-only.
+
+## EL Notes storage
+
+The direct QEMU PC platform supports a single 1 MiB raw file using an
+emulated primary-master ATA disk with a fixed lab serial. The driver checks
+the serial and capacity. The store checks the format marker. The kernel
+never formats a disk. This is a small project-specific store, with no
+partitions, directories or interoperability with host filesystems.
+
+Sector 0 contains the volume marker. Two snapshots start at sectors 1 and
+35. Each has a 512-byte header with a sequence and CRC32 followed by 33
+payload sectors. A mutation writes the inactive payload, flushes the
+device cache, writes its new header, then flushes again. Startup selects
+the latest valid snapshot. A recovered snapshot may omit the latest edit.
+If neither copy validates or an I/O operation fails, writes are blocked.
+After a failed final flush the commit status is uncertain. Reopen the
+guest and verify the contents. Checksums detect accidental corruption,
+and independent backups are still needed.
 
 The direct launcher uses the QEMU Multiboot 1 loader and a 32-bit ELF
 transport for the x86-64 kernel. It accepts only a trusted QEMU boot map
@@ -137,7 +167,9 @@ the variable store. Serial logs and the tested GCC direct kernel with launchers 
 [Session tests](tests/session.py) send input to the actual guest and inspect
 replies on BIOS, UEFI and direct boot, including file editing, PCI discovery,
 advancing timer ticks and exit. [Hosted tests](tests/hal.c) cover full capacity,
-malformed lines, invalid names and input cancellation.
+malformed lines, invalid names and input cancellation. The notes tests inject
+failures throughout the save path. The launcher test uses disposable images
+to verify persistence across fresh QEMU processes and recovery from corruption.
 
 The fault probes use separate test builds. A timeout, reboot, GRUB error,
 incorrect page-fault address or error code, or missing guest result fails the run.
@@ -148,9 +180,9 @@ incorrect page-fault address or error code, or missing guest result fails the ru
   Parsing is capped at 1 MiB and 512 total memory regions including reservations.
   Early mappings include device holes. Only reported, usable RAM is allocated.
 - One bootstrap CPU, no allocator reclamation, no usable memory above 4 GiB,
-  no PCI bridge traversal, no disk or graphics drivers and no interrupt-driven scheduling.
+  no PCI bridge traversal, no general-purpose disk or graphics drivers and no interrupt-driven scheduling.
   The early fault handlers have no dedicated emergency stack.
-- No userspace, Linux syscall ABI, binary compatibility, persistent filesystem or desktop.
+- No userspace, Linux syscall ABI, binary compatibility, general-purpose filesystem or desktop.
   Physical hardware and Secure Boot are untested.
 - Next, establish a separate checked firmware mapping API before reading ACPI tables,
   add separate fault stacks, interrupt-driven input and scheduling tests. Keep the distribution on Linux throughout this work.
