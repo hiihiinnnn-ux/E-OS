@@ -37,10 +37,36 @@ void x86_console_init(void)
                                       "\nELK: console=debugcon\n");
 }
 
+bool x86_has_serial(void)
+{
+    return console == SERIAL;
+}
+
+int hal_read_byte(void)
+{
+    if (!x86_has_serial())
+        return -1;
+    for (;;) {
+        uint8_t status = serial.read(serial.context, 5);
+        if (status == 0xff)
+            return -1;
+        if (status & 0x1e) {
+            (void)serial.read(serial.context, 0);
+            return -2; /* Discard a damaged command, including overrun. */
+        }
+        if (status & 1)
+            return serial.read(serial.context, 0);
+        __asm__ volatile ("hlt" : : : "memory"); /* IRQ0 wakes the CPU. */
+    }
+}
+
 void hal_write(const char *text)
 {
     while (*text) {
         const uint8_t byte = (uint8_t)*text++;
+        if (byte == '\n' && console == SERIAL &&
+            !uart16550_putc(&serial, '\r', POLL_LIMIT))
+            fallback();
         if (console == SERIAL) {
             if (uart16550_putc(&serial, byte, POLL_LIMIT))
                 continue;

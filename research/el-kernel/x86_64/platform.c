@@ -1,11 +1,15 @@
 #include "hal.h"
+#ifdef EL_DIRECT
+#include "direct.h"
+#endif
 #include "kernel.h"
 #include "x86_64/console.h"
 #include "x86_64/io.h"
 
 extern uint8_t kernel_begin[], ro_begin[], data_begin[], kernel_end[], stack_guard[];
 extern uint64_t directories[2048];
-extern void fatal_exception(void), page_fault(void);
+extern void fatal_exception(void), page_fault(void), timer_irq(void), spurious_irq(void);
+volatile uint64_t timer_ticks;
 
 static struct boot_map map;
 static _Alignas(PAGE_SIZE) uint64_t tables[1024];
@@ -39,9 +43,13 @@ static void install_exceptions(void)
         uint32_t high, reserved;
     };
     _Static_assert(sizeof(struct gate) == 16, "x86-64 IDT gate");
-    static _Alignas(16) struct gate idt[32];
-    for (unsigned i = 0; i < 32; i++) {
+    static _Alignas(16) struct gate idt[48];
+    for (unsigned i = 0; i < 48; i++) {
         uintptr_t handler = (uintptr_t)(i == 14 ? page_fault : fatal_exception);
+        if (i == 32)
+            handler = (uintptr_t)timer_irq;
+        if (i == 39)
+            handler = (uintptr_t)spurious_irq;
         idt[i] = (struct gate){(uint16_t)handler, 8, 0x8e00, (uint16_t)(handler >> 16), 0, 0};
     }
     const struct __attribute__((packed)) {
@@ -49,6 +57,40 @@ static void install_exceptions(void)
         uintptr_t base;
     } descriptor = {sizeof(idt) - 1, (uintptr_t)idt};
     __asm__ volatile ("lidt %0" : : "m"(descriptor) : "memory");
+}
+
+bool hal_interactive(void)
+{
+    if (!x86_has_serial())
+        return false;
+    /* Remap both 8259s, mask everything except PIT channel 0. The only
+       interrupt handler touches a counter and the master PIC, never PCI. */
+    out8(0x20, 0x11); out8(0xa0, 0x11);
+    out8(0x21, 0x20); out8(0xa1, 0x28);
+    out8(0x21, 4);    out8(0xa1, 2);
+    out8(0x21, 1);    out8(0xa1, 1);
+    out8(0x21, 0xff); out8(0xa1, 0xff);
+    const uint16_t divisor = 11932;
+    out8(0x43, 0x34);
+    out8(0x40, (uint8_t)divisor);
+    out8(0x40, (uint8_t)(divisor >> 8));
+    out8(0x21, 0xfe);
+    __asm__ volatile ("sti" : : : "memory");
+    return true;
+}
+
+uint64_t hal_ticks(void)
+{
+    return timer_ticks;
+}
+
+_Noreturn void hal_end_session(void)
+{
+#ifdef EL_DIRECT
+    /* The direct launcher explicitly attaches QEMU isa-debug-exit. */
+    out32(0xf4, 0x10);
+#endif
+    hal_halt();
 }
 
 static void protect_pages(void)
@@ -69,8 +111,8 @@ static void protect_pages(void)
 }
 
 /* PCI configuration mechanism 1 on the QEMU PC and Q35 platforms.
-   Single CPU with IRQs masked. Serialize this pair before enabling either
-   concurrency or interrupts. Only the selector is written, never device data. */
+   Single CPU, IRQ0 never uses configuration ports. Serialize this pair
+   before adding other callers. Only the selector is written, never device data. */
 static bool config_read32(struct pci_address address, uint8_t offset, uint32_t *word)
 {
     if (!word || address.slot >= 32 || address.function >= 8 || offset % 4)
@@ -82,6 +124,11 @@ static bool config_read32(struct pci_address address, uint8_t offset, uint32_t *
     *word = in32(0xcfc);
     out32(0xcf8, previous);
     return true;
+}
+
+bool hal_pci_identity(struct pci_address address, struct pci_identity *id)
+{
+    return pci_identify(config_read32, address, id);
 }
 
 bool hal_host_bridge(struct pci_identity *id)
@@ -98,11 +145,17 @@ const struct boot_map *hal_boot(uintptr_t info)
 {
     x86_console_init();
     install_exceptions();
+#ifdef EL_DIRECT
+    hal_write("ELK: x86_64 QEMU direct boot\n");
+    if (!direct_boot_map(&map, info, (uintptr_t)kernel_begin, (uintptr_t)kernel_end))
+        return NULL;
+#else
     hal_write("ELK: x86_64 Multiboot2\n");
     if (info < PAGE_SIZE || info >= DIRECT_LIMIT || info % 8 ||
         !parse_multiboot2(&map, (const uint8_t *)info, DIRECT_LIMIT - info, info,
                           (uintptr_t)kernel_begin, (uintptr_t)kernel_end))
         return NULL;
+#endif
     protect_pages();
     return &map;
 }

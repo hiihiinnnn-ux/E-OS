@@ -9,7 +9,7 @@
 
 static struct boot_map map;
 static jmp_buf stopped;
-static char output[512];
+static char output[8192];
 static uint64_t backing[2];
 static unsigned mapped;
 enum scenario { NORMAL, INVALID_BOOT, MISSING_MAPPING, ALIAS };
@@ -25,6 +25,56 @@ bool hal_host_bridge(struct pci_identity *id)
 {
     (void)id;
     return false; /* Core must run even on a platform without PCI. */
+}
+
+static const char *keys;
+bool hal_interactive(void) { return false; }
+uint64_t hal_ticks(void) { return 230; }
+int hal_read_byte(void) { return *keys ? (int)(unsigned char)*keys++ : -1; }
+_Noreturn void hal_end_session(void) { hal_halt(); }
+bool hal_pci_identity(struct pci_address address, struct pci_identity *id)
+{
+    if (address.slot != 31 || address.function != 7)
+        return false;
+    *id = (struct pci_identity){0xabcd, 0x1234, 0x0300};
+    return true;
+}
+
+static void session(const char *input)
+{
+    keys = input;
+    output[0] = 0;
+    if (!setjmp(stopped))
+        shell_run(256);
+}
+
+static void shell_tests(void)
+{
+    session("write memo first\r\nappend memo second\ncat memo\nmem\nuptime\npci\n");
+    assert(strstr(output, "first\nsecond\nel> "));
+    assert(strstr(output, "1024 KiB available"));
+    assert(strstr(output, "2 s / 230 ticks"));
+    assert(strstr(output, "00:1f.7      abcd:1234      0300 display"));
+    session("rm memo                            "
+            "                                                              "
+            "                                                        \ncat memo\n");
+    assert(strstr(output, "Line rejected") && strstr(output, "first\nsecond\nel> "));
+    session("rm memo\025cat memx\bo\nrm memo\ncat memo\nwrite ../bad text\nexit\n");
+    assert(strstr(output, "Cancelled") && strstr(output, "first\nsecond\nel> "));
+    assert(strstr(output, "Removed") && strstr(output, "File not found"));
+    assert(strstr(output, "Usage:") && strstr(output, "Session ended"));
+    for (int i = 0; i < 16; i++) {
+        char cmd[32];
+        snprintf(cmd, sizeof(cmd), "write f%d data\n", i);
+        session(cmd);
+        assert(strstr(output, "Saved in RAM"));
+    }
+    session("write extra data\nrm f0\nwrite extra content\nls\n");
+    assert(strstr(output, "RAM directory full") && strstr(output, "16/16 RAM files"));
+    for (int i = 0; i < 10; i++)
+        session("append extra 0123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789\n");
+    session("append extra too long for it\nls\n");
+    assert(strstr(output, "File too large") && strstr(output, "extra  1017 bytes"));
 }
 
 void hal_write(const char *text)
@@ -175,6 +225,8 @@ int main(void)
     memory_tests();
     uart_tests();
     pci_tests();
+    shell_tests();
+    puts("EL Kernel: interactive shell and RAM file tests passed");
     puts("EL Kernel: hosted HAL, checked RAM frames, PCI and UART tests passed");
     return 0;
 }

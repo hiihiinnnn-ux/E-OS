@@ -3,7 +3,7 @@
 
 static struct frame_pool frames;
 
-static void number(uint64_t n)
+void kernel_number(uint64_t n)
 {
     char digits[21];
     size_t i = sizeof(digits) - 1;
@@ -24,9 +24,9 @@ _Noreturn void kernel_finish(const char *message)
 _Noreturn void kernel_fault_report(uint64_t error, uint64_t address)
 {
     hal_write("ELK: exception error=");
-    number(error);
+    kernel_number(error);
     hal_write(" address=");
-    number(address);
+    kernel_number(address);
     kernel_finish("\nELK: FAIL exception\n");
 }
 
@@ -39,9 +39,9 @@ _Noreturn void kernel_main(uintptr_t token)
     struct pci_identity bridge;
     if (hal_host_bridge(&bridge)) {
         hal_write("ELK: pci_host_vendor=");
-        number(bridge.vendor);
+        kernel_number(bridge.vendor);
         hal_write(" device=");
-        number(bridge.device);
+        kernel_number(bridge.device);
         hal_write("\n");
     }
 
@@ -51,11 +51,11 @@ _Noreturn void kernel_main(uintptr_t token)
         if (map->regions[i].usable && map->regions[i].end > DIRECT_LIMIT)
             high_ram = true;
     hal_write("ELK: free_pages=");
-    number(frames.remaining);
+    kernel_number(frames.remaining);
     hal_write(" modules=");
-    number(map->modules);
+    kernel_number(map->modules);
     hal_write(" high_ram=");
-    number(high_ram);
+    kernel_number(high_ram);
     hal_write(" acpi_root=");
     hal_write(map->xsdt ? "xsdt\n" : map->acpi_root ? "rsdt\n" : "none\n");
     const uint64_t first = frame_take(&frames), second = frame_take(&frames);
@@ -74,6 +74,9 @@ _Noreturn void kernel_main(uintptr_t token)
 #if defined(EL_TEST_WP) || defined(EL_TEST_NX)
     hal_protection_probe();
 #else
-    kernel_finish("ELK: PASS frame isolation\n");
+    hal_write("ELK: PASS frame isolation\n");
+    if (hal_interactive())
+        shell_run(frames.remaining);
+    hal_halt();
 #endif
 }

@@ -1,6 +1,10 @@
 /* GRUB Multiboot2 i386 handoff, including GRUB's EFI boot-services exit. */
 .section .multiboot2,"a"
 .balign 8
+#ifdef EL_DIRECT
+    /* QEMU -kernel uses a Multiboot 1 ELF32 transport for the same long mode code. */
+    .long 0x1badb002, 2, -(0x1badb002 + 2)
+#else
 header:
     .long 0xe85250d6, 0, header_end - header
     .long -(0xe85250d6 + (header_end - header))
@@ -13,6 +17,7 @@ header:
     .short 0, 0
     .long 8
 header_end:
+#endif
 
 .section .text.boot,"ax"
 .code32
@@ -21,7 +26,11 @@ _start:
     cli
     cld
     mov $stack_top, %esp
+#ifdef EL_DIRECT
+    cmp $0x2badb002, %eax
+#else
     cmp $0x36d76289, %eax
+#endif
     jne halt
     mov %ebx, %esi                /* CPUID clobbers EBX. */
 
@@ -138,6 +147,18 @@ page_fault:
     mov $stack_top, %esp
     call kernel_fault
     jmp halt
+
+/* Only IRQ0 is unmasked. Preserve the interrupted context and acknowledge
+   the master PIC. A spurious IRQ7 needs no EOI. */
+.global timer_irq, spurious_irq
+timer_irq:
+    push %rax
+    incq timer_ticks(%rip)
+    mov $0x20, %al
+    outb %al, $0x20
+    pop %rax
+spurious_irq:
+    iretq
 
 .section .rodata
 .balign 8
