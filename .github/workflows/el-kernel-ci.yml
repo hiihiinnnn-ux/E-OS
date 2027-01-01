@@ -31,6 +31,17 @@ jobs:
             xorriso mtools dosfstools qemu-system-x86 seabios ovmf
       - name: Boot the kernel under BIOS and UEFI and test protection failures
         run: make -C research/el-kernel CC=${{ matrix.cc }} boot
+      - name: Retain tested direct-boot kernel with notices (no GRUB or firmware)
+        if: success() && matrix.cc == 'gcc'
+        uses: actions/upload-artifact@v4
+        with:
+          name: el-kernel-direct
+          path: |
+            research/el-kernel/build/el-kernel.elf
+            LICENSE
+            THIRD_PARTY_NOTICES.md
+          if-no-files-found: error
+          retention-days: 7
       - name: Retain serial and diagnostic logs only
         if: always()
         uses: actions/upload-artifact@v4
