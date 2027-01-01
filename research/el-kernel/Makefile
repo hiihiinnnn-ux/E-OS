@@ -56,9 +56,17 @@ build/test-memory: tests/memory.c multiboot2.c frames.c memory.h | build
 build/test-hal: tests/hal.c kernel.c shell.c notes.c frames.c drivers/pci.c drivers/uart16550.c $(HEADERS) | build
 	$(CC) $(HOSTFLAGS) $(filter %.c,$^) -o $@
 
-test: build/test-memory build/test-hal
+build/test-notes: tests/notes.c notes.c notes.h block.h | build
+	$(CC) $(HOSTFLAGS) $(filter %.c,$^) -o $@
+
+build/blank.img: tools/blank.py | build
+	python3 tools/blank.py $@.new
+	mv $@.new $@
+
+test: build/test-memory build/test-hal build/test-notes build/blank.img
 	./build/test-memory
 	./build/test-hal
+	./build/test-notes build/blank.img
 
 build/%.iso: build/%.elf tests/grub.cfg
 	mkdir -p build/$*-root/boot/grub

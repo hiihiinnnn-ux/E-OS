@@ -2,6 +2,10 @@
 cd "$(dirname "$0")" || exit 1
 umask 077
 if [ ! -e el-notes.img ] && [ ! -L el-notes.img ]; then
+    if [ ! -f blank.img ] || [ -L blank.img ] || [ "$(stat -c %s blank.img)" != 1048576 ]; then
+        echo "Missing or invalid blank.img. Extract the full lab bundle." >&2
+        exit 1
+    fi
     (set -C; cat blank.img > el-notes.img) || exit 1
 fi
 if [ ! -f el-notes.img ] || [ -L el-notes.img ] || [ "$(stat -c '%s:%h' el-notes.img)" != "1048576:1" ]; then

@@ -16,7 +16,7 @@ if not exist "%~dp0el-kernel.elf" (
   exit /b 1
 )
 pushd "%~dp0" || exit /b 1
-powershell.exe -NoProfile -NonInteractive -Command "$ErrorActionPreference='Stop'; $p=[IO.Path]::Combine((Get-Location).Path,'el-notes.img'); if (-not [IO.File]::Exists($p)) { [IO.File]::Copy([IO.Path]::Combine((Get-Location).Path,'blank.img'),$p,$false) }; $item=Get-Item -LiteralPath $p -Force; if ($item.Length -ne 1048576 -or ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) -or $item.LinkType -eq 'HardLink') { throw 'Expected a private 1 MiB el-notes.img regular file.' }"
+"%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -Command "$ErrorActionPreference='Stop'; $p=[IO.Path]::Combine((Get-Location).Path,'el-notes.img'); if (-not [IO.File]::Exists($p)) { [IO.File]::Copy([IO.Path]::Combine((Get-Location).Path,'blank.img'),$p,$false) }; $item=Get-Item -LiteralPath $p -Force; if ($item.Length -ne 1048576 -or ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) -or $item.LinkType -eq 'HardLink') { throw 'Expected a private 1 MiB el-notes.img regular file.' }"
 if errorlevel 1 (
   popd
   echo Cannot prepare el-notes.img. Check that the extracted folder is writable.

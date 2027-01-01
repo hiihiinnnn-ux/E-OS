@@ -33,11 +33,11 @@ Verify the ISO against **SHA256SUMS** and start in Live mode in a VM. The [relea
 
 ## EL Kernel research
 
-Our independent C and Assembly kernel boots into a [serial shell](research/el-kernel/README.md#try-the-interactive-kernel) in QEMU. Inspect PCI functions on bus 00, check free memory and uptime, and write or read temporary files. The kernel runs on one virtual x86-64 CPU. Genesis continues to ship Linux.
+Our independent C and Assembly kernel boots into a [serial shell](research/el-kernel/README.md#try-the-interactive-kernel) in QEMU. Inspect PCI functions on bus 00, check free memory and uptime, and save notes in a dedicated virtual disk with the standalone launcher. The kernel runs on one virtual x86-64 CPU. Genesis continues to ship Linux.
 
-[Interactive test logs](https://github.com/hiihiinnnn-ux/E-OS/actions/runs/53175512163) · [Shell PR #50](https://github.com/hiihiinnnn-ux/E-OS/pull/50) · [First boot](https://github.com/hiihiinnnn-ux/E-OS/pull/47)
+[Storage tests](https://github.com/hiihiinnnn-ux/E-OS/actions/runs/53176522821) · [Interactive test logs](https://github.com/hiihiinnnn-ux/E-OS/actions/runs/53175512163) · [Shell PR #50](https://github.com/hiihiinnnn-ux/E-OS/pull/50) · [First boot](https://github.com/hiihiinnnn-ux/E-OS/pull/47)
 
-GCC and Clang each passed eight boot checks and three interactive sessions at [`182c7dd`](https://github.com/hiihiinnnn-ux/E-OS/tree/182c7dde1cc509fbc678ee88c3673520217ca82f/research/el-kernel). Tests cover BIOS, UEFI, direct QEMU boot, memory protection faults, missing NX, absent COM1 and ACPI, and memory above 4 GiB. The shell runs inside the kernel. There is no persistent storage, userspace or Linux application support. Physical hardware remains untested.
+GCC and Clang each passed eight boot checks and three interactive sessions at [`182c7dd`](https://github.com/hiihiinnnn-ux/E-OS/tree/182c7dde1cc509fbc678ee88c3673520217ca82f/research/el-kernel). Tests cover BIOS, UEFI, direct QEMU boot, memory protection faults, missing NX, absent COM1 and ACPI, and memory above 4 GiB. The shell runs inside the kernel. GRUB sessions use RAM only. The lab has no userspace or Linux application support. Physical hardware remains untested.
 
 ## Build and contribute
 
