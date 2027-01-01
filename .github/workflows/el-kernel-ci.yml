@@ -38,7 +38,10 @@ jobs:
           name: el-kernel-direct
           path: |
             research/el-kernel/build/el-kernel.elf
+            research/el-kernel/run-windows.cmd
+            research/el-kernel/run-linux.sh
             LICENSE
+            NOTICE
             THIRD_PARTY_NOTICES.md
           if-no-files-found: error
           retention-days: 7
