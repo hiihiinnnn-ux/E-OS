@@ -35,6 +35,7 @@ struct frame_pool {
     size_t remaining;
 };
 
+bool frame_is_ram(const struct boot_map *map, uint64_t physical);
 void frames_init(struct frame_pool *pool, const struct boot_map *map);
 uint64_t frame_take(struct frame_pool *pool);
 

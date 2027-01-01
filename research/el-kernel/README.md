@@ -4,6 +4,35 @@ EL Kernel is an independent x86-64 experiment in freestanding C17 and GNU assemb
 Genesis continues to use Linux. This directory has its own build, boot media and
 test workflow. Nothing here is installed on the host or in the distribution.
 
+## Hardware abstraction
+
+The common [kernel core](kernel.c) uses [hal.h](hal.h) to obtain the boot map,
+report diagnostics, identify an optional PCI host bridge, translate allocated
+frames and halt. The linker selects a platform implementation. A hosted test
+links the same core to a substitute implementation without privileged instructions.
+
+| Component | Responsibility |
+| --- | --- |
+| [x86-64 platform](x86_64/platform.c) | Adapt the Multiboot2 handoff, install traps and page protections, translate early RAM and issue PCI configuration reads |
+| [x86-64 console](x86_64/console.c) | Bind COM1 to byte port I/O, use QEMU debugcon if the UART is absent or stops responding, or stay silent when neither works |
+| [16550 driver](drivers/uart16550.c) | Configure the UART and poll for transmit space within a fixed budget using logical register callbacks |
+| [PCI identification](drivers/pci.c) | Decode vendor, device and class through a configuration-read callback, reject unavailable functions and incomplete reads |
+| [Frame checks](frames.c) | Require a complete aligned frame in usable low RAM and reject any overlapping reservation before direct translation |
+
+The design follows the separation of [device I/O](https://docs.kernel.org/driver-api/device-io.html)
+and [PCI configuration access](https://docs.kernel.org/PCI/pci.html) in Linux.
+EL implements its own small C interfaces. Linux drivers and modules cannot load here.
+
+The PC backend probes only the host bridge at 00:00.0 with PCI mechanism 1.
+It restores the address selector and never writes device configuration data.
+The selector/data sequence relies on one CPU with interrupts masked.
+The early RAM check does not prove ownership, map MMIO, validate firmware tables
+or create a new page mapping. Only pass frames returned by the allocator.
+
+For another platform, supply its boot entry, linker layout and HAL functions,
+then adapt the register access callbacks to its bus. The current 4 KiB page
+size and 4 GiB direct-map ceiling are shared bootstrap constraints.
+
 ## First boot
 
 1. GRUB passes a [Multiboot2](https://www.gnu.org/software/grub/manual/multiboot2/multiboot.pdf)
@@ -12,13 +41,13 @@ test workflow. Nothing here is installed on the host or in the distribution.
 2. The kernel installs a GDT and identity maps the low 4 GiB. It enters
    [64-bit mode](https://www.amd.com/content/dam/amd/en/documents/processor-tech-docs/programmer-references/24593.pdf)
    with supervisor write protection and execute disable enabled.
-3. Early diagnostics go to COM1 at 115200 8N1. The kernel installs fatal exception
+3. Early diagnostics prefer COM1 at 115200 8N1. The kernel installs fatal exception
    handlers and reads the bounded boot information. It checks copies of the
    [ACPI root descriptor](https://uefi.org/specs/ACPI/6.5_A/05_ACPI_Software_Programming_Model.html#root-system-description-pointer-rsdp-structure)
    for signature, length and checksums. It prefers a valid XSDT pointer, can report
    a legacy RSDT pointer and continues if neither is available. It never follows
    these physical pointers.
-4. The initial 2 MiB executable window is split into 4 KiB pages. Code becomes
+4. The low 4 MiB, including the initial 2 MiB executable window, is split into 4 KiB pages. Code becomes
    read-only and executable. Constants become read-only and non-executable. Data
    and stack are writable and non-executable. The null page and one stack guard
    page are unmapped. All mappings are supervisor-only.
@@ -43,6 +72,8 @@ make -C research/el-kernel CC=gcc boot
 
 The first target checks malformed, truncated and overlapping firmware data,
 out-of-range addresses, ACPI checksums and allocation boundaries under sanitizers.
+It also exercises absent and stalled UARTs, PCI read failures, missing mappings,
+aliased frames and the complete core with a hosted HAL.
 The second builds a Multiboot2 ELF and temporary GRUB media in `build/` and runs
 [QEMU](https://www.qemu.org/docs/master/system/invocation.html) with software CPU
 emulation, no network and no host storage devices. UEFI uses a disposable copy of
@@ -51,8 +82,9 @@ the variable store. Only diagnostic and serial logs are retained by
 
 | Virtual configuration | Expected observation |
 | --- | --- |
-| SeaBIOS, i440FX, 64 MiB | Legacy ACPI root, one reserved module, distinct frames |
-| OVMF, Q35, 512 MiB | Extended ACPI root, more free frames, same kernel image |
+| SeaBIOS, i440FX, 64 MiB | i440FX bridge, legacy ACPI root, one reserved module, distinct frames |
+| SeaBIOS, i440FX, 64 MiB without COM1 | Same normal image, debugcon output, unchanged free frame count |
+| OVMF, Q35, 512 MiB | Q35 bridge, extended ACPI root, more free frames, same kernel image |
 | SeaBIOS, 128 MiB, write probe | Supervisor write to kernel code faults at the expected address |
 | OVMF, 256 MiB, execution probe | Instruction fetch from data faults at the expected address |
 | SeaBIOS, CPU without NX | Early rejection before entering C, recorded on QEMU debug port E9 |
@@ -68,10 +100,10 @@ incorrect page-fault address or error code, or missing guest result fails the ru
   Parsing is capped at 1 MiB and 512 total memory regions including reservations.
   Early mappings include device holes. Only reported, usable RAM is allocated.
 - One bootstrap CPU, no allocator reclamation, no usable memory above 4 GiB,
-  no device drivers beyond early diagnostics and no interrupt-driven scheduling.
+  no general PCI enumeration, no storage or graphics drivers and no interrupt-driven scheduling.
   The early fault handlers have no dedicated emergency stack.
 - No userspace, Linux syscall ABI, binary compatibility, filesystem or desktop.
   Physical hardware and Secure Boot are untested.
-- Next, establish a checked physical mapping API before reading ACPI tables,
+- Next, establish a separate checked firmware mapping API before reading ACPI tables,
   add separate fault stacks and interrupt handling, then build timer and
   scheduling tests. Keep the distribution on Linux throughout this work.
