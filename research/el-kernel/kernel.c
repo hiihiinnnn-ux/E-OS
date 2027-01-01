@@ -36,6 +36,15 @@ _Noreturn void kernel_main(uintptr_t token)
     if (!map)
         kernel_finish("ELK: FAIL invalid boot information\n");
 
+    struct pci_identity bridge;
+    if (hal_host_bridge(&bridge)) {
+        hal_write("ELK: pci_host_vendor=");
+        number(bridge.vendor);
+        hal_write(" device=");
+        number(bridge.device);
+        hal_write("\n");
+    }
+
     frames_init(&frames, map);
     bool high_ram = false;
     for (size_t i = 0; i < map->count; i++)

@@ -1,6 +1,7 @@
 #include "hal.h"
 #include "kernel.h"
 #include "x86_64/console.h"
+#include "x86_64/io.h"
 
 extern uint8_t kernel_begin[], ro_begin[], data_begin[], kernel_end[], stack_guard[];
 extern uint64_t directories[2048];
@@ -65,6 +66,32 @@ static void protect_pages(void)
     directories[0] = (uintptr_t)&tables[0] | 3;
     directories[1] = (uintptr_t)&tables[512] | 3;
     __asm__ volatile ("mov %%cr3, %%rax; mov %%rax, %%cr3" : : : "rax", "memory");
+}
+
+/* PCI configuration mechanism 1 on the QEMU PC and Q35 platforms.
+   Single CPU with IRQs masked. Serialize this pair before enabling either
+   concurrency or interrupts. Only the selector is written, never device data. */
+static bool config_read32(struct pci_address address, uint8_t offset, uint32_t *word)
+{
+    if (!word || address.slot >= 32 || address.function >= 8 || offset % 4)
+        return false;
+    const uint32_t selector = UINT32_C(0x80000000) | ((uint32_t)address.bus << 16) |
+        ((uint32_t)address.slot << 11) | ((uint32_t)address.function << 8) | offset;
+    const uint32_t previous = in32(0xcf8);
+    out32(0xcf8, selector);
+    *word = in32(0xcfc);
+    out32(0xcf8, previous);
+    return true;
+}
+
+bool hal_host_bridge(struct pci_identity *id)
+{
+    struct pci_identity found;
+    if (!id || !pci_identify(config_read32, (struct pci_address){0, 0, 0}, &found) ||
+        found.class_code != 0x0600)
+        return false;
+    *id = found;
+    return true;
 }
 
 const struct boot_map *hal_boot(uintptr_t info)

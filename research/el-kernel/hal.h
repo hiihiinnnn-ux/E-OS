@@ -2,11 +2,14 @@
 #define EL_KERNEL_HAL_H
 
 #include "memory.h"
+#include "drivers/pci.h"
 
 /* The architecture entry calls kernel_main with an opaque boot token.
    hal_boot owns early traps, console, firmware decoding and page protection.
    It returns a stable map, or NULL with diagnostics available if possible. */
 const struct boot_map *hal_boot(uintptr_t token);
+/* Optional platform capability. False leaves id unchanged. */
+bool hal_host_bridge(struct pci_identity *id);
 void hal_write(const char *text);
 _Noreturn void hal_halt(void);
 

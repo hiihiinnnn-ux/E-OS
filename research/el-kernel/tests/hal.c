@@ -21,6 +21,12 @@ const struct boot_map *hal_boot(uintptr_t token)
     return mode == INVALID_BOOT ? NULL : &map;
 }
 
+bool hal_host_bridge(struct pci_identity *id)
+{
+    (void)id;
+    return false; /* Core must run even on a platform without PCI. */
+}
+
 void hal_write(const char *text)
 {
     assert(strlen(output) + strlen(text) < sizeof(output));
@@ -127,10 +133,48 @@ static void uart_tests(void)
     assert(bus.writes == 9 && bus.reg[8] == 0 && bus.value[8] == 'E');
 }
 
+static uint32_t slot_id;
+static unsigned reads;
+static bool fail_class;
+
+static bool config_read(struct pci_address address, uint8_t offset, uint32_t *word)
+{
+    assert(address.bus == 2 && address.slot == 31 && address.function == 7);
+    assert(offset == 0 || offset == 8);
+    ++reads;
+    if (offset == 8 && fail_class)
+        return false;
+    *word = offset == 0 ? slot_id : UINT32_C(0x06000001);
+    return true;
+}
+
+static void pci_tests(void)
+{
+    struct pci_address address = {2, 31, 7};
+    struct pci_identity id = {1, 2, 3};
+    assert(!pci_identify(config_read, (struct pci_address){2, 32, 0}, &id));
+    assert(!pci_identify(config_read, (struct pci_address){2, 0, 8}, &id));
+    assert(!pci_identify(NULL, address, &id));
+    assert(!pci_identify(config_read, address, NULL));
+    assert(!reads);
+    slot_id = UINT32_MAX;
+    assert(!pci_identify(config_read, address, &id) && reads == 1);
+    slot_id = 0;
+    assert(!pci_identify(config_read, address, &id) && reads == 2);
+    slot_id = UINT32_C(0x12348086);
+    fail_class = true;
+    assert(!pci_identify(config_read, address, &id) && reads == 4);
+    assert(id.vendor == 1 && id.device == 2 && id.class_code == 3);
+    fail_class = false;
+    assert(pci_identify(config_read, address, &id) && reads == 6);
+    assert(id.vendor == 0x8086 && id.device == 0x1234 && id.class_code == 0x0600);
+}
+
 int main(void)
 {
     memory_tests();
     uart_tests();
-    puts("EL Kernel: hosted HAL, checked RAM frames and UART tests passed");
+    pci_tests();
+    puts("EL Kernel: hosted HAL, checked RAM frames, PCI and UART tests passed");
     return 0;
 }

@@ -56,6 +56,9 @@ def run(name, machine, ram, cpu, expected, *, uefi=False, acpi=True, uart=True):
                     backend = "uart16550" if uart else "debugcon"
                     if f"ELK: console={backend}" not in log.splitlines():
                         raise RuntimeError(f"{name}: wrong early console")
+                    bridge = 0x29c0 if machine == "q35" else 0x1237
+                    if f"ELK: pci_host_vendor={0x8086} device={bridge}" not in log.splitlines():
+                        raise RuntimeError(f"{name}: wrong PCI host bridge identity")
                     stats = re.search(
                         r"ELK: free_pages=(\d+) modules=1 high_ram=([01]) acpi_root=(\w+)\n",
                         log,
